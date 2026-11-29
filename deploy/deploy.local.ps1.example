@@ -1,0 +1,6 @@
+# deploy_to_oci.ps1 が読む、サーバーの接続情報。このファイルを deploy.local.ps1 に写して、値を書く。
+# deploy.local.ps1 は .gitignore 済み（コミットしない。公開リポジトリに、IP・鍵の場所を書かないため）。
+$OciUser   = "ubuntu"                          # OCI インスタンスのログインユーザー
+$OciHost   = "<インスタンスのパブリック IP>"
+$SshKey    = "<秘密鍵のファイルのパス>"
+$RemoteDir = "/home/ubuntu/cyberattack_info_api"   # 省略可（既定は /home/<ユーザー>/cyberattack_info_api）
