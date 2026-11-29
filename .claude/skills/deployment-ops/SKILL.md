@@ -105,10 +105,10 @@ CODESCANはUpsertのため二重実行の実害は薄いが、DEPSOPSは実行�
 
 ## OCI本番デプロイ手順（手動、都度実行）
 1. **SCP転送**: `deploy/deploy_to_oci.ps1`相当の手順、または変更範囲に応じて個別に
-   `scp -i <key> -r .\app\* ubuntu@168.138.213.240:/home/ubuntu/cyberattack_info_api/app/`
+   `scp -i <鍵> -r .\app\* <ユーザー>@<OCIのIP>:<作業ディレクトリ>/app/`
    （DBスキーマ変更があれば`alembic.ini`・`alembic/`も転送）
 2. **再ビルド・起動**: `ssh` で
-   `cd /home/ubuntu/cyberattack_info_api/deploy && docker compose up -d --build api-prod caddy prometheus grafana node-exporter`
+   `cd <作業ディレクトリ>/deploy && docker compose up -d --build api-prod caddy prometheus grafana node-exporter`
 3. **ヘルスチェック・機能検証**: `curl https://168.138.213.240.nip.io/health` +
    変更に対応するエンドポイントの実データ確認
 4. **ビルドキャッシュ掃除**: `docker image prune -f && docker builder prune -af`
@@ -142,7 +142,7 @@ DBマイグレーションは`Dockerfile`の`CMD`（`python -m app.core.migrate 
 消さない**こと（`BACKEND_DOMAIN`を落とすとcaddyが再作成されず、旧設定のまま動き続ける）。
 **`deploy/Caddyfile`を変更したときは、デプロイ後にCaddyの再読み込みが必要**（`docker compose up`は
 bindマウントしたファイルの変更ではcaddyを再作成しないため、旧設定のまま動き続ける。HSTS追加時に踏んだ）。
-`ssh ... "cd /home/ubuntu/cyberattack_info_api/deploy && docker compose exec -T caddy caddy reload
+`ssh ... "cd <作業ディレクトリ>/deploy && docker compose exec -T caddy caddy reload
 --config /etc/caddy/Caddyfile"`で反映し、`curl -sI https://<BACKEND_DOMAIN>/health`で確認する。
 
 ## デプロイ構成
@@ -154,8 +154,9 @@ bindマウントしたファイルの変更ではcaddyを再作成しないた�
 | **ダッシュボード** | Vercel | `deploy.yml`経由で自動デプロイ |
 | **CI/CD** | GitHub Actions | PR → CI → Merge → Vercel自動デプロイ。バックエンドは手動 |
 
-**稼働先**: `cyberattack-info-api`インスタンス（Ampere A1、1 OCPU/6GB、Ubuntu 24.04 aarch64、
-IP `168.138.213.240`）。
+**稼働先**: OCIのComputeインスタンス（Ampere A1、Ubuntu、aarch64）。接続情報（IP・ユーザー・鍵の場所・
+作業ディレクトリ）は、公開リポジトリに書かない。`deploy/deploy.local.ps1`（`.gitignore`済み。
+`deploy.local.ps1.example`を写して作る）か、環境変数`OCI_USER`・`OCI_HOST`・`OCI_SSH_KEY`で渡す。
 
 ### アプリの運用状態を変える（運用停止↔再開）
 `.env.production`の`INACTIVE_REPOS`（運用停止中のリポジトリ。`owner/name`のカンマ区切り）を編集してデプロイする。
@@ -186,12 +187,10 @@ Issue #227でダッシュボードからのユーザー別登録方式（`UserAc
 | `VERCEL_ORG_ID` / `VERCEL_PROJECT_ID` | `dashboard/`で`vercel link`実行時に生成される`.vercel/project.json`から取得 |
 
 ## OCI運用上の注意点（Issue #165、移行完了済み）
-- crypto_forecast（`crypto-bot-server`）とAlways FreeのAmpere A1枠（合計4 OCPU/24GB）を
+- 他のアプリのインスタンスとAlways FreeのAmpere A1枠（合計4 OCPU/24GB）を
   共有するため、新規インスタンス作成前に残り容量を確認すること
-- ポート80/443の開放はOCIセキュリティリストとインスタンスOS側の両方が必要。
-  **本インスタンスはufwではなくiptables + iptables-persistentで管理されている**
-  （crypto_forecastと異なる点）: `sudo iptables -I INPUT <ufwの手前> -p tcp -m state
-  --state NEW -m tcp --dport <port> -j ACCEPT` → `sudo netfilter-persistent save`
+- ポート80/443の開放はOCIセキュリティリストとインスタンスOS側のファイアウォールの両方が必要。
+  インスタンスOS側の方式とコマンドは、公開リポジトリに書かない（リポジトリ外の運用メモを参照）
 - **ディスク容量管理**: 上記デプロイ手順のステップ4で毎回掃除する（稼働中コンテナが参照
   するイメージは対象外のため安全）
 

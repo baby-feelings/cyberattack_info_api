@@ -94,6 +94,5 @@ cyberattack_info_api/
 ├── zizmor-cli.txt       # zizmor（CODESCANのGitHub Actions診断。外部CLI）。同じく専用venvへ導入
 ├── pyproject.toml       # ruff（S=bandit相当を含む）/ mypy / pytest 設定
 ├── .gitleaks.toml       # gitleaks の除外設定（[allowlist] テーブル書式。CODESCAN と CI で使用）
-├── security_report.html # セキュリティ脆弱性診断レポート
 └── CLAUDE.md            # Claude Code 向け開発ガイド
 ```
