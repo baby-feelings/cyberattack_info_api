@@ -68,3 +68,9 @@ cyberattack-info-api.json
 gl*.json
 *.gitleaks.json
 gitleaks-report*.json
+
+# サーバーの接続情報・個人の資料・診断レポート（公開リポジトリに入れない）
+deploy/deploy.local.ps1
+*.env
+security_report*.html
+サイバー攻撃情報API_機能要件調査論文.*
