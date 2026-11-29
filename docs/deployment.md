@@ -18,8 +18,8 @@ Infrastructure（OCI）のCompute VM（Always Free、Ampere A1）上でDocker Co
 2. **Image:** Canonical Ubuntu（最新版）、**Shape:** `VM.Standard.A1.Flex`（Always Free対象。
    本APIは低負荷なため 1 OCPU / 6GB 程度で十分）
 3. パブリックIPv4アドレスを割り当てる、SSHキーペアを生成してダウンロード
-4. OCIセキュリティリスト・インスタンスOS側（`iptables` + `iptables-persistent`。Ubuntu標準
-   イメージは `ufw` ではないため注意）の両方で80/443番ポートを開放する
+4. OCIセキュリティリストとインスタンスOS側のファイアウォールの両方で、80/443番ポートを開放する
+   （22番は、自分のIPだけに絞ることを勧める。方式とコマンドの具体は、公開リポジトリに書かない）
 5. SSH接続し、Docker Engine + Composeプラグインをインストール
    （`curl -fsSL https://get.docker.com | sh`）
 
@@ -38,8 +38,9 @@ Infrastructure（OCI）のCompute VM（Always Free、Ampere A1）上でDocker Co
 
 ## Step 4: デプロイ実行
 
-`deploy/deploy_to_oci.ps1` 内の `$OciHost`（パブリックIP）・`$SshKey`（秘密鍵パス）を
-実環境に合わせて書き換えた上で実行する:
+サーバーの接続情報（IP・ユーザー・鍵の場所）は、公開リポジトリに書かない。
+`deploy/deploy.local.ps1.example` を `deploy/deploy.local.ps1`（`.gitignore` 済み）にコピーして値を設定する
+（環境変数 `OCI_USER`・`OCI_HOST`・`OCI_SSH_KEY` でも渡せる。欠けていれば、スクリプトは止まる）。そのうえで実行する:
 
 ```powershell
 cd deploy
@@ -68,7 +69,7 @@ bind マウントの変更では caddy が再作成されない）。
 挙動が変わる変更をデプロイする前に、稼働中のイメージへタグを付けて残しておく（2026-10-26、Python 3.13 化で実施）:
 
 ```bash
-ssh -i <鍵> ubuntu@<OCIのIP> "docker tag $(docker inspect cyberattack-api-prod --format '{{.Image}}') cyberattack-api-prod:rollback-<メモ>"
+ssh -i <鍵> <ユーザー>@<OCIのIP> "docker tag $(docker inspect cyberattack-api-prod --format '{{.Image}}') cyberattack-api-prod:rollback-<メモ>"
 ```
 
 戻すときは、`deploy/docker-compose.yml` の `api-prod` の `build:` を `image: cyberattack-api-prod:rollback-<メモ>` に置き換えて

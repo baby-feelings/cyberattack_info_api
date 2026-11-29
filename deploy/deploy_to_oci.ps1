@@ -4,11 +4,27 @@
 # crypto_forecast/deploy/deploy_to_oci.ps1 と同じ SSH/SCP + docker compose 方式
 # =====================================================================
 
-# --- 1. 環境設定（ご自身の環境に合わせて修正してください） ---
-$OciUser   = "ubuntu"
-$OciHost   = "168.138.213.240"
-$SshKey    = "C:\Users\masud\.ssh\oci_cyberattack_info_api_key.key"
-$RemoteDir = "/home/ubuntu/cyberattack_info_api"
+# --- 1. 環境設定 ---
+# サーバーの接続情報（ユーザー・IP・鍵の場所）は、公開リポジトリに書かない。次のどちらかで渡す:
+#   (1) deploy/deploy.local.ps1（.gitignore 済み。deploy.local.ps1.example を写して作る）
+#   (2) 環境変数 OCI_USER / OCI_HOST / OCI_SSH_KEY / OCI_REMOTE_DIR（OCI_REMOTE_DIR は省略可）
+$LocalConfig = Join-Path $PSScriptRoot "deploy.local.ps1"
+if (Test-Path $LocalConfig) { . $LocalConfig }
+if (-not $OciUser)   { $OciUser   = $env:OCI_USER }
+if (-not $OciHost)   { $OciHost   = $env:OCI_HOST }
+if (-not $SshKey)    { $SshKey    = $env:OCI_SSH_KEY }
+if (-not $RemoteDir) { $RemoteDir = $env:OCI_REMOTE_DIR }
+
+# Fail Fast: 接続情報が欠けたまま進めない
+$MissingConn = @()
+if (-not $OciUser) { $MissingConn += "OCI_USER" }
+if (-not $OciHost) { $MissingConn += "OCI_HOST" }
+if (-not $SshKey)  { $MissingConn += "OCI_SSH_KEY" }
+if ($MissingConn) {
+    throw "接続情報がありません: $($MissingConn -join ', ')。deploy/deploy.local.ps1（deploy.local.ps1.example を写す）か、同名の環境変数で設定してください。"
+}
+if (-not (Test-Path $SshKey)) { throw "SSH の鍵が見つかりません: $SshKey" }
+if (-not $RemoteDir) { $RemoteDir = "/home/$OciUser/cyberattack_info_api" }
 
 # 以前設定したOpenSSHのパス環境を引き継ぎ、パスフレーズ入力を回避してスムーズに実行します
 $SshCmd = "ssh -i $SshKey -o StrictHostKeyChecking=no"
