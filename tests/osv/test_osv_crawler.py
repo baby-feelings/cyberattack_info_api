@@ -1,7 +1,7 @@
 """OSV クローラー（レコード組み立て・保存・取得・古い記録の削除）とモデルのテスト。
 """
 import os
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from unittest.mock import MagicMock, patch
 
 os.environ.setdefault("DATABASE_URL", "sqlite:///./test.db")
@@ -10,6 +10,7 @@ os.environ.setdefault("ENVIRONMENT", "development")
 
 import httpx  # noqa: E402
 
+from app.core.db_utils import now_utc  # noqa: E402
 from app.osv.crawler import (  # noqa: E402
     _build_records,
     _delete_old_osv_records,
@@ -441,7 +442,8 @@ class TestDeleteOldOsvRecords:
 
     def test_keeps_recent_records(self, db_session):
         """保持期間内の新しいレコードは削除されないこと。"""
-        recent_dt = datetime(2026, 6, 1, tzinfo=UTC)
+        # 固定の日付だと、日がたつと保持期間の外になる。今日を基準にする
+        recent_dt = now_utc() - timedelta(days=1)
         _make_osv(db_session, osv_id="GHSA-recent-keep", modified=recent_dt, published=recent_dt)
 
         deleted = _delete_old_osv_records(db_session)
@@ -453,7 +455,8 @@ class TestDeleteOldOsvRecords:
     def test_mixed_records(self, db_session):
         """古いレコードのみ削除され、新しいレコードは残ること。"""
         old_dt = datetime(2000, 1, 1, tzinfo=UTC)
-        recent_dt = datetime(2026, 6, 1, tzinfo=UTC)
+        # 固定の日付だと、日がたつと保持期間の外になる。今日を基準にする
+        recent_dt = now_utc() - timedelta(days=1)
         _make_osv(db_session, osv_id="GHSA-old-mix", modified=old_dt, published=old_dt)
         _make_osv(
             db_session,
