@@ -24,7 +24,7 @@ certifi>=2026.10.23
 # subprocessで呼ぶ外部CLIなので専用venvへ隔離した（semgrep-cli.txt・Dockerfile参照）。
 # これによりアプリ側のPyJWTを自由に上げられる
 PyJWT>=2.15.1
-PyYAML>=6.0.3
+PyYAML>=6.0.4
 prometheus-client>=0.26.0
 # 注: CODESCAN用の静的解析エンジンsemgrepはここに含めない（semgrep-cli.txt参照）。
 # semgrepが依存するpyjwt・mcp・click等のピン留めがアプリの依存解決を縛るため
