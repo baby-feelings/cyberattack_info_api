@@ -103,6 +103,11 @@ CODESCANはUpsertのため二重実行の実害は薄いが、DEPSOPSは実行�
 すると、Actionsの補完cronが数時間遅れて翌日の未明に動いた場合に、その日の定期実行（KEV〜DEPSOPS）が
 丸ごとスキップされ、最新化が約2日止まったため、直近12時間（`DUPLICATE_RUN_WINDOW`）にした。
 
+**GitHub Actions の cron は大きく遅れる（2026-11〜12 の実測: JST 0:05 の設定で、実際の開始は JST 07:00〜09:00 ごろ、
+最大 14:42 JST）**。遅れて動いた Actions が成功すると、その後12時間以内の APScheduler の定期実行はスキップされる。
+そのため、KEV〜DEPSOPS の更新時刻は、Actions が実際に動いた時刻になる。手動で再実行するときは、
+`gh workflow run daily-crawl.yml` は `force` を付けないため、成功直後は何も起きない。`/admin/*?force=true` を使う。
+
 ## OCI本番デプロイ手順（手動、都度実行）
 1. **SCP転送**: `deploy/deploy_to_oci.ps1`相当の手順、または変更範囲に応じて個別に
    `scp -i <鍵> -r .\app\* <ユーザー>@<OCIのIP>:<作業ディレクトリ>/app/`
