@@ -298,7 +298,7 @@ DDL 競合や権限不足で失敗してもサービスを止めないよう `tr
   開発のロックは`-c requirements.txt`で、本番と同じ版に揃う。Dependabotは`.in`とロックの組を更新する（ヘッダーで判定するため、`--no-header`にしない）。
 - **再生成はLinuxのPython 3.13で行う**（Windowsで作ると`uvloop`等の環境依存が欠ける）。Docker Desktopのマウントが失敗する
   ことがあるので、`docker create`→`docker cp`で入れて、`pip-compile --strip-extras --annotation-style=line -o requirements.txt requirements.in`
-  （開発も同様）を実行し、`docker cp`で戻す。`pip-tools`は`pip<26`が要る（pip 26で`allow_editables`のエラー）。
+  （開発は`--allow-unsafe`も付ける。無いと`pip`がロックから外れ、OSV-Scannerが`pip-api`の要求から最古の`pip 9.0.3`と推定して失敗する）を実行し、`docker cp`で戻す。`pip-tools`は`pip<26`が要る（pip 26で`allow_editables`のエラー）。
 - `uvloop`は`.in`で`sys_platform != "win32"`を明示している（ロックに環境条件が残り、Windowsの手元でも`pip install -r`が通る）。
 - 間接依存の「セキュリティピン留め」は、ロックが版を固定するので、**下限の役目は終わった**。ただし`.in`に残している（理由コメントつき）。
   脆弱性を直すときは、`.in`の下限を上げてから再生成する。

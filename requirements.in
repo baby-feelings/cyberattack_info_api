@@ -1,7 +1,7 @@
 # ── 直接の依存（人が編集する入力）。確定版は requirements.txt（自動生成のロック）──
 # 版を上げる・足すときは、このファイルを編集して、Linux の Python 3.13 で再生成する:
 #   pip-compile --strip-extras --annotation-style=line -o requirements.txt requirements.in
-#   pip-compile --strip-extras --annotation-style=line -o requirements-dev.txt requirements-dev.in
+#   pip-compile --allow-unsafe --strip-extras --annotation-style=line -o requirements-dev.txt requirements-dev.in
 # （Dockerfile・CI・pip-audit・OSV-Scanner が読むのはロック。Dependabot もこの組を更新する。
 #  手順の詳細は deployment-ops スキルの「Python 依存のロック」）
 # ── 本番依存パッケージ ──────────────────────────────────────────
