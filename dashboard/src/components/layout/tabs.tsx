@@ -3,6 +3,7 @@ import { Shield, Bug, ScanSearch, ShieldCheck, LayoutDashboard } from 'lucide-re
 import type { GithubSession } from '../../hooks/useGithubSession'
 import { TAB_TEXT } from './tabsConfig'
 import { OverviewPanel } from '../overview/OverviewPanel'
+import { OverviewLockedPreview } from '../overview/OverviewLockedPreview'
 import { OVERVIEW_TEXT, type NavTarget } from '../overview/overviewConfig'
 import { KevPanel } from '../KevPanel'
 import { OsvPanel } from '../OsvPanel'
@@ -56,7 +57,7 @@ export interface TabDefinition {
   // 小タブが無いタブだけが使う
   panel: PanelContent
   // GitHub ログインが要るタブ。本体を、ログインのゲートで包む（小タブすべてで、1回のログインを共有する）
-  login?: { description: string }
+  login?: { description: string; preview?: ReactNode }
   // 小タブ（あれば、先頭が初期表示）
   subTabs?: SubTabDefinition[]
 }
@@ -70,7 +71,7 @@ export const TAB_DEFINITIONS: TabDefinition[] = [
     title: OVERVIEW_TEXT.heading,
     subtitle: OVERVIEW_TEXT.subtitle,
     borderColor: 'border-emerald-800/40',
-    login: { description: OVERVIEW_TEXT.loginDescription },
+    login: { description: OVERVIEW_TEXT.loginDescription, preview: <OverviewLockedPreview /> },
     panel: ({ session, navigate }) => <OverviewPanel authToken={session.token} onNavigate={navigate} />,
   },
   {

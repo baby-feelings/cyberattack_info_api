@@ -40,12 +40,12 @@ export function LastFetched({ crawlerType }: { crawlerType: FetchedCrawlerType }
     >
       <span aria-hidden="true" className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${style.dot}`} />
       <div className="leading-tight">
-        <p className={`text-xs font-medium ${style.text}`}>
+        <p className={`text-sm font-medium ${style.text}`}>
           {lastSuccess ? (
             <time dateTime={(state === 'failed' ? latest : lastSuccess)?.finished_at}>{headline}</time>
           ) : headline}
         </p>
-        {detail && <p className="mt-0.5 text-xs tabular-nums text-slate-500">{detail}</p>}
+        {detail && <p className="mt-0.5 text-xs tabular-nums text-slate-400">{detail}</p>}
       </div>
     </div>
   )

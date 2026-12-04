@@ -27,7 +27,7 @@ export function HealthStatus() {
   const isDbConnected = data?.db_connected ?? false
 
   return (
-    <div className="h-full rounded-2xl border border-slate-800 bg-slate-900 p-6 shadow-lg flex flex-col gap-4">
+    <div className="h-full rounded-2xl border border-slate-800 bg-slate-900 p-4 shadow-lg flex flex-col gap-3">
 
       {/* ヘッダー */}
       <div className="flex items-center justify-between">
@@ -54,7 +54,7 @@ export function HealthStatus() {
             'bg-red-400 shadow-[0_0_10px_#f87171]'
           }`}
         />
-        <span className={`text-2xl font-bold ${
+        <span className={`text-base font-bold ${
           loading ? 'text-slate-600' :
           isOk ? 'text-emerald-400' : 'text-red-400'
         }`}>

@@ -46,3 +46,16 @@ scenario('OVW-04', '再読み込みボタンで、すべての指標が取り直
   await expect.poll(() => api.requestsTo('/api/depscan/stats').length).toBe(before + 1)
   await expect(page.getByRole('button', { name: /未解決の脆弱性/ })).toContainText(/\d+ 件/)
 })
+
+scenario('OVW-05', '未ログインでも、ログイン後に並ぶ指標の見本が出る（押せず、数値は出ない）', async ({ page }) => {
+  await page.goto('/')
+
+  const preview = page.getByTestId('overview-locked-preview')
+  await expect(preview).toBeVisible()
+  // 指標の名前が、グループごとに並ぶ
+  await expect(preview.getByText('未解決の脆弱性')).toBeVisible()
+  await expect(preview.getByText('問題のある公開サイト')).toBeVisible()
+  // 見本は押せない（ボタンではない）。行動できるのは、ログインのリンクだけ
+  await expect(preview.getByRole('button')).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'GitHubでログイン' })).toBeVisible()
+})
