@@ -3,6 +3,7 @@
 GET            /auth/scan-status           – オンデマンドスキャンの進捗
 GET/PUT/DELETE /auth/notification-settings – Slack Webhook 通知の登録・解除（Issue #227）
 """
+import logging
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -15,6 +16,8 @@ from app.core.database import get_db
 from app.core.notifications.slack import is_valid_slack_webhook_url
 from app.core.notifications.webhook_test import send_test_notification
 from app.depscan.user_scan import get_user_scan_status
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter()
 
@@ -89,8 +92,13 @@ def put_notification_settings(
     try:
         set_slack_webhook(db, username, body.slack_webhook_url)
     except ValueError as exc:
-        # 通常到達しない防御的チェック（UserAccount行はログイン時に必ず作成される）
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+        # 通常到達しない防御的チェック（UserAccount行はログイン時に必ず作成される）。
+        # 内部の例外文字列は、レスポンスに出さない（情報の漏えい対策）。詳細はサーバー側のログに残す
+        logger.warning("Failed to register Slack webhook for %s: %s", username, exc)
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Could not register the webhook. Please log in again and retry.",
+        ) from exc
     return NotificationSettingsOut(
         slack_webhook_url=body.slack_webhook_url, notifications_enabled=True,
     )

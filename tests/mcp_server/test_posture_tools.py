@@ -33,7 +33,7 @@ from tests.mcp_server.test_mcp_server import (
 # pytest のフィクスチャ（本物のルーターを載せた MCP クライアント）を、このモジュールでも使えるようにする
 mcp_client = _mcp_client_fixture
 
-NOW = datetime(2026, 10, 31, tzinfo=UTC)
+NOW = datetime.now(UTC)  # 固定日付だと、例外の期限（NOW+30日）が過ぎてテストが壊れるため、現在時刻にする
 TOOLS = (
     "list_runtimes", "get_sla_report", "list_finding_exceptions", "list_github_alerts",
     "compare_dependabot_and_depscan", "get_repo_audit", "get_site_monitor",

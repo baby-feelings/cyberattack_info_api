@@ -100,6 +100,10 @@ class TestNotificationSettings:
                 json={"slack_webhook_url": "https://hooks.slack.com/services/x"},
             )
         assert res.status_code == 400
+        # 内部の例外文字列（ユーザー名・"UserAccount not found"）を、レスポンスに出さない
+        detail = res.json()["detail"]
+        assert "octocat" not in detail
+        assert "UserAccount" not in detail
 
     def test_delete_clears_webhook(self, client, db_session):
         from app.auth.account_store import set_slack_webhook, upsert_user_token
