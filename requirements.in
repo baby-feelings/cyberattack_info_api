@@ -1,0 +1,55 @@
+# ── 直接の依存（人が編集する入力）。確定版は requirements.txt（自動生成のロック）──
+# 版を上げる・足すときは、このファイルを編集して、Linux の Python 3.13 で再生成する:
+#   pip-compile --strip-extras --annotation-style=line -o requirements.txt requirements.in
+#   pip-compile --allow-unsafe --strip-extras --annotation-style=line -o requirements-dev.txt requirements-dev.in
+# （Dockerfile・CI・pip-audit・OSV-Scanner が読むのはロック。Dependabot もこの組を更新する。
+#  手順の詳細は deployment-ops スキルの「Python 依存のロック」）
+# ── 本番依存パッケージ ──────────────────────────────────────────
+fastapi>=0.162.4
+uvicorn[standard]>=0.54.0
+# uvloop は Windows では動かない（uvicorn[standard] の間接依存）。ロックに環境条件つきで残すため明示する
+uvloop>=0.23.0; sys_platform != "win32"
+# SQLAlchemy 2.1.0でmypyプラグイン（sqlalchemy.ext.mypy.plugin、pyproject.tomlで
+# 使用中）が削除され、mypyが起動時エラーになる（CI: Python 3.13ジョブのみ2.1.0を
+# 解決し失敗、3.10ジョブはキャッシュ済み2.0.54のままで気付かれなかった）。
+# 2.0系を明示的に上限指定して回避する
+sqlalchemy>=2.0.57,<2.1
+psycopg2-binary>=2.9.13
+alembic>=1.20.1
+pydantic>=2.14.3
+pydantic-settings>=2.16.2
+python-dotenv>=1.2.4
+httpx>=0.28.1
+apscheduler>=3.11.3
+defusedxml>=0.7.1
+# certifi 2026.7.22以前は、危殆化した中間CA鍵を持つ emSign のルートCAを同梱している
+# （PYSEC-2026-4320 / GHSA-6q48-6c7w-9gw2、CVSS 9.1）。httpx の間接依存で、OSV-Scanner が
+# 古い版として解決してしまうため、修正版（2026.10.19）以降を明示する
+certifi>=2026.10.23
+# PyJWT 2.13.0には2026-09公開の脆弱性が26件ある（アルゴリズム混同・DoS等、最大CVSS9.1）。
+# 2.14.0でも1件（GHSA-42vr-xj54-vc7v）が未修正で、全て解消されるのは2.15.0以降。
+# 以前はsemgrepがpyjwt~=2.13.0に固定して依存していたため上げられなかったが、semgrepは
+# subprocessで呼ぶ外部CLIなので専用venvへ隔離した（semgrep-cli.txt・Dockerfile参照）。
+# これによりアプリ側のPyJWTを自由に上げられる
+PyJWT>=2.15.1
+PyYAML>=6.0.3
+prometheus-client>=0.26.0
+# 注: CODESCAN用の静的解析エンジンsemgrepはここに含めない（semgrep-cli.txt参照）。
+# semgrepが依存するpyjwt・mcp・click等のピン留めがアプリの依存解決を縛るため
+
+# ── セキュリティピン留め（間接依存の脆弱性対策） ──────────────────
+cryptography>=50.0.2
+urllib3>=2.8.0
+idna>=3.20
+starlette>=1.10.0
+Mako>=1.4.3
+# httpx/starlette経由の間接依存。GHSA-5p39-cfhj-2xmp・GHSA-82r6-8w77-94w6
+# （anyio<4.14.2の複数CVE、うち1件はCritical）対策
+anyio>=4.15.1
+# fastapi(python-multipart extra)経由の間接依存で明示的な下限指定が無かったため、
+# OSV-Scannerが理論上許容される最古のバージョン（0.0.9、DoS等16件のCVE対象）を
+# 検出していた。実際にpipが解決するバージョン（0.0.32）を下限として明示する
+python-multipart>=0.0.34
+
+# AI エージェント向けリモートMCPサーバー（/mcp、Streamable HTTP。app/mcp_server/）
+mcp==1.30.0
