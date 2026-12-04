@@ -4,6 +4,9 @@
 from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+# 本番で求める SESSION_SECRET_KEY の最小の長さ（HS256 の署名鍵として十分な長さ）
+_MIN_SESSION_SECRET_LENGTH = 32
+
 
 class Settings(BaseSettings):
     # データベース接続文字列（例: postgresql://user:pass@host/dbname）
@@ -253,6 +256,21 @@ class Settings(BaseSettings):
                     f"本番では {name} を、公開 URL で指定してください（.env.production）: "
                     f"{getattr(self, name)}"
                 )
+        return self
+
+    @model_validator(mode="after")
+    def _require_session_secret_in_production(self) -> "Settings":
+        """本番では、SESSION_SECRET_KEY が空・短いままの起動を弾く（Fail Fast）。
+
+        未設定でも認証のバイパスにはならない（デコードは None を返して拒否する）が、
+        GitHub ログインと MCP のトークン発行が、静かに動かなくなる。起動時に気づけるようにする。
+        """
+        too_short = len(self.SESSION_SECRET_KEY) < _MIN_SESSION_SECRET_LENGTH
+        if self.ENVIRONMENT == "production" and too_short:
+            raise ValueError(
+                f"本番では SESSION_SECRET_KEY を {_MIN_SESSION_SECRET_LENGTH} 文字以上で"
+                "指定してください（.env.production）",
+            )
         return self
 
     model_config = SettingsConfigDict(
