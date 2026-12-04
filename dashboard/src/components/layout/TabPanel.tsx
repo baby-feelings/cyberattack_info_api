@@ -63,14 +63,14 @@ export function TabPanel({
       <div className={`flex flex-wrap items-center gap-x-3 gap-y-2 pb-4 border-b ${tab.borderColor}`}>
         <div>{tab.icon(18)}</div>
         <div>
-          <h2 className="text-base font-semibold text-white leading-tight">{title}</h2>
-          <p className="text-xs text-slate-500 leading-tight">{subtitle}</p>
+          <h2 className="text-xl font-semibold text-white leading-tight">{title}</h2>
+          <p className="text-xs text-slate-400 leading-tight">{subtitle}</p>
         </div>
         {/* データを最後に取得した日時（見出しの右。狭い画面では見出しの下に折り返す） */}
         <LastFetched crawlerType={crawlerType} />
       </div>
       {tab.login ? (
-        <GithubLoginGate description={tab.login.description}>
+        <GithubLoginGate description={tab.login.description} preview={tab.login.preview}>
           {(session, { logout }) => renderBody({ session, logout, navigate: (target) => onNavigate?.(target) })}
         </GithubLoginGate>
       ) : renderBody(null)}

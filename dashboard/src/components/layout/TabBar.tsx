@@ -26,10 +26,11 @@ export function TabBar({
               aria-controls={`tabpanel-${tab.key}`}
               onClick={() => onSelect(tab.key)}
               className={`flex flex-col items-center justify-center gap-1 px-0.5 py-2.5 text-[10px] sm:text-xs whitespace-nowrap font-medium transition-colors ${
-                isActive ? 'text-white' : 'text-slate-500 hover:text-slate-300'
+                isActive ? 'text-violet-300' : 'text-slate-500 hover:text-slate-300'
               }`}
             >
-              <span className={isActive ? 'opacity-100' : 'opacity-60'}>{tab.icon(20)}</span>
+              {/* アイコンの個別の色（見出し用）は打ち消し、文字色（選択中=紫、他=灰）に統一する */}
+              <span className="[&_svg]:!text-current">{tab.icon(20)}</span>
               <span>{tab.label}</span>
               <span
                 className={`h-0.5 w-8 rounded-full transition-colors ${

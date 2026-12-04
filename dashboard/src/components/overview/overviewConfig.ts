@@ -64,4 +64,5 @@ export const OVERVIEW_TEXT = {
   unitCount: '件',
   unitPercent: '%',
   loading: '集計中',
+  lockedNote: 'ログインすると、運用中のアプリの、対応が必要な件数が、ここに並びます（見本）',
 } as const

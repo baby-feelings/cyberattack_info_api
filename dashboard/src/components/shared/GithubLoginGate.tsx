@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { LogIn, LogOut } from 'lucide-react'
+import { GithubMark } from './GithubMark'
 import { githubLoginUrl } from '../../api/client'
 import { useGithubSession, type GithubSession } from '../../hooks/useGithubSession'
 
@@ -13,9 +14,11 @@ export interface GateControls {
   logout: () => void
 }
 
-export function GithubLoginGate({ description, children }: {
+export function GithubLoginGate({ description, preview, children }: {
   // 未ログイン時に、ログインで何が見られるようになるかの説明
   description: string
+  // 未ログイン時に、案内の下へ出す見本（任意。画面が空にならないようにする）
+  preview?: ReactNode
   // ログイン済みのときに描く本体。セッション（トークン）と、ログアウトの操作（セッション失効時に呼ぶ）を受け取る
   children: (session: GithubSession, controls: GateControls) => ReactNode
 }) {
@@ -25,19 +28,23 @@ export function GithubLoginGate({ description, children }: {
 
   if (!session) {
     return (
-      <div className="rounded-2xl border border-slate-800 bg-slate-900 p-10 shadow-lg flex flex-col items-center gap-4 text-center">
-        <LogIn size={32} className="text-slate-400" />
-        <div>
-          <p className="text-sm font-semibold text-white">GitHubアカウントでログインしてください</p>
-          <p className="text-xs text-slate-500 mt-1">{description}</p>
+      <div className="flex flex-col gap-6">
+        <div className="rounded-2xl border border-slate-800 bg-slate-900 p-10 shadow-lg flex flex-col items-center gap-4 text-center">
+          <LogIn size={32} className="text-slate-400" />
+          <div>
+            <p className="text-base font-semibold text-white">GitHubアカウントでログインしてください</p>
+            <p className="text-sm text-slate-400 mt-1">{description}</p>
+          </div>
+          {/* 唯一の行動ボタン。画面の主役にするため、色を付け、GitHub のロゴを添える */}
+          <a
+            href={githubLoginUrl()}
+            className="flex items-center gap-2 px-6 py-3 rounded-lg bg-violet-600 hover:bg-violet-500 text-base font-semibold text-white shadow-lg shadow-violet-950/40 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-300"
+          >
+            <GithubMark size={20} />
+            GitHubでログイン
+          </a>
         </div>
-        <a
-          href={githubLoginUrl()}
-          className="flex items-center gap-2 px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-sm font-medium text-white transition-colors"
-        >
-          <LogIn size={16} />
-          GitHubでログイン
-        </a>
+        {preview}
       </div>
     )
   }

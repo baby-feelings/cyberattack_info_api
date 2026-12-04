@@ -22,6 +22,7 @@ description: Reactダッシュボード（dashboard/）のアーキテクチャ�
 **概要タブ**（`components/overview/`）: `OverviewMetric`（値・単位・状態。nullは「不明」で0と区別）・`overviewConfig`
 （指標の一覧・文言・色・移動先。ハードコードはここだけ）・`useOverviewData`（指標ごとに独立取得。運用中のみ）・`OverviewPanel`
 （カードを押すと`navigate`で該当のタブ・小タブへ）。
+**未ログインの概要**（Issue #593）: ログインのゲート（`shared/GithubLoginGate`）は、任意の`preview`を案内の下に出せる（`TabDefinition.login.preview`）。概要は`overview/OverviewLockedPreview`（指標の名前だけを、グループごとに並べた見本。数値は出さず、押せない。E2E OVW-05）を渡す。ログインのボタンは、紫の塗りに`shared/GithubMark`（lucide-react 1.xにブランドのアイコンが無いため、SVGを直接描く）を添える。下部ナビのアイコンは、見出し用の個別の色を`[&_svg]:!text-current`で打ち消し、選択中=紫・他=灰に統一する（個別の色は、見出しの中だけ）。サーバー稼働状況の状態の文字は`text-base`（概要の見出し`text-xl`より小さく。階層が逆転しないように）。
 **直接リンク**: URL の `?tab=<タブのキー>&sub=<小タブのキー>` で、該当のタブ・小タブを開く（`layout/deepLink.ts`の`parseDeepLink`。
 知らない値は無視して概要）。Slack通知・Issueのリンクは、バックエンドの`app/core/notifications/dashboard_links.py`
 （`DashboardTarget`）が作る。**タブ・小タブのキーを変えたら、両方を合わせる**。OAuth復帰（`?depscan_code`）が優先。
