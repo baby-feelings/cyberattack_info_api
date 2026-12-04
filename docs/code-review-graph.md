@@ -47,6 +47,12 @@ https://github.com/tirth8205/code-review-graph/issues/1236）。2.4.0 のデッ�
 - 再現例（Issue 用）: 原因 1 は `dashboard/src/components/SettingsPanel.tsx` の `handleSave`、原因 2 は
   `app/depscan/notifier.py` の `build_message`、原因 3 は `dashboard/src/components/depscan/RuntimesPanel.tsx` の `repos.map(r => ...)`。
 
+## `.claude/settings.json` は共有しない（公開リポジトリ）
+
+- `code-review-graph install` が作るフック（グラフの自動更新）は、`.claude/settings.json` に入る。公開リポジトリでは、クローンした第三者が Claude Code でプロジェクトを信頼すると、フックが実行され得る。
+- このリポジトリは、`.claude/settings.json` を追跡せず、`.gitignore` に入れている（Issue #606）。各自の環境で、`install` を実行して作る。
+- 非公開リポジトリは、共有してよい。公開にするときは、追跡から外す（`app-lifecycle` スキル）。
+
 ## 代替・併用できるツール（試していない。導入前に最新の状況を確認する）
 
 - 正確な参照の検索: Serena（言語サーバー〈LSP〉の MCP サーバー）。
