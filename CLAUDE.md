@@ -60,7 +60,7 @@ ruff check app/ tests/                                 # Lint（`S`=bandit相当
 cd dashboard && npm run lint                           # ESLint（警告数の上限あり。package.json）
 deploy/zap/run_zap_scan.ps1                            # OWASP ZAP（Docker Desktop。docs/zap-scan.md）
 mypy app/ --ignore-missing-imports                     # 型チェック
-pip install -r requirements-dev.txt                    # 開発依存インストール
+pip install -r requirements-dev.txt                    # 開発依存（編集は`*.in`→`pip-compile`。deployment-ops）
 pip-audit -r requirements.txt --desc                   # 依存脆弱性確認（PYTHONUTF8=1推奨）
 ```
 
@@ -148,7 +148,7 @@ deploy/       # OCIデプロイ関連（deploy_to_oci.ps1・docker-compose.yml�
 - `deploy_to_oci.ps1`の出力を`Select-Object -First`等で途中打ち切りしない（スクリプトごと中断される）。
   デプロイ時、起動時のマイグレーションでDBが自動更新される（新テーブルは追加のみ）
 - OSV-Scannerの再利用ワークフローは呼び出し側に`security-events: write`が必須（無いと`startup_failure`で
-  検査が動かないのに気づけない）。OSVは`requirements.txt`の下限（`>=`）の版を検知する（pip-auditは実インストール版）
+  検査が動かないのに気づけない）。OSVは`requirements.txt`（`pip-compile`のロック）の固定版を検知する
 - Pythonは3.13のみ（ruff `py313`・mypy 3.13・CIも3.13。`timezone.utc`ではなく`datetime.UTC`を使う）。
   ローカルは`py -3.13 -m venv .venv`で仮想環境を作る（グローバルのPythonにはpytest等が入っていない）。
   Windows: `python3`は無効なストアスタブのため`python`を使う。日本語絡みのcp932エラー（`pip install -r`

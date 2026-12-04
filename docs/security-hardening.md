@@ -12,7 +12,8 @@
 | 監査ログ（管理操作・認証・MCP トークン） | **実施** | `app/audit/`。誰が（api-key／session／ユーザー名）・いつ・何を・結果。**IP・ヘッダーの値・クエリ・本文は記録しない**。MCP トークンの発行・失効は、ユーザー名と ID（値は記録しない）。保持 `AUDIT_RETENTION_DAYS`（180）日。`GET /api/audit-logs`（管理者用 API キー） |
 | 鍵の更新期限の通知 | **実施** | `API_KEY_EXPIRES_ON`・`GITHUB_TOKEN_EXPIRES_ON`（YYYY-MM-DD）を設定すると、`SECRETS_EXPIRY_NOTICE_DAYS`（14）日前から、毎日、管理者の Slack に通知（更新の手順つき）。形式の誤りは、起動時に失敗させる |
 | Webhook URL の更新期限 | **不要** | 登録した Webhook URL は、ユーザー自身が登録・解除する（設定画面）。本アプリが期限を決めるものではない。失効・差し替えは、ユーザー側の操作 |
-| `pip --require-hashes`（依存の固定） | **未実施** | 依存の全量を、ハッシュつきでロックする仕組み（`pip-compile --generate-hashes` 等）の導入が要る。Dependabot の更新 PR の運用（ロックの再生成）を含めた設計が先。osv-scanner・pip-audit・Dependabot の cooldown（7日）で、当面の供給網のリスクを下げている。次の改善として起票する |
+| 依存の固定（版） | **実施** | `requirements.in`・`requirements-dev.in` から `pip-compile` で、間接依存まで `==` で固定（Issue #606）。Dependabot は、`.in` とロックの組で更新する。手順は deployment-ops スキル |
+| `pip --require-hashes`（ハッシュ検証） | **未実施** | ロックに `--generate-hashes` を足す方式。Dependabot の更新 PR でハッシュの再生成が要る運用の設計が先。osv-scanner・pip-audit・Dependabot の cooldown（7日）で、当面の供給網のリスクを下げている |
 | Docker イメージのダイジェスト固定 | **未実施** | ベースイメージ（`python:3.13-slim`・`node:24`）を `@sha256:` で固定し、Dependabot（docker）で更新する運用が要る。ARM64 のマルチアーキテクチャのダイジェストの扱いを確認してから。次の改善として起票する |
 | DB（Neon）のバックアップと復元テスト | **要確認（あなたの操作）** | Neon は、履歴（Point-in-time restore）を提供する。保持期間はプランによる。**復元テストは、本番を壊さないよう、ブランチ（Neon の branch）へ復元して行う**。手順: Neon コンソール → Branches → 過去の時刻から新しいブランチを作成 → そのブランチの接続文字列で `alembic current` と主要テーブルの件数を確認 → ブランチを削除。結果（所要時間）を、この表に追記する |
 | 既存の対策との差分の整理 | **実施** | 下の表 |
