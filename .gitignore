@@ -63,6 +63,9 @@ cyberattack-info-api.json
 
 # Claude Code のローカル個人設定（APIキー等を含む許可リストが混入し得るため）
 .claude/settings.local.json
+# フック（code-review-graph の自動更新）は所有者の手元の設定。公開リポジトリをクローンした第三者が、
+# Claude Code でこのプロジェクトを信頼したときに実行され得るため、共有しない（Issue #606）
+.claude/settings.json
 
 # gitleaks 等のスキャン結果（ファイルパスなどの手がかりを含むためコミットしない）
 gl*.json
