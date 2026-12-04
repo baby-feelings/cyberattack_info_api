@@ -289,9 +289,19 @@ DDL 競合や権限不足で失敗してもサービスを止めないよう `tr
 **OSV-Scannerの落とし穴（2026-10に判明）**: ①`osv-scanner-pr.yml`が呼ぶ再利用ワークフローは最上位で
 `security-events: write`を要求するため、呼び出し側が許可していないと`startup_failure`（ワークフローが起動
 すらしない）になり、PRの差分スキャンが動いていないのに気づけない（`gh run list --workflow=osv-scanner-pr.yml`で
-`startup_failure`が並んでいないか定期的に見る）。②OSV-Scannerは`requirements.txt`の**下限**（`Mako>=1.4.1`なら
-1.4.1）を検知するが、pip-auditは実際にインストールされる最新版を見るため、片方だけ失敗することがある。
-下限を修正版へ上げて解消する。
+`startup_failure`が並んでいないか定期的に見る）。②（ロック導入前の話）OSV-Scannerは下限を検知し、pip-auditは
+実インストール版を見るため、片方だけ失敗した。今は`requirements.txt`が**確定版のロック**なので、両者が同じ版を見る。
+
+### Python 依存のロック（requirements.in → requirements.txt。Issue #606）
+- **入力は`requirements.in`・`requirements-dev.in`（人が編集）、`requirements.txt`・`requirements-dev.txt`は
+  `pip-compile`が作るロック（`==`で全て固定。直接も間接も）**。Dockerfile・CI・pip-audit・OSV-Scannerが読むのはロック。
+  開発のロックは`-c requirements.txt`で、本番と同じ版に揃う。Dependabotは`.in`とロックの組を更新する（ヘッダーで判定するため、`--no-header`にしない）。
+- **再生成はLinuxのPython 3.13で行う**（Windowsで作ると`uvloop`等の環境依存が欠ける）。Docker Desktopのマウントが失敗する
+  ことがあるので、`docker create`→`docker cp`で入れて、`pip-compile --strip-extras --annotation-style=line -o requirements.txt requirements.in`
+  （開発も同様）を実行し、`docker cp`で戻す。`pip-tools`は`pip<26`が要る（pip 26で`allow_editables`のエラー）。
+- `uvloop`は`.in`で`sys_platform != "win32"`を明示している（ロックに環境条件が残り、Windowsの手元でも`pip install -r`が通る）。
+- 間接依存の「セキュリティピン留め」は、ロックが版を固定するので、**下限の役目は終わった**。ただし`.in`に残している（理由コメントつき）。
+  脆弱性を直すときは、`.in`の下限を上げてから再生成する。
 
 `osv-scanner-pr.yml`（PRで新規導入された脆弱性のみ差分検出）・`osv-scanner-scheduled.yml`/
 `pip-audit.yml`（本リポジトリ自身の`requirements.txt`を週次・mainマージ時にスキャン）が
