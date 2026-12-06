@@ -178,6 +178,12 @@ CIは供給網の一部で、ワークフローの不備はシークレットの
   「検知なし」として扱う。**それ以外で出力が無い場合は`OSError`**（0件として扱うと既存の検知を解決済みにするため）
 - **検査レベル**: `auditor`で実行し、`persona`が`Regular`の指摘と、`self-hosted-runner`（auditor分類だが
   使用の把握が必要）だけを取り込む。他のauditor・pedanticの指摘はノイズのため除く
+- **`self-hosted-runner`（Pi への切り替え式）の扱い**: `runs-on`が`vars.CI_RUNNER`・`inputs.use_pi`・
+  `github.event_name == 'schedule'`で Pi に振り分ける式は、検知される。コードは変えず、**「影響なし」の例外**にする。
+  条件は、①非公開リポジトリ ②`on:`に`pull_request`が無い（定期実行・手動のみ）、または PR は同一リポジトリのブランチだけ
+  Pi にし、フォークは`ubuntu-latest`に振り分ける式（`github.event.pull_request.head.repo.full_name == github.repository`）。
+  **理由の文は、式の実態に合わせる**（「定期実行は常に Pi」を式に足したら、既存の例外の理由も更新する。同じ検知への再登録は更新）。
+  登録は、ダッシュボード、または`POST /api/exceptions`（`API_KEY`）。MCPは読み取り専用で、登録できない。
 - **重要度**: High→ERROR・Medium→WARNING・それ以外→INFO（Semgrepと同じ尺度）。**CVSS・CWEは推定しない**
   （脆弱性そのものでなく設定の不備のため）。`rule_id`は`zizmor:<指摘名>`、`tool`は`"zizmor"`
 - メッセージに修正方法（`_ZIZMOR_FIX_HINTS`: 未固定アクション・過剰な権限・危険なトリガー・コマンド注入・
