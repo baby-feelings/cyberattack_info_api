@@ -1,14 +1,13 @@
 """公開サイトの点検（TLS 証明書・セキュリティヘッダー・露出ファイル・DNS・Firestore）。
 
 判定は純粋な関数（`evaluate_*`・`looks_like_*`）に分け、ネットワークに触れる処理（`check_tls`・
-`resolve_host`・`probe_*`）は薄く保つ。いずれも **非侵入**
+`probe_*`）は薄く保つ。いずれも **非侵入**
 （GET のみ・少数のパス・リダイレクトを辿らない）。
 
 【SSRF 対策】点検の対象 URL は、リポジトリの情報や設定から来るため、https 以外・
 ホスト名が内部アドレス
-（プライベート・ループバック・リンクローカル等）に解決されるものは、点検しない（`is_safe_target`）。
+（プライベート・ループバック・リンクローカル等）に解決されるものは、点検しない（`ssrf.is_safe_target`。`app.external_monitor.ssrf`）。
 """
-import ipaddress
 import logging
 import socket
 import ssl
@@ -18,6 +17,8 @@ from http import HTTPStatus
 from urllib.parse import urlsplit
 
 import httpx
+
+from app.external_monitor import ssrf
 
 logger = logging.getLogger(__name__)
 
@@ -55,44 +56,6 @@ _TAKEOVER_FINGERPRINTS = (
 
 def _finding(rule: str, severity: str, message: str) -> dict[str, str]:
     return {"rule": rule, "severity": severity, "message": message}
-
-
-# ---------------------------------------------------------------------------
-# 対象の安全確認（SSRF 対策）
-# ---------------------------------------------------------------------------
-
-def resolve_host(host: str) -> list[str] | None:
-    """ホスト名を IP アドレスに解決する（解決できなければ None）。"""
-    try:
-        infos = socket.getaddrinfo(host, 443, type=socket.SOCK_STREAM)
-        return sorted({str(info[4][0]) for info in infos})
-    except (socket.gaierror, UnicodeError):
-        return None
-
-
-def is_public_ip(address: str) -> bool:
-    ip = ipaddress.ip_address(address)
-    return not (
-        ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_multicast
-        or ip.is_reserved or ip.is_unspecified
-    )
-
-
-def is_safe_target(url: str) -> bool:
-    """点検してよい URL か（https・ホスト名あり・すべてのアドレスが公開アドレス）。"""
-    parts = urlsplit(url)
-    host = parts.hostname
-    if parts.scheme != "https" or not host:
-        return False
-    try:
-        ipaddress.ip_address(host)
-        return False                       # IP アドレスの直接指定は、対象外
-    except ValueError:
-        pass
-    addresses = resolve_host(host)
-    if not addresses:
-        return False
-    return all(is_public_ip(a) for a in addresses)
 
 
 # ---------------------------------------------------------------------------
@@ -303,7 +266,7 @@ def probe_site(url: str, project_id: str | None = None) -> tuple[int | None, lis
     findings: list[dict[str, str]] = []
     deadline = time.monotonic() + _SITE_BUDGET_SECONDS
 
-    addresses = resolve_host(host)
+    addresses = ssrf.resolve_host(host)
     days_left: int | None = None
     tls_findings: list[dict[str, str]] = []
     if addresses is not None:

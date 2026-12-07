@@ -9,7 +9,7 @@
 
 設定 `EXTERNAL_MONITOR_URLS`（カンマ区切り。`URL=owner/repo` で所有リポジトリに紐づけられる）で、
 足りないものを明示的に追加できる。
-https 以外・IP アドレスの直接指定・内部アドレスは、`probes.is_safe_target` が、点検の直前に除く。
+https 以外・IP アドレスの直接指定・内部アドレスは、`ssrf.is_safe_target` が、点検の直前に除く。
 """
 import json
 import logging

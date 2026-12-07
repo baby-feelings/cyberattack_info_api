@@ -13,7 +13,7 @@ os.environ.setdefault("API_KEY", "test-api-key-for-pytest")
 os.environ.setdefault("ENVIRONMENT", "development")
 
 from app.auth.session import create_session_token  # noqa: E402
-from app.external_monitor import probes, targets  # noqa: E402
+from app.external_monitor import probes, ssrf, targets  # noqa: E402
 from app.external_monitor.crawler import _SiteMonitorJob, check_target  # noqa: E402
 from app.external_monitor.models import SiteCheck  # noqa: E402
 from app.external_monitor.notifier import SiteAlertNotifier  # noqa: E402
@@ -80,32 +80,32 @@ def _rules(findings):
 
 class TestSsrfGuard:
     def test_only_https_hostnames_resolving_to_public_addresses_are_safe(self):
-        with patch.object(probes, "resolve_host", return_value=["93.184.216.34"]):
-            assert probes.is_safe_target("https://example.com") is True
-            assert probes.is_safe_target("http://example.com") is False     # https 以外
-            assert probes.is_safe_target("https://") is False
-            assert probes.is_safe_target("https://127.0.0.1") is False       # IP の直接指定
-            assert probes.is_safe_target("https://[::1]/") is False
+        with patch.object(ssrf, "resolve_host", return_value=["93.184.216.34"]):
+            assert ssrf.is_safe_target("https://example.com") is True
+            assert ssrf.is_safe_target("http://example.com") is False     # https 以外
+            assert ssrf.is_safe_target("https://") is False
+            assert ssrf.is_safe_target("https://127.0.0.1") is False       # IP の直接指定
+            assert ssrf.is_safe_target("https://[::1]/") is False
 
     def test_internal_resolution_is_rejected(self):
         for address in ("10.0.0.5", "127.0.0.1", "169.254.169.254", "192.168.1.1", "0.0.0.0", "::1", "fe80::1"):
-            with patch.object(probes, "resolve_host", return_value=[address]):
-                assert probes.is_safe_target("https://internal.example") is False, address
+            with patch.object(ssrf, "resolve_host", return_value=[address]):
+                assert ssrf.is_safe_target("https://internal.example") is False, address
 
     def test_one_internal_address_among_public_ones_is_rejected(self):
-        with patch.object(probes, "resolve_host", return_value=["93.184.216.34", "10.0.0.1"]):
-            assert probes.is_safe_target("https://mixed.example") is False
+        with patch.object(ssrf, "resolve_host", return_value=["93.184.216.34", "10.0.0.1"]):
+            assert ssrf.is_safe_target("https://mixed.example") is False
 
     def test_unresolvable_hosts_are_not_safe_targets(self):
-        with patch.object(probes, "resolve_host", return_value=None):
-            assert probes.is_safe_target("https://gone.example") is False
+        with patch.object(ssrf, "resolve_host", return_value=None):
+            assert ssrf.is_safe_target("https://gone.example") is False
 
     def test_resolve_host(self):
         infos = [(socket.AF_INET, 0, 0, "", ("1.2.3.4", 443)), (socket.AF_INET, 0, 0, "", ("1.2.3.4", 443))]
         with patch("socket.getaddrinfo", return_value=infos):
-            assert probes.resolve_host("a.example") == ["1.2.3.4"]
+            assert ssrf.resolve_host("a.example") == ["1.2.3.4"]
         with patch("socket.getaddrinfo", side_effect=socket.gaierror):
-            assert probes.resolve_host("a.example") is None
+            assert ssrf.resolve_host("a.example") is None
 
 
 class TestTls:
@@ -263,10 +263,10 @@ class TestResponseLimits:
             created.update(kwargs)
             return real_client(**kwargs)
 
-        with patch.object(probes, "resolve_host", return_value=None), patch("httpx.Client", spy):
+        with patch.object(ssrf, "resolve_host", return_value=None), patch("httpx.Client", spy):
             probes.probe_site("https://gone.example")   # 名前が解決できない → ネットワークには出ない
         assert created == {}
-        with patch.object(probes, "resolve_host", return_value=["93.184.216.34"]), \
+        with patch.object(ssrf, "resolve_host", return_value=["93.184.216.34"]), \
              patch.object(probes, "check_tls", return_value=(100, [])), \
              patch.object(probes, "fetch_limited", side_effect=httpx.ConnectError("x")), \
              patch.object(probes, "probe_exposure", return_value=[]), \
@@ -336,7 +336,7 @@ class TestProbeSite:
 
     def test_combines_tls_headers_and_exposure(self):
         response = _Stream(200, "text/html", "<html>")
-        with patch.object(probes, "resolve_host", return_value=["93.184.216.34"]), \
+        with patch.object(ssrf, "resolve_host", return_value=["93.184.216.34"]), \
              patch.object(probes, "check_tls", return_value=(100, [])), \
              patch.object(probes, "probe_exposure", return_value=[probes._finding("exposed-env", "ERROR", "x")]), \
              patch.object(probes, "probe_firestore", return_value=[]) as firestore, \
@@ -348,14 +348,14 @@ class TestProbeSite:
         firestore.assert_called_once()
 
     def test_an_unresolvable_host_is_dangling_and_skips_the_network(self):
-        with patch.object(probes, "resolve_host", return_value=None), patch.object(probes, "check_tls") as tls:
+        with patch.object(ssrf, "resolve_host", return_value=None), patch.object(probes, "check_tls") as tls:
             days, findings = probes.probe_site("https://gone.example")
 
         assert days is None and _rules(findings) == ["dangling-dns"]
         tls.assert_not_called()
 
     def test_connection_errors_are_reported_as_unreachable(self):
-        with patch.object(probes, "resolve_host", return_value=["93.184.216.34"]), \
+        with patch.object(ssrf, "resolve_host", return_value=["93.184.216.34"]), \
              patch.object(probes, "check_tls", return_value=(100, [])), \
              patch.object(probes, "probe_exposure", return_value=[]), \
              self._client_patch(error=httpx.ConnectError("refused")):
@@ -443,12 +443,12 @@ class TestJob:
     TARGET = Target("https://a.example", "homepage", "u/app")
 
     def _check(self, db, findings, days=100):
-        with patch.object(probes, "is_safe_target", return_value=True), \
+        with patch.object(ssrf, "is_safe_target", return_value=True), \
              patch.object(probes, "probe_site", return_value=(days, findings)):
             return check_target(db, self.TARGET)
 
     def test_unsafe_targets_are_never_probed(self, db_session):
-        with patch.object(probes, "is_safe_target", return_value=False), \
+        with patch.object(ssrf, "is_safe_target", return_value=False), \
              patch.object(probes, "probe_site") as probe:
             assert check_target(db_session, self.TARGET) == []
 
