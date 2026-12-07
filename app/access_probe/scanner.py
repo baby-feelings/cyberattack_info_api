@@ -43,19 +43,30 @@ def read_hits(path: Path) -> Iterator[LogHit]:
 
 
 def _store_day(db: Session, day: date, summary: DaySummary) -> AccessProbeDaily:
-    """1日分を保存する。ローテーションで古い行が消えて減る場合は、上書きしない。"""
+    """1日分を保存する。
+
+    件数・内訳は、ローテーションで古い行が消えて減る場合は、上書きしない。
+    一方、探りへの 200 応答は、件数に関わらず、必ず取り込む（既存のものと、
+    （時刻・IP・パス）で突き合わせて足す。通知済みの印は、保つ）。
+    """
     row = db.query(AccessProbeDaily).filter_by(day=day).first()
-    ok_hits = [
-        {"ts": h.ts.isoformat(timespec="seconds"), "ip": h.ip, "path": h.path}
-        for h in summary.ok_hits
-    ]
     if row is None:
-        row = AccessProbeDaily(day=day, ok_notified=0, anomaly_notified=False)
+        row = AccessProbeDaily(
+            day=day, total=0, probes=0, paths={}, ips={}, ok_hits=[], ok_notified=0,
+            anomaly_notified=False,
+        )
         db.add(row)
-    elif summary.total < row.total:
-        return row
-    row.total, row.probes = summary.total, summary.probes
-    row.paths, row.ips, row.ok_hits = summary.paths, summary.ips, ok_hits
+    known = {(h["ts"], h["ip"], h["path"]) for h in row.ok_hits}
+    added = [
+        {"ts": h.ts.isoformat(timespec="seconds"), "ip": h.ip, "path": h.path, "notified": False}
+        for h in summary.ok_hits
+        if (h.ts.isoformat(timespec="seconds"), h.ip, h.path) not in known
+    ]
+    if added:
+        row.ok_hits = [*row.ok_hits, *added]
+    if summary.total >= row.total:
+        row.total, row.probes = summary.total, summary.probes
+        row.paths, row.ips = summary.paths, summary.ips
     row.updated_at = now_utc()
     return row
 
@@ -92,8 +103,7 @@ def scan_access_log(path: Path | None = None, db: Session | None = None) -> tupl
         new_ok: list[dict[str, Any]] = []
         anomalies: list[dict[str, Any]] = []
         for day, row in sorted(rows.items()):
-            if len(row.ok_hits) > row.ok_notified:
-                new_ok.extend(row.ok_hits[row.ok_notified:])
+            new_ok.extend(h for h in row.ok_hits if not h.get("notified"))
             # 急増・集中は、1日が終わってから（途中の件数では、判定しない）
             if day < today and not row.anomaly_notified:
                 anomalies.extend(_anomalies_for(session, row))
@@ -107,6 +117,8 @@ def scan_access_log(path: Path | None = None, db: Session | None = None) -> tupl
                 sent = False
         if sent:
             for day, row in rows.items():
+                # JSON 列は、新しいリストを代入して変更を検知させる
+                row.ok_hits = [{**h, "notified": True} for h in row.ok_hits]
                 row.ok_notified = len(row.ok_hits)
                 if day < today:
                     row.anomaly_notified = True

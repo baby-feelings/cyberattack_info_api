@@ -91,6 +91,31 @@ class TestScan:
         assert db_session.query(AccessProbeDaily).one().total == 2
 
 
+    def test_new_ok_hit_is_notified_even_when_the_log_shrank_after_rotation(
+        self, tmp_path, db_session,
+    ):
+        now = _now()
+        many = [_line(now, f"/p{i}", 404) for i in range(5)]
+        with patch("app.access_probe.scanner.AccessProbeNotifier") as notifier:
+            notifier.return_value.send.return_value = True
+            scan_access_log(_write(tmp_path, many), db_session)
+            # ローテーションで、古い行が消え、件数が減ったあとに、200 の探りが来た
+            scan_access_log(_write(tmp_path, [_line(now, "/.env", 200)]), db_session)
+
+        assert notifier.call_count == 1
+        assert notifier.call_args.args[0][0]["path"] == "/.env"
+        assert db_session.query(AccessProbeDaily).one().total == 5  # 件数は、減らさない
+
+    def test_same_ok_hit_is_not_notified_twice_after_rotation(self, tmp_path, db_session):
+        log = _write(tmp_path, [_line(_now(), "/.env", 200)])
+        with patch("app.access_probe.scanner.AccessProbeNotifier") as notifier:
+            notifier.return_value.send.return_value = True
+            scan_access_log(log, db_session)
+            scan_access_log(log, db_session)
+
+        assert notifier.call_count == 1
+
+
 class TestApi:
     def _seed(self, db_session):
         scan_access_log_rows = AccessProbeDaily(
