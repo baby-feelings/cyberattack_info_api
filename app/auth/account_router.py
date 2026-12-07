@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 from app.auth.account_store import clear_slack_webhook, get_account, set_slack_webhook
 from app.auth.dependencies import get_current_username
 from app.core.database import get_db
-from app.core.notifications.slack import is_valid_slack_webhook_url
+from app.core.notifications.slack import SLACK_WEBHOOK_URL_PREFIX, is_valid_slack_webhook_url
 from app.core.notifications.webhook_test import send_test_notification
 from app.depscan.user_scan import get_user_scan_status
 
@@ -81,7 +81,7 @@ def put_notification_settings(
     if not is_valid_slack_webhook_url(body.slack_webhook_url):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Invalid Slack webhook URL (must start with https://hooks.slack.com/).",
+            detail=f"Invalid Slack webhook URL (must start with {SLACK_WEBHOOK_URL_PREFIX}).",
         )
     if not send_test_notification(body.slack_webhook_url, username):
         raise HTTPException(
