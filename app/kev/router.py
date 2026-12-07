@@ -25,7 +25,10 @@ from app.kev.models import Vulnerability
 from app.kev.schemas import StatsResponse, VendorStat, VulnerabilityListResponse, VulnerabilityOut
 from app.kev.stix import build_stix_vulnerability
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger(__name__)
+
+# 月別の追加件数（統計）の集計期間（直近 12 ヶ月）
+MONTHLY_TREND_WINDOW = timedelta(days=365)
 
 router = APIRouter(
     prefix="/api/vulnerabilities",
@@ -155,7 +158,7 @@ def get_stats(
     top_vendors = [VendorStat(vendor_project=r[0], count=r[1]) for r in vendor_rows]
 
     # 月別追加件数（直近 12 ヶ月）
-    cutoff = date.today() - timedelta(days=365)
+    cutoff = date.today() - MONTHLY_TREND_WINDOW
     date_expr = year_month_expr(Vulnerability.date_added)
     monthly_rows = (
         db.query(

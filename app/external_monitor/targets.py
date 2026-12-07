@@ -98,12 +98,6 @@ def firebase_project_ids(firebaserc_text: str) -> list[str]:
     return ids
 
 
-def firebase_project_id(firebaserc_text: str) -> str | None:
-    """`.firebaserc` の既定プロジェクト ID（無ければ、最初のもの）。"""
-    ids = firebase_project_ids(firebaserc_text)
-    return ids[0] if ids else None
-
-
 def discover_targets(repos: list[dict[str, Any]], token: str) -> list[Target]:
     """リポジトリの一覧から、点検する公開サイトを集める（URL の重複は除く）。"""
     targets: dict[str, Target] = {}

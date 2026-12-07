@@ -371,13 +371,6 @@ class TestTargets:
         assert targets.normalize_url("http://a.example") is None
         assert targets.normalize_url("not a url") is None
 
-    def test_firebase_project_id(self):
-        assert targets.firebase_project_id('{"projects": {"default": "my-proj"}}') == "my-proj"
-        assert targets.firebase_project_id('{"projects": {"prod": "p2"}}') == "p2"
-        assert targets.firebase_project_id('{"projects": {}}') is None
-        assert targets.firebase_project_id("not json") is None
-        assert targets.firebase_project_id("[]") is None
-
     def test_firebase_project_ids_lists_every_environment_default_first(self):
         text = '{"projects": {"dev": "p-dev", "default": "p-dev", "prod": "p-prod"}}'
         assert targets.firebase_project_ids(text) == ["p-dev", "p-prod"]

@@ -212,11 +212,11 @@ GitHub のセキュリティアラート（`/api/github-alerts`）・リポジ�
 （`/api/site-monitor`）を、1タブで見る。DEPSCAN と同じ GitHub ログイン（共通部品`shared/GithubLoginGate`）。
 - **責務の分離**: 取得＝`api/posture.ts`と`usePostureData`（3つの取得元を**独立**に取り、`Source<T>`＝loading/ready/error。
   1つ失敗しても、ほかは表示し、`reload(その元)`で再試行）／判断＝`model/`の小さな不変クラス（継承なし。`AuditMatrix`・
-  `RepoAudit`・`AuditCheck`・`AuditStatus`・`AlertList`・`GithubAlert`・`AlertKind`・`SiteCheck`・`PostureSummary`）／
+  `RepoAudit`・`AuditCheck`・`AuditStatus`・`AlertList`・`GithubAlert`・`AlertKind`・`SiteCheck`）／
   画面＝セクション（`AuditMatrixSection`・`AlertsSection`・`SiteMonitorSection`）。画面はクラスの結果を描くだけ。
 - **ハードコードしない**: 文言・配色・順位は`postureConfig.ts`だけ。**点検項目の名前・直し方は、APIの`label`・`fix`**
   （マトリクスの列は、全リポジトリの項目の和集合）。外形監視の判定は、APIの`findings`に従い、画面で再計算しない。
-- **0と不明を区別**: 取得できなかった元は`null`（`PostureSummary`）。見出しは、数字を出さず、名前で示す。
+- **0と不明を区別**: 取得できなかった元は、0件とは区別する（`Source`の状態が`error`）。
 - **見せ場はマトリクス**（リポジトリ×点検項目）: 状態は色と記号（✓ ✕ －）と文言。セルは`button`（名前＝リポジトリ・項目・状態）。
   項目が無いリポジトリは「取得不可」（押せない）。初期は「改善が必要なものだけ」・運用中のみ（`operating`は、3つのAPIが対応）。
 - **落とし穴**: ①`tsconfig`の`erasableSyntaxOnly`のため、コンストラクタの引数でのプロパティ宣言（`constructor(private x)`）は不可。

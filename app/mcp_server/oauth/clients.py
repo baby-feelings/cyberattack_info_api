@@ -21,6 +21,9 @@ from app.mcp_server.models import OAuthClient
 # 1 時間あたりの登録数の上限（全体。登録元 IP は SDK のハンドラーから見えないため全体で絞る）
 MAX_REGISTRATIONS_PER_HOUR = 60
 
+# 上の上限を数える期間（直近 1 時間）
+REGISTRATION_WINDOW = timedelta(hours=1)
+
 # 保持するクライアントの総数の上限
 MAX_CLIENTS = 1000
 
@@ -89,7 +92,7 @@ def save_client(
     recent = db.scalar(
         select(func.count())
         .select_from(OAuthClient)
-        .where(OAuthClient.created_at > now - timedelta(hours=1))
+        .where(OAuthClient.created_at > now - REGISTRATION_WINDOW)
     )
     total = db.scalar(select(func.count()).select_from(OAuthClient))
     if (recent or 0) >= MAX_REGISTRATIONS_PER_HOUR or (total or 0) >= MAX_CLIENTS:
