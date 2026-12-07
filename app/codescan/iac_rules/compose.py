@@ -51,9 +51,10 @@ def _privilege_issue(number: int, raw: str, lowered: str, text: str) -> IacIssue
             " 対策: 既定のネットワークにし、必要なポートだけ `ports` で公開する。",
             _snippet(raw), "CWE-668",
         )
+    # 強い権限は、cap_add（付ける側）のときだけ指摘する。cap_drop の ALL は、権限を外す安全な設定
     if (
         re.match(r"^-\s*[\"']?(all|sys_admin)\b", lowered)
-        and "cap" in _recent_key(text, number)
+        and _recent_key(text, number) == "cap_add"
     ):
         return IacIssue(
             number, "compose-dangerous-capability", WARNING,

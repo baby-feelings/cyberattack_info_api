@@ -185,6 +185,14 @@ class TestDockerCompose:
         assert _rules(r.check_docker_compose(text)) == ["compose-dangerous-capability"] * 2
         assert r.check_docker_compose("services:\n  app:\n    command:\n      - all\n") == []
 
+    def test_cap_drop_all_is_the_safe_setting_and_not_flagged(self):
+        # cap_drop の ALL は、権限をすべて外す安全な設定（cap_add の ALL とは逆）なので指摘しない
+        text = (
+            "services:\n  app:\n    cap_drop:\n      - ALL\n"
+            "    cap_add:\n      - NET_BIND_SERVICE\n"
+        )
+        assert r.check_docker_compose(text) == []
+
     def test_databases_published_to_every_interface_are_errors(self):
         text = (
             "services:\n  db:\n    ports:\n"
