@@ -117,6 +117,7 @@ Compose により稼働し、`deploy/deploy_to_oci.ps1` を都度手動実行し
 - AIエージェント向けリモートMCPサーバー（接続方法・見える範囲）: [docs/mcp-server.md](docs/mcp-server.md)
 - 開発の進め方・CI の品質チェック一覧: [docs/development-workflow.md](docs/development-workflow.md)
 - code-review-graph の使い方と、誤検知の見方: [docs/code-review-graph.md](docs/code-review-graph.md)
+- テスト環境・テストデータへの実データ混入の棚卸しと確認項目: [docs/test-env-audit.md](docs/test-env-audit.md)
 - 障害・侵害時の縮退運転・復旧期限・初動・復旧演習: [docs/resilience.md](docs/resilience.md)
 - 対応の速さと質の指標（中央値・滞留・検証合格率）の定義: [docs/sla-metrics.md](docs/sla-metrics.md)
 - Claude Code / AIエージェントからの活用例: [.claude/skills/api-usage/SKILL.md](.claude/skills/api-usage/SKILL.md)
