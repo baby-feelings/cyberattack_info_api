@@ -125,6 +125,8 @@ services:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
       - caddy_config:/config
+      # アクセスログ（攻撃試行の集計用。Issue #588）
+      - caddy_logs:/var/log/caddy
     depends_on:
       - api-prod
       - grafana
@@ -132,5 +134,6 @@ services:
 volumes:
   caddy_data:
   caddy_config:
+  caddy_logs:
   prometheus_data:
   grafana_data:
