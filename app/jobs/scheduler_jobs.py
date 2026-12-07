@@ -14,6 +14,7 @@ from typing import Any
 
 from apscheduler.schedulers.background import BackgroundScheduler
 
+from app.access_probe.scanner import scan_access_log
 from app.codescan.crawler import fetch_and_scan_code
 from app.commit_watch.crawler import fetch_and_watch_commits
 from app.core.config import settings
@@ -44,7 +45,8 @@ class ScheduledJob:
     job_id: str
     label: str
     func: Callable[..., Any]
-    hour: int
+    # 時。"*" は毎時（アクセスログの集計だけ）
+    hour: int | str
     minute: int = 0
     # 曜日（"mon" など）。None なら毎日。週次ジョブだけ指定する
     day_of_week: str | None = None
@@ -107,6 +109,11 @@ def _posture_jobs() -> list[ScheduledJob]:
         ScheduledJob(
             "commit_watch", "COMMITWATCH", fetch_and_watch_commits,
             settings.COMMITWATCH_CRON_HOUR_UTC, settings.COMMITWATCH_CRON_MINUTE_UTC,
+        ),
+        # アクセスログの集計と、探り・急増の通知（Issue #588）: 毎時
+        ScheduledJob(
+            "access_probe", "ACCESSPROBE", scan_access_log,
+            "*", settings.ACCESSPROBE_CRON_MINUTE_UTC,
         ),
         # GitHub Projects への Issue・PR の自動追加（PROJSYNC）
         ScheduledJob(
@@ -182,7 +189,7 @@ def register_jobs(job_scheduler: BackgroundScheduler, jobs: list[ScheduledJob]) 
     logger.info(
         "Scheduler started: %s",
         " / ".join(
-            f"{job.label} UTC {job.hour:02d}:{job.minute:02d}"
+            f"{job.label} UTC {str(job.hour).zfill(2)}:{job.minute:02d}"
             + (f" ({job.day_of_week})" if job.day_of_week else "")
             for job in jobs
         ),

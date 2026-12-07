@@ -189,6 +189,15 @@ class Settings(BaseSettings):
     COMMITWATCH_CRON_HOUR_UTC: int = 15
     COMMITWATCH_CRON_MINUTE_UTC: int = 30
 
+    # 攻撃試行（探りアクセス）の集計（Issue #588）: Caddy のアクセスログを、毎時 :20 に読む。
+    # 急増: 直近7日の中央値の ACCESSPROBE_SPIKE_FACTOR 倍以上、かつ ACCESSPROBE_SPIKE_MIN 件以上。
+    # 集中: 1つの IP からの探りが ACCESSPROBE_IP_THRESHOLD 件以上（実データを見て調整する）
+    ACCESS_LOG_PATH: str = "/var/log/caddy/access.log"
+    ACCESSPROBE_CRON_MINUTE_UTC: int = 20
+    ACCESSPROBE_SPIKE_FACTOR: float = 5.0
+    ACCESSPROBE_SPIKE_MIN: int = 50
+    ACCESSPROBE_IP_THRESHOLD: int = 100
+
     # 公開サイトの外形監視（Issue #401）: 毎日 UTC 15:45。リポジトリの情報から自動検出するほかに、
     # 足りない URL（https）をカンマ区切りで追加できる（自分の所有するドメインのみ）
     EXTERNAL_MONITOR_URLS: str = ""

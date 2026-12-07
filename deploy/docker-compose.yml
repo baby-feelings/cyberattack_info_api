@@ -25,6 +25,9 @@ services:
     logging: *default-logging
     env_file:
       - ../.env.production
+    volumes:
+      # Caddy のアクセスログを、読み取り専用で渡す（攻撃試行の集計。Issue #588）
+      - caddy_logs:/var/log/caddy:ro
     # ホストへポートは公開しない（Caddy の内部 Docker ネットワーク経由でのみ到達可能）
 
   # 運用監視: メトリクス収集 (Prometheus)。api-prod の /metrics（要 METRICS_API_KEY、

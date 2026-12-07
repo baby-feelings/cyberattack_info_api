@@ -14,6 +14,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
+from app.access_probe.router import admin_router as access_probe_admin_router
+from app.access_probe.router import router as access_probe_router
 from app.audit.recorder import AuditMiddleware
 from app.audit.router import router as audit_router
 from app.auth.router import router as auth_router
@@ -187,6 +189,8 @@ app.include_router(project_sync_admin_router)
 app.include_router(repo_audit_admin_router)
 app.include_router(site_monitor_admin_router)
 app.include_router(commit_watch_admin_router)
+app.include_router(access_probe_router)
+app.include_router(access_probe_admin_router)
 app.include_router(audit_router)
 app.include_router(user_crawl_admin_router)
 app.include_router(repo_cleanup_admin_router)

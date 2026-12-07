@@ -10,6 +10,7 @@ from app.audit import models as _audit_models  # noqa: F401
 from app.auth import models as _auth_models  # noqa: F401
 from app.codescan import models as _codescan_models  # noqa: F401
 from app.commit_watch import models as _commit_watch_models  # noqa: F401
+from app.access_probe import models as _access_probe_models  # noqa: F401
 from app.core.config import settings
 from app.core.database import Base
 from app.crawler_logs import models as _crawler_logs_models  # noqa: F401

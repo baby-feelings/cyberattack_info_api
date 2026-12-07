@@ -237,3 +237,39 @@ scenario('POS-12', '外形監視の再読み込みボタンで、結果が取り
   await expect.poll(() => api.requestsTo('/api/site-monitor').length).toBe(before + 1)
   await expect(sites(page)).toBeVisible()
 })
+
+// ── 攻撃試行（運用タブの小タブ）──
+const PROBES = '攻撃試行（探りアクセス）'
+
+async function openProbes(page: Page) {
+  await openOps(page)
+  await page.getByRole('tablist', { name: '小タブ' }).getByRole('tab', { name: '攻撃試行', exact: true }).click()
+}
+
+scenario('PRB-01', '攻撃試行の小タブで、日別の集計・探られたパス・IP が表示される', async ({ page }) => {
+  await openProbes(page)
+
+  const table = page.getByRole('table', { name: PROBES })
+  await expect(table).toContainText('2026-12-07')
+  await expect(page.getByRole('region', { name: '探られたパス（上位）' })).toContainText('/.env')
+  await expect(page.getByRole('region', { name: '接続元 IP（上位）' })).toContainText('198.51.100.7')
+  await expect(page.getByRole('alert')).toHaveCount(0)
+})
+
+scenario('PRB-02', '探りに 200 を返した日があると、警告が出る', async ({ page, api }) => {
+  api.override('GET', '/api/access-probes', () => ({
+    body: { days: [{ day: '2026-12-07', total: 5, probes: 2, ok_hits: 1, paths: { '/.env': 2 }, ips: {} }] },
+  }))
+  await openProbes(page)
+
+  await expect(page.getByRole('alert')).toContainText('200（成功）を返した日があります')
+})
+
+scenario('PRB-03', '管理者以外には、閲覧できない旨が表示され、集計は出ない', async ({ page, api }) => {
+  api.override('GET', '/api/access-probes', () => ({ status: 403, body: { detail: 'Admin only' } }))
+  await openProbes(page)
+
+  await expect(page.getByRole('alert')).toContainText('管理者だけが見られます')
+  await expect(page.getByRole('table', { name: PROBES })).toHaveCount(0)
+})
+

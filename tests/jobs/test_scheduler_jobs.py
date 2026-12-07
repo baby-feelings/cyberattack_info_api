@@ -5,6 +5,7 @@
 """
 from unittest.mock import MagicMock
 
+from app.access_probe.scanner import scan_access_log
 from app.codescan.crawler import fetch_and_scan_code
 from app.commit_watch.crawler import fetch_and_watch_commits
 from app.core.config import Settings, settings
@@ -36,7 +37,7 @@ class TestBuildScheduledJobs:
             "codescan_crawler", "dependabot_ops", "repo_cleanup", "user_crawl",
             "mcp_token_expiry_notice", "oauth_cleanup", "runtime_crawler", "sla_digest",
             "exception_lifecycle", "github_alerts", "repo_audit",
-            "site_monitor", "commit_watch", "secret_expiry", "project_sync",
+            "site_monitor", "commit_watch", "secret_expiry", "project_sync", "access_probe",
         }
         expected = {
             "cisa_kev_crawler": (fetch_and_store_kev, settings.CRON_HOUR_UTC,
@@ -64,6 +65,7 @@ class TestBuildScheduledJobs:
                            settings.SLA_DIGEST_CRON_MINUTE_UTC),
             "secret_expiry": (run_secret_expiry_notice, settings.SECRET_EXPIRY_CRON_HOUR_UTC,
                               settings.SECRET_EXPIRY_CRON_MINUTE_UTC),
+            "access_probe": (scan_access_log, "*", settings.ACCESSPROBE_CRON_MINUTE_UTC),
             "commit_watch": (fetch_and_watch_commits, settings.COMMITWATCH_CRON_HOUR_UTC,
                              settings.COMMITWATCH_CRON_MINUTE_UTC),
             "site_monitor": (fetch_and_monitor_sites, settings.EXTMON_CRON_HOUR_UTC,

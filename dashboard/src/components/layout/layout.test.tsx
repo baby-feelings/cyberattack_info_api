@@ -25,6 +25,7 @@ vi.mock('../depscan/RuntimesPanel', () => ({ RuntimesPanel: () => <div>runtimes-
 vi.mock('../posture/AlertsTab', () => ({
   AlertsTab: ({ kinds }: { kinds: string[] }) => <div>alerts-tab {kinds.join(',')}</div>,
 }))
+vi.mock('../probes/AccessProbesPanel', () => ({ AccessProbesPanel: () => <div>probes-panel</div> }))
 vi.mock('../CodescanPanel', () => ({ CodescanPanel: () => <div>codescan-panel</div> }))
 vi.mock('../posture/SourceTabs', () => ({
   AuditTab: () => <div>audit-tab</div>,
@@ -144,11 +145,19 @@ describe('TabPanel', () => {
     })
   })
 
-  it('shows the external monitoring directly in the ops tab (no sub tabs)', () => {
-    const ops = TAB_DEFINITIONS.find((t) => t.key === 'ops')!
-    render(<TabPanel tab={ops} />)
-    expect(screen.getByText('sites-tab')).toBeInTheDocument()
-    expect(screen.queryByRole('tablist', { name: '小タブ' })).not.toBeInTheDocument()
+  describe('the ops tab', () => {
+    const ops = () => TAB_DEFINITIONS.find((t) => t.key === 'ops')!
+
+    it('opens the external monitoring first, with the probes as the second sub tab', () => {
+      render(<TabPanel tab={ops()} />)
+      expect(screen.getByText('sites-tab')).toBeInTheDocument()
+      expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['外形監視', '攻撃試行'])
+    })
+
+    it('shows the access probes without a last-fetched time (no crawl log exists)', () => {
+      render(<TabPanel tab={ops()} subTabKey="probes" />)
+      expect(screen.getByText('probes-panel')).toBeInTheDocument()
+    })
   })
 
   describe('the dependencies tab (behind the GitHub login gate)', () => {

@@ -39,6 +39,8 @@ cyberattack_info_api/
 │   ├── audit/                   # 監査ログ（Issue #406）: models・recorder〈記録関数・ミドルウェア・掃除〉・router〈GET /api/audit-logs〉
 │   ├── commit_watch/            # コミットの監視（Issue #405）: analysis〈危険なパターン・信頼するコミッターの判定。純粋〉・
 │   │                           # crawler〈毎日のジョブ〉・router〈POST /admin/commit-watch-crawl〉
+│   ├── access_probe/            # 攻撃試行（探りアクセス）の集計（Issue #588）: classify〈ログ1行の解析・探りのパス判定。純粋〉・aggregate〈日別集計・急増/集中の検出。純粋〉・
+│   │                           # scanner〈毎時のジョブ。Caddyのログを読む〉・notifier・router〈GET /api/access-probes（管理者のみ）〉
 │   ├── external_monitor/        # 公開サイトの外形監視（Issue #401）: probes〈TLS・ヘッダー・露出・DNS・Firestore。SSRF対策〉・
 │   │                           # targets〈対象URLの検出〉・crawler〈毎日のジョブ〉・router〈/api/site-monitor〉
 │   ├── repo_audit/              # リポジトリの設定の監査（Issue #398）: checks〈判定・スコア・変化の差分。純粋〉・collector〈GitHub API〉・

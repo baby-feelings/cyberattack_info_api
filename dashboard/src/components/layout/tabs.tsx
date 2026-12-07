@@ -15,6 +15,7 @@ import { DependenciesPanel } from '../depscan/DependenciesPanel'
 import { RuntimesPanel } from '../depscan/RuntimesPanel'
 import { AlertsTab } from '../posture/AlertsTab'
 import { AuditTab, SitesTab } from '../posture/SourceTabs'
+import { AccessProbesPanel } from '../probes/AccessProbesPanel'
 import { ALERT_KIND_GROUPS } from '../posture/postureConfig'
 import type { FetchedCrawlerType } from '../freshness/freshnessConfig'
 
@@ -37,7 +38,8 @@ export interface SubTabDefinition {
   key: string
   label: string
   panel: PanelContent
-  crawlerType?: FetchedCrawlerType
+  // null なら、最終取得を出さない（取得時刻の記録が無い小タブ）
+  crawlerType?: FetchedCrawlerType | null
   title?: string
   subtitle?: string
 }
@@ -153,7 +155,25 @@ export const TAB_DEFINITIONS: TabDefinition[] = [
     subtitle: TAB_TEXT.ops.subtitle,
     borderColor: 'border-violet-800/40',
     login: { description: TAB_TEXT.ops.login },
-    panel: ({ session }) => <SitesTab authToken={session.token} />,
+    panel: null,
+    subTabs: [
+      {
+        key: 'sites',
+        label: TAB_TEXT.ops.sites.label,
+        crawlerType: 'EXTMON',
+        title: TAB_TEXT.ops.sites.title,
+        subtitle: TAB_TEXT.ops.sites.subtitle,
+        panel: ({ session }) => <SitesTab authToken={session.token} />,
+      },
+      {
+        key: 'probes',
+        label: TAB_TEXT.ops.probes.label,
+        crawlerType: null,
+        title: TAB_TEXT.ops.probes.title,
+        subtitle: TAB_TEXT.ops.probes.subtitle,
+        panel: ({ session, logout }) => <AccessProbesPanel authToken={session.token} onUnauthorized={logout} />,
+      },
+    ],
   },
   {
     key: 'public',
