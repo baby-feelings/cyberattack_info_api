@@ -1,5 +1,6 @@
 # アクセスログ（攻撃試行〈探りアクセス〉の集計用。Issue #588）。
-# 秘密情報を残さないため、リクエストヘッダー（X-API-KEY・Authorization・Cookie 等）は全部消し、
+# 秘密情報を残さないため、リクエスト・レスポンスのヘッダー（X-API-KEY・Authorization・Cookie・
+# クエリ付きの Location 等）は全部消し、
 # URI のクエリ文字列（?token=... など）も消す（パスだけ残す）。IP・ステータス・時刻は残る。
 # ファイルは、サイズと日数でローテーションする（古いものから消える）
 (access_log) {
@@ -13,6 +14,7 @@
 			wrap json
 			fields {
 				request>headers delete
+				resp_headers delete
 				request>uri regexp \?.* ""
 			}
 		}
