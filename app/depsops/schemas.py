@@ -29,6 +29,10 @@ class DependabotPrLogOut(OrmDatetimeModel):
         description="Dependabot が PR 本文に埋め込む Compatibility score バッジ画像のURL。"
         "exact version bump のPRにのみ存在し、範囲指定の requirement 更新PR等は null",
     )
+    repo_visibility: str | None = Field(
+        default=None,
+        description="対象リポジトリの公開範囲（public/private。旧レコードで未取得の場合は null）",
+    )
     processed_at: str = Field(description="判定を行った DEPSOPS 実行日時（ISO 8601）")
 
     model_config = {"from_attributes": True}

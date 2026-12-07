@@ -132,6 +132,10 @@ def scan_target_repos(
         repo_merged, repo_flagged, repo_resolved, repo_errors = _process_repo(
             db, repo_info["full_name"], token,
         )
+        # 公開範囲（非公開のPRリンクはサインインしないと404になるため、画面で注記する）
+        visibility = "private" if repo_info.get("private") else "public"
+        for item in (*repo_merged, *repo_flagged):
+            item["repo_visibility"] = visibility
         merged.extend(repo_merged)
         flagged.extend(repo_flagged)
         resolved.extend(repo_resolved)

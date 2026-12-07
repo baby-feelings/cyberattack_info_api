@@ -232,6 +232,8 @@ export const depsopsItems = Array.from({ length: DEPSOPS_TOTAL }, (_, i) => ({
   compatibility_badge_url: i % 2 === 0
     ? 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="80" height="20"></svg>'
     : null,
+  // app-one は非公開、app-two は公開（非公開の注記の表示確認用）
+  repo_visibility: i % 2 === 0 ? 'private' : 'public',
   processed_at: isoDay(i),
 }))
 

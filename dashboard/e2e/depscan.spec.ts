@@ -207,6 +207,9 @@ scenario('DEP-08', 'Dependabot運用状況モーダルを開き一覧・フィ�
     .toHaveAttribute('href', 'https://github.com/baby-feelings/app-one/pull/100')
   await expect(table.getByRole('row').nth(3)).toContainText('マージ済み')
   await expect(table.getByRole('row').nth(3)).toContainText('不明')
+  // 非公開リポジトリ（app-one）の行だけ、サインインが必要という注記が出る
+  await expect(first).toContainText('GitHub へのサインインが必要')
+  await expect(table.getByRole('row').nth(2)).not.toContainText('サインインが必要')
 
   // 「マージ済み」: 未解決は並ばない
   await filters.getByRole('button', { name: 'マージ済み' }).click()

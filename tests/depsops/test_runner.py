@@ -189,6 +189,27 @@ class TestRunDependabotOps:
         assert rows[0].reason is None
         assert "メジャー" in rows[1].reason
 
+    def test_records_repo_visibility_from_github_private_flag(self, db_session):
+        """リポジトリの公開範囲（private フラグ）が、PR履歴に public/private で記録されること。"""
+        repos = [
+            {"full_name": "u/pub", "private": False},
+            {"full_name": "u/priv", "private": True},
+        ]
+        prs = [{"number": 1, "title": "Bump x from 1.0.0 to 1.0.1"}]
+
+        with patch("app.depsops.runner.list_target_repos", return_value=repos), \
+             patch("app.depsops.runner.list_open_dependabot_prs", return_value=prs), \
+             patch("app.depsops.runner.has_ci_workflows", return_value=True), \
+             patch("app.depsops.runner.list_open_dependabot_alerts", return_value=[]), \
+             patch("app.depsops.pr_judge.get_pull_request",
+                   return_value={"mergeable_state": "clean"}), \
+             patch("app.depsops.pr_judge.merge_pull_request"), \
+             patch("app.depsops.runner.notify_dependabot_ops"):
+            run_dependabot_ops()
+
+        rows = {r.repo_full_name: r.repo_visibility for r in db_session.query(DependabotPrLog)}
+        assert rows == {"u/pub": "public", "u/priv": "private"}
+
     def test_deletes_logs_of_pr_resolved_outside_depsops(self, db_session):
         """CI未設定等で過去にflagged記録したPRが、今回のスキャンでOpen PR一覧に
         含まれなくなった場合（Dependabotの自動クローズ・手動マージ等）、そのPRの
