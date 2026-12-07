@@ -50,6 +50,11 @@ class DependabotPrLog(Base):
     # requirement 更新PR等には存在しない（その場合 None）
     compatibility_badge_url: Mapped[str | None] = mapped_column(Text, nullable=True)
 
+    # 対象リポジトリの公開範囲（GitHub APIの"private"フィールドから導出）:
+    # "public" / "private"。非公開リポジトリのPRリンクは、GitHubにサインインしていないと
+    # 404になるため、画面で注記するのに使う。旧レコードで未取得の場合は None
+    repo_visibility: Mapped[str | None] = mapped_column(String(10), nullable=True)
+
     # 判定を行った DEPSOPS 実行日時
     processed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
 

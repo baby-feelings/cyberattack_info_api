@@ -42,6 +42,7 @@ class PrLogRepository:
                 reason=None,
                 is_security_update=item.get("is_security_update"),
                 compatibility_badge_url=item.get("compatibility_badge_url"),
+                repo_visibility=item.get("repo_visibility"),
                 processed_at=processed_at,
             ))
         for item in flagged:
@@ -64,6 +65,7 @@ class PrLogRepository:
             ):
                 latest.title = item["title"]
                 latest.compatibility_badge_url = item.get("compatibility_badge_url")
+                latest.repo_visibility = item.get("repo_visibility")
                 latest.processed_at = processed_at
                 continue
             self._db.add(DependabotPrLog(
@@ -74,6 +76,7 @@ class PrLogRepository:
                 reason=item.get("reason"),
                 is_security_update=item.get("is_security_update"),
                 compatibility_badge_url=item.get("compatibility_badge_url"),
+                repo_visibility=item.get("repo_visibility"),
                 processed_at=processed_at,
             ))
         # 解決済み（DEPSOPS外の要因で解消）のPRは履歴を残さず、そのPRの全行を削除する。

@@ -29,6 +29,7 @@ function item(overrides: Partial<DependabotPrLogOut> = {}): DependabotPrLogOut {
     reason: null,
     is_security_update: null,
     compatibility_badge_url: null,
+    repo_visibility: null,
     processed_at: '2026-06-01T00:00:00Z',
     ...overrides,
   }
@@ -115,6 +116,19 @@ describe('DependabotOpsPanel', () => {
     await waitFor(() => expect(screen.getByText('セキュリティ更新')).toBeInTheDocument())
     expect(screen.getByText('バージョン更新')).toBeInTheDocument()
     expect(screen.getByText('不明')).toBeInTheDocument()
+  })
+
+  it('shows the sign-in note only for private repositories', async () => {
+    mockedList.mockResolvedValue(listResponse([
+      item({ pr_number: 1, repo_visibility: 'private' }),
+      item({ pr_number: 2, repo_visibility: 'public' }),
+      item({ pr_number: 3, repo_visibility: null }),
+    ]))
+    mockedStats.mockResolvedValue({ repos: [] })
+    render(<DependabotOpsPanel />)
+
+    // 非公開の1件だけに、サインインが必要という注記が出る（公開・未取得には出さない）
+    expect(await screen.findAllByText(/GitHub へのサインインが必要/)).toHaveLength(1)
   })
 
   it('renders the compatibility score badge image when a URL is present', async () => {

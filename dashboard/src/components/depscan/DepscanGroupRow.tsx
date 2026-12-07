@@ -36,7 +36,10 @@ function RepoVisibilityBadge({ visibility }: { visibility: 'public' | 'private' 
       Public
     </span>
   ) : (
-    <span className="inline-block px-1 py-0.5 rounded text-[9px] font-medium bg-slate-700/40 text-slate-500 border border-slate-600 whitespace-nowrap">
+    <span
+      title="非公開リポジトリです。GitHub のリンクは、サインインしていないと 404 になります"
+      className="inline-block px-1 py-0.5 rounded text-[9px] font-medium bg-slate-700/40 text-slate-500 border border-slate-600 whitespace-nowrap"
+    >
       Private
     </span>
   )

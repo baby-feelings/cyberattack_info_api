@@ -103,6 +103,9 @@ export function DependabotOpsTable({ items }: { items: DependabotPrLogOut[] }) {
                   #{item.pr_number} {item.title}
                   <ExternalLink size={9} />
                 </a>
+                {item.repo_visibility === 'private' && (
+                  <p className="text-[10px] text-slate-500 mt-0.5">{T.privateNote}</p>
+                )}
                 {item.reason && (
                   <p className="text-[10px] text-slate-500 mt-0.5">{item.reason}</p>
                 )}

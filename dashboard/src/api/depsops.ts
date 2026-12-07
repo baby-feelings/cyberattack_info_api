@@ -10,6 +10,8 @@ export interface DependabotPrLogOut {
   reason: string | null
   is_security_update: boolean | null
   compatibility_badge_url: string | null
+  // リポジトリの公開範囲（旧レコードで未取得なら null）
+  repo_visibility: 'public' | 'private' | null
   processed_at: string
 }
 

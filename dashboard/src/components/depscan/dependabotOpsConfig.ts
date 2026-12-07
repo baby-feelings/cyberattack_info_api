@@ -29,4 +29,6 @@ export const DEPSOPS_TEXT = {
   securityUpdate: 'セキュリティ更新',
   versionUpdate: 'バージョン更新',
   scoreAlt: 'Dependabot compatibility score',
+  // 非公開リポジトリのPRリンクは、GitHub にサインインしていないと 404 になる
+  privateNote: '🔒 非公開（開くには GitHub へのサインインが必要）',
 } as const

@@ -268,6 +268,8 @@ DEPSCAN（検知）・Dependabot（修正PR作成）に続く3層目として、
 未解決に見えた。`latest_only`は、`(repo, pr_number)`ごとの最新1行（`_latest_rank`。統計と共通）に絞ってから
 `action`で絞る（順序が逆だと、最新がmergedのPRの古いflagged行が未解決に混ざる）。既定（指定なし）は、
 従来どおり履歴の全行。画面のフィルターは「すべて・未解決（flagged）・マージ済み（merged）」で、初期表示は未解決。
+各行は`repo_visibility`（public/private。runnerがGitHubの`private`から記録。マイグレーション`c4f1a9d27b30`が既存行を
+`dependency_findings`から補う。検知が無いリポジトリはnull）を持ち、非公開のPRリンクには、サインインしないと404になる旨を注記する。
 
 **リポジトリ別未解決PR件数は`GET /api/depsops/stats`で集計済みの値を返す**。
 `DependabotPrLog`は同じPRに複数行（理由が変わった履歴・自動マージの記録）を持ち得るため、
