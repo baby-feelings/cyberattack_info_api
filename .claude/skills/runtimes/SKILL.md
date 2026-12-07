@@ -114,6 +114,6 @@ DEPSCAN と同じく `X-API-KEY` または GitHub ログインのセッション
 `_purge_repo_data` に足すこと**（足し忘れると、削除済みリポジトリの行が残り続ける）。
 
 ## 言語・設定ファイルを足すとき
-1. `detector.py` に検出関数を足し、`_BY_BASENAME`（ファイル名）か `is_candidate` に登録する
+1. `detector.py` に検出関数を足し、`_BY_BASENAME`（ファイル名）か `_detector_for`（Dockerfile・ワークフロー等の判定。`is_candidate` と `detect_runtimes` が共用）に登録する
 2. 新しい言語なら、`RUNTIMES`・`RUNTIME_LABELS` に足し、`eol_client.py` に取得元を足す
 3. `tests/runtimes/` に、検出・読み取れない入力・長い入力（ReDoS）のテストを足す

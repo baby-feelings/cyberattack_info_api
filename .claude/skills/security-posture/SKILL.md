@@ -106,7 +106,7 @@ tarball方式のCODESCANは現在のツリーしか見えないため、GitHub�
 
 
 
-- **点検項目**（`checks.py`。重み）: Secret scanning(3)・Push protection(2)・Dependabot alerts(3)・Dependabot security updates(2)・
+- **点検項目**（`checks.py`。重み。Webhook の URL の無害化・指紋・危険判定は`webhooks.py`に分離）: Secret scanning(3)・Push protection(2)・Dependabot alerts(3)・Dependabot security updates(2)・
 
   既定ブランチの保護(3。必須レビュー・必須チェック)・フォークの許可(1。非公開のみ)・デプロイキー(2。書き込み権限つき)・Webhook(2。http・SSL検証なし)
 
@@ -150,7 +150,7 @@ tarball方式のCODESCANは現在のツリーしか見えないため、GitHub�
 
   解決されるホスト（1つでも）は、点検しない。リポジトリのHomepage等は外部入力のため、点検の直前に毎回検査する
 
-- **点検**（`probes.py`。判定は純粋な`evaluate_*`・`looks_like_exposure`）: TLS証明書の残り日数（30日以内=WARNING・7日以内/期限切れ/検証失敗=ERROR。接続はTLS 1.2以上に固定）・
+- **点検**（`probes.py`。判定は純粋な`evaluate_*`・`looks_like_exposure`。SSRF の防御〈`resolve_host`・`is_public_ip`・`is_safe_target`〉は`ssrf.py`に分離）: TLS証明書の残り日数（30日以内=WARNING・7日以内/期限切れ/検証失敗=ERROR。接続はTLS 1.2以上に固定）・
 
   セキュリティヘッダー（CSP・HSTSが無い=WARNING、nosniff・frame・Referrer-Policyは INFO）・露出ファイル（`/.env`・`/.git/HEAD`・`/.git/config`・
 

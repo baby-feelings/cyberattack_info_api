@@ -84,8 +84,8 @@ cd dashboard && npm run lint          # ESLint（警告数の上限あり）
 deploy/zap/run_zap_scan.ps1           # OWASP ZAP の動的診断（Docker Desktop。docs/zap-scan.md）
 ```
 
-**テスト結果（最新）:** バックエンド 1984 テスト / カバレッジ 99%（Windows は、POSIXパス前提の1件をスキップ）、ダッシュボード 714 テスト
-（Vitest）/ カバレッジ 97%、E2E 131 シナリオ
+**テスト結果（最新）:** バックエンド 2027 テスト / カバレッジ 99%（Windows は、POSIXパス前提の1件をスキップ）、ダッシュボード 722 テスト
+（Vitest）/ カバレッジ 97%、E2E 134 シナリオ
 
 ダッシュボードのE2Eテスト（Playwright、API全モック）は `dashboard/` で `npm run e2e`。
 HTMLレポートは `npm run e2e:report`、画面・機能のシナリオ網羅率（90%未満で失敗）は
@@ -117,6 +117,8 @@ Compose により稼働し、`deploy/deploy_to_oci.ps1` を都度手動実行し
 - AIエージェント向けリモートMCPサーバー（接続方法・見える範囲）: [docs/mcp-server.md](docs/mcp-server.md)
 - 開発の進め方・CI の品質チェック一覧: [docs/development-workflow.md](docs/development-workflow.md)
 - code-review-graph の使い方と、誤検知の見方: [docs/code-review-graph.md](docs/code-review-graph.md)
+- 障害・侵害時の縮退運転・復旧期限・初動・復旧演習: [docs/resilience.md](docs/resilience.md)
+- 対応の速さと質の指標（中央値・滞留・検証合格率）の定義: [docs/sla-metrics.md](docs/sla-metrics.md)
 - Claude Code / AIエージェントからの活用例: [.claude/skills/api-usage/SKILL.md](.claude/skills/api-usage/SKILL.md)
 
 ---
