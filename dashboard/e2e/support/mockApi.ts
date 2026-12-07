@@ -1,6 +1,6 @@
 import type { Page, Route } from '@playwright/test'
 import {
-  codescanItems, codescanStats, depscanFindings, depscanStats, depsopsItems,
+  accessProbeDays, codescanItems, codescanStats, depscanFindings, depscanStats, depsopsItems,
   githubAlertItems, githubAlertUnavailable, kevItems, kevStats, osvItems, osvStats,
   repoAuditItems, repoDependencies, repoRuntimes, runtimeReleases, siteMonitorItems,
   slaOverdue, slaPolicy, slaRepos,
@@ -356,6 +356,8 @@ const HANDLERS: Record<string, Handler> = {
     ))
     return { body: { total: rows.length, sites_with_issues: rows.filter((s) => s.issues > 0).length, data: rows } }
   },
+  // 攻撃試行（管理者のみ）
+  'GET /api/access-probes': () => ({ body: { days: accessProbeDays } }),
   // ── CODESCAN ──
   'GET /api/codescan/stats': (req, state) => {
     const { query } = req

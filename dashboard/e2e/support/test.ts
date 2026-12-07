@@ -74,7 +74,7 @@ export async function openDependencies(page: Page, sub?: DependenciesSubTab) {
 }
 
 // 「コードと設定」タブを開き、小タブを選ぶ（省略は、先頭の「検知」のまま）
-export type CodeSubTab = '検知' | 'アラート' | '設定の監査'
+export type CodeSubTab = '検知' | 'アラート' | '設定の監査' | '外形監視' | '攻撃試行'
 export async function openCode(page: Page, sub?: CodeSubTab) {
   await openTab(page, 'コードと設定')
   if (!sub) return

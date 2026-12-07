@@ -28,6 +28,7 @@
 | GET | `/api/sla` | 脆弱性への対応状況（Issue #404）。DEPSCANの検知の、重要度別の対応期限（CRITICAL 7日・HIGH 30日・MEDIUM 90日・KEV掲載7日。`SLA_*`で変更）を超えた検知と、重要度別・リポジトリ別の件数、平均対応日数（MTTR）・中央値・未解決の滞留・検証合格率（定義は`docs/sla-metrics.md`）。`operating`・`repo`・`owner`・`window_days`（MTTRの集計期間。既定90・最大180）。セッション認証時は本人所有のみ |
 | GET | `/api/audit-logs` | 監査ログ（管理操作・認証・MCPトークン。Issue #406）。誰が・いつ・何を・結果。IP・シークレットは記録しない。`outcome`・`limit`。管理者用 API キー必須 |
 | GET | `/api/site-monitor` | 公開サイトの外形監視（Issue #401）。TLS証明書の残り日数・ヘッダー・露出ファイル・宙ぶらりんのDNS・認証なしで読めるFirestoreの点検結果。`only_issues`・`operating`（`active`/`inactive`/`all`。リポジトリに紐づかないサイトは運用中として扱う）。セッション認証時は本人所有のリポジトリのサイトのみ |
+| GET | `/api/access-probes` | 攻撃試行（探りアクセス。Issue #588）の日別集計（`days`=1〜90）。件数・探られたパス・接続元IPの上位・200を返した件数。**管理者のみ**（`X-API-KEY`=`API_KEY`か、`GITHUB_USERNAME`のログイン） |
 | GET | `/api/repo-audit` | リポジトリのセキュリティ設定の監査（Issue #398）。スコア（0〜100）・各項目の判定（`ok`/`ng`/`unavailable`〈取得不可〉/`not_enforceable`〈強制できない〉）・前回からの変化。`only_issues`・`operating`（`active`/`inactive`/`all`）。セッション認証時は本人所有のみ |
 | GET | `/api/github-alerts` | GitHubのセキュリティアラート（secret scanning・Dependabot alerts・code scanning。Issue #402）。`kind`・`repo`・`resolved`・`operating`（`active`/`inactive`/`all`。取得不可の項目にも適用）。取得できない項目は`unavailable`に示す。セッション認証時は本人所有のみ。シークレットの値は含まない |
 | GET | `/api/github-alerts/compare` | Dependabot alertsとDEPSCANの検知の突き合わせ（`both`・`only_github`・`only_depscan`） |
@@ -59,6 +60,7 @@
 | POST | `/admin/depscan-crawl` | DEPSCAN手動実行（`?force=true`対応） |
 | POST | `/admin/commit-watch-crawl` | コミットの監視（見慣れないコミッター・ワークフローの危険な変更。Issue #405）をいま実行（`?force=true`対応。バックグラウンド。結果はSlack通知） |
 | POST | `/admin/site-monitor-crawl` | 公開サイトの外形監視をいま実行（`?force=true`対応。バックグラウンド） |
+| POST | `/admin/access-probe-scan` | アクセスログの集計をいま実行（バックグラウンド。通常は毎時） |
 | POST | `/admin/repo-audit-crawl` | リポジトリの設定の監査をいま実行（`?force=true`対応。バックグラウンド） |
 | POST | `/admin/github-alerts-crawl` | GitHubのセキュリティアラートの取り込みをいま実行（`?force=true`対応。バックグラウンド） |
 | POST | `/admin/exception-lifecycle` | 例外の期限切れ・修正版の公開の確認と通知をいま実行（バックグラウンド） |

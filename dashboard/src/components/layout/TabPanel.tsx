@@ -29,7 +29,8 @@ export function TabPanel({
   const activeSub = subTabs?.find((sub) => sub.key === subTabKey) ?? subTabs?.[0]
   const title = activeSub?.title ?? tab.title
   const subtitle = activeSub?.subtitle ?? tab.subtitle
-  const crawlerType = activeSub?.crawlerType ?? tab.crawlerType
+  // 小タブが null を指定したときは、最終取得を出さない（`??` ではなく、undefined だけをタブに戻す）
+  const crawlerType = activeSub?.crawlerType === undefined ? tab.crawlerType : activeSub.crawlerType
 
   const renderBody = (ctx: PanelContext | null): ReactNode => {
     if (!subTabs || !activeSub) return resolve(tab.panel, ctx)
@@ -67,7 +68,7 @@ export function TabPanel({
           <p className="text-xs text-slate-400 leading-tight">{subtitle}</p>
         </div>
         {/* データを最後に取得した日時（見出しの右。狭い画面では見出しの下に折り返す） */}
-        <LastFetched crawlerType={crawlerType} />
+        {crawlerType && <LastFetched crawlerType={crawlerType} />}
       </div>
       {tab.login ? (
         <GithubLoginGate description={tab.login.description} preview={tab.login.preview}>

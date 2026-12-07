@@ -371,3 +371,12 @@ export const siteMonitorItems = [
     findings: [{ rule: 'header-missing', severity: 'WARNING', message: 'Content-Security-Policy ヘッダーがありません' }],
     checked_at: '2026-11-18T00:00:00Z' },
 ]
+
+// 攻撃試行（探りアクセス）の日別集計。新しい日が先
+export const accessProbeDays = [
+  { day: '2026-12-07', total: 120, probes: 40, ok_hits: 0,
+    paths: { '/.env': 25, '/wp-login.php': 15 }, ips: { '198.51.100.7': 30, '198.51.100.8': 10 } },
+  { day: '2026-12-06', total: 90, probes: 12, ok_hits: 0,
+    paths: { '/.env': 12 }, ips: { '198.51.100.7': 12 } },
+]
+
