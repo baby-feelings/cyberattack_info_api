@@ -77,7 +77,8 @@ PyPI流の名前正規化）の`last_affected`を集め、`app.depscan.registry_
 「脆弱な依存が存在すること」と「実際に到達・悪用可能であること」は別問題（依存スキャナの
 偽陽性の主因は到達不能コードの検知）。`app.depscan.reachability`が、脆弱なパッケージが
 リポジトリのソースコード内で実際に**import/require/useされているか**（importレベルのみ。
-関数呼び出しレベルの解析はスコープ外）を判定し、`DependencyFinding.reachability`
+関数呼び出しレベルの解析はスコープ外）を判定する。エコシステムごとの規則（拡張子・候補名・import の正規表現）は
+`EcosystemRule`に1件ずつまとめてあり、エコシステムの追加はここに足すだけ。判定結果を`DependencyFinding.reachability`
 （`"reachable"`/`"unreachable"`/`"unknown"`）へ格納する。対応は全10エコシステム。
 パッケージ名からソース内識別子への変換精度はエコシステムにより差が大きく、Maven・
 Packagist・Hexは最も精度が低いbest-effort。`get_source_files`が対象リポジトリの

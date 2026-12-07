@@ -56,6 +56,9 @@ SCPでコード一式を転送し、OCI上で `docker compose up -d --build` を
 `deploy/Caddyfile` を変えたときは、デプロイ後に Caddy の再読み込みが別途必要
 （`docker compose exec -T caddy caddy reload --config /etc/caddy/Caddyfile`。
 bind マウントの変更では caddy が再作成されない）。
+Caddy のアクセスログは `/var/log/caddy/access.log`（JSON・ローテーションあり。クエリとヘッダーは記録しない）。
+API（非 root）が読めるよう、既存のファイルが `600` なら `chmod 644` が要る（新しいファイルは `mode 0644` で作られる）。
+集計は `app/access_probe/`（毎時。管理者のみ。詳細は `docs/api-reference.md`）。
 
 スクリプトは Fail Fast で動く: ①転送の前に `deploy/.env` の必須キー（`BACKEND_DOMAIN`・
 `GRAFANA_DOMAIN`・`GRAFANA_ADMIN_PASSWORD`）と `../.env.production` を確認し、欠けていれば止まる
