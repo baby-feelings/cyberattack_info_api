@@ -6,7 +6,9 @@ import { TableLoadingSkeleton, EmptyState } from '../shared/VulnPanelParts'
 import { OperatingFilter } from '../shared/OperatingFilter'
 import { SLA_SKELETON_COLUMNS, SLA_TEXT } from './slaConfig'
 import { useSlaReport } from './useSlaReport'
-import { SlaByRepoTable, SlaBySeverityTable, SlaOverdueTable, SlaPolicyNote, SlaSummaryTiles } from './SlaSections'
+import {
+  SlaByRepoTable, SlaBySeverityTable, SlaMetricsSection, SlaOverdueTable, SlaPolicyNote, SlaSummaryTiles,
+} from './SlaSections'
 
 // 対応状況（SLA）。使っている画面（タブの中の小タブ）。取得は、表示されたときに始まる。
 // 取得は useSlaReport、文言は slaConfig、表は SlaSections。ここは、並べるだけ
@@ -30,6 +32,7 @@ export function SlaPanel({ authToken }: { authToken?: string }) {
       ) : (
         <>
           <SlaSummaryTiles report={report} />
+          <SlaMetricsSection report={report} />
           <SlaPolicyNote report={report} />
           <SlaOverdueTable report={report} />
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">

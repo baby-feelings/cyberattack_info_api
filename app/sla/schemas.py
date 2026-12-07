@@ -23,6 +23,9 @@ class SlaSummary(BaseModel):
     mttr_days: float | None = Field(
         None, description="平均対応日数（MTTR。検知から解決まで）。解決が0件なら null",
     )
+    median_days: float | None = Field(
+        None, description="対応日数の中央値（長期の放置に引かれない典型値）。解決が0件なら null",
+    )
 
 
 class SlaSeverityStat(BaseModel):
@@ -62,6 +65,32 @@ class SlaOverdueItem(BaseModel):
     overdue_days: int = Field(description="期限を超えた日数")
 
 
+class SlaAgingBucket(BaseModel):
+    """未解決の検知の、検知からの経過日数の区分。"""
+
+    label: str = Field(description="区分（例: 7日以内）")
+    count: int = Field(description="その区分の未解決の件数")
+
+
+class SlaAging(BaseModel):
+    """未解決の滞留（経過日数の分布と最長）。"""
+
+    buckets: list[SlaAgingBucket]
+    oldest_days: int | None = Field(
+        None, description="最も長い未解決の経過日数。未解決が0件なら null",
+    )
+
+
+class SlaVerification(BaseModel):
+    """検証合格率（解決した検知が再発しなかった割合）。"""
+
+    passed: int = Field(description="合格: 期間内に解決し、再発していない件数")
+    failed: int = Field(
+        description="不合格: 解決後に再発した件数（期間内に解決、または期間内に再発）",
+    )
+    pass_rate: float | None = Field(None, description="合格率（%）。対象が0件なら null")
+
+
 class SlaReportOut(BaseModel):
     """対応状況（SLA・MTTR）のレポート。"""
 
@@ -69,6 +98,8 @@ class SlaReportOut(BaseModel):
     mttr_window_days: int = Field(description="MTTR を集計する、解決済みの期間（日）")
     policy: SlaPolicyOut
     summary: SlaSummary
+    aging: SlaAging
+    verification: SlaVerification
     by_severity: list[SlaSeverityStat]
     by_repo: list[SlaRepoStat]
     overdue: list[SlaOverdueItem]

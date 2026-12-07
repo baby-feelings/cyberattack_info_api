@@ -53,6 +53,8 @@ class TestUpsertFindings:
         assert snapshots == []
         reopened = db_session.query(DependencyFinding).filter_by(osv_id="GHSA-001").first()
         assert reopened.resolved_at is None
+        # 再発した日時を残す（検証合格率の計算に使う）
+        assert reopened.reopened_at is not None
 
     def test_existing_open_finding_not_reinserted(self, db_session):
         make_finding(db_session, osv_id="GHSA-001")

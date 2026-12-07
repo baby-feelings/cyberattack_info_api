@@ -18,7 +18,7 @@ POLICY = SlaPolicy(critical_days=7, high_days=30, medium_days=90, kev_days=7)
 
 
 def _finding(*, repo="u/app", severity="HIGH", detected_days_ago, resolved_days_ago=None,
-             osv_id="GHSA-x", pkg="pkg", cve_ids=None):
+             osv_id="GHSA-x", pkg="pkg", cve_ids=None, reopened_days_ago=None):
     return DependencyFinding(
         repo_full_name=repo, ecosystem="npm", package_name=pkg, installed_version="1.0.0",
         osv_id=osv_id, severity=severity, summary="s", fixed_versions=[],
@@ -26,6 +26,9 @@ def _finding(*, repo="u/app", severity="HIGH", detected_days_ago, resolved_days_
         detected_at=NOW - timedelta(days=detected_days_ago),
         resolved_at=(
             NOW - timedelta(days=resolved_days_ago) if resolved_days_ago is not None else None
+        ),
+        reopened_at=(
+            NOW - timedelta(days=reopened_days_ago) if reopened_days_ago is not None else None
         ),
     )
 
@@ -119,6 +122,20 @@ class TestMttr:
 
         assert report.summary.resolved == 2
         assert report.summary.mttr_days == 15.0
+
+    def test_median_is_the_middle_of_resolution_days(self, db_session):
+        report = _report(db_session, [
+            _finding(detected_days_ago=11, resolved_days_ago=10, osv_id="a"),  # 1日
+            _finding(detected_days_ago=13, resolved_days_ago=10, osv_id="b"),  # 3日
+            _finding(detected_days_ago=40, resolved_days_ago=10, osv_id="c"),  # 30日
+        ])
+
+        # 平均は 11.3 日だが、外れ値に引かれない中央値は 3 日
+        assert report.summary.mttr_days == 11.3
+        assert report.summary.median_days == 3.0
+
+    def test_median_is_none_when_nothing_was_resolved(self, db_session):
+        assert _report(db_session, [_finding(detected_days_ago=5)]).summary.median_days is None
 
     def test_mttr_is_none_when_nothing_was_resolved(self, db_session):
         assert _report(db_session, [_finding(detected_days_ago=1)]).summary.mttr_days is None
@@ -214,8 +231,83 @@ class TestExclusionAndScope:
 
         assert report.summary.model_dump() == {
             "open_with_deadline": 0, "overdue": 0, "resolved": 0, "mttr_days": None,
+            "median_days": None,
         }
         assert report.by_severity == [] and report.by_repo == [] and report.overdue == []
+
+
+class TestAging:
+    """未解決の滞留（検知からの経過日数の分布と最長）。"""
+
+    def test_open_findings_are_bucketed_by_days_since_detection(self, db_session):
+        report = _report(db_session, [
+            _finding(detected_days_ago=3, osv_id="a"),
+            _finding(detected_days_ago=7, osv_id="b"),
+            _finding(detected_days_ago=8, osv_id="c"),
+            _finding(detected_days_ago=45, osv_id="d"),
+            _finding(detected_days_ago=200, osv_id="e"),
+            _finding(detected_days_ago=50, resolved_days_ago=1, osv_id="f"),  # 解決済みは含めない
+        ])
+
+        counts = {b.label: b.count for b in report.aging.buckets}
+        assert counts == {"7日以内": 2, "8〜30日": 1, "31〜90日": 1, "91日以上": 1}
+        assert report.aging.oldest_days == 200
+
+    def test_no_open_findings_gives_zero_counts_and_no_oldest(self, db_session):
+        report = _report(db_session, [])
+
+        assert [b.count for b in report.aging.buckets] == [0, 0, 0, 0]
+        assert report.aging.oldest_days is None
+
+    def test_excepted_open_findings_are_left_out(self, db_session):
+        db_session.add(_finding(detected_days_ago=40))
+        db_session.add(FindingException(
+            kind="dependency", repo_full_name="u/app", finding_key="npm|pkg|GHSA-x",
+            status="not_affected", reason="r", approver="u",
+        ))
+        db_session.commit()
+
+        report = build_report(db_session, _flt(), POLICY, window_days=90, now=NOW)
+        assert report.aging.oldest_days is None
+
+
+class TestVerification:
+    """検証合格率: 解決した検知のうち、再発しなかった割合。"""
+
+    def test_resolved_without_recurrence_passes(self, db_session):
+        report = _report(db_session, [
+            _finding(detected_days_ago=20, resolved_days_ago=10, osv_id="a"),
+            _finding(detected_days_ago=20, resolved_days_ago=10, osv_id="b"),
+        ])
+
+        assert (report.verification.passed, report.verification.failed) == (2, 0)
+        assert report.verification.pass_rate == 100.0
+
+    def test_resolved_after_a_recurrence_fails(self, db_session):
+        report = _report(db_session, [
+            _finding(detected_days_ago=40, resolved_days_ago=5, reopened_days_ago=15, osv_id="a"),
+            _finding(detected_days_ago=20, resolved_days_ago=10, osv_id="b"),
+        ])
+
+        assert (report.verification.passed, report.verification.failed) == (1, 1)
+        assert report.verification.pass_rate == 50.0
+
+    def test_open_finding_that_recurred_in_the_window_fails(self, db_session):
+        report = _report(db_session, [
+            _finding(detected_days_ago=40, reopened_days_ago=5, osv_id="a"),
+            _finding(detected_days_ago=20, resolved_days_ago=10, osv_id="b"),
+        ])
+
+        assert (report.verification.passed, report.verification.failed) == (1, 1)
+
+    def test_recurrence_before_the_window_is_not_counted(self, db_session):
+        # 集計期間（90日）より前に再発した未解決は、この期間の検証には数えない
+        report = _report(db_session, [_finding(detected_days_ago=400, reopened_days_ago=200)])
+
+        assert (report.verification.passed, report.verification.failed) == (0, 0)
+
+    def test_pass_rate_is_none_when_there_is_nothing_to_verify(self, db_session):
+        assert _report(db_session, []).verification.pass_rate is None
 
 
 class TestSlaItem:

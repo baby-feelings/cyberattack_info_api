@@ -20,6 +20,28 @@ export interface SlaSummary {
   resolved: number
   // 平均対応日数（検知から解決まで）。解決が0件なら null
   mttr_days: number | null
+  // 対応日数の中央値（長期の放置に引かれない典型値）。解決が0件なら null
+  median_days: number | null
+}
+
+// 未解決の検知の、検知からの経過日数の区分
+export interface SlaAgingBucket {
+  label: string
+  count: number
+}
+
+export interface SlaAging {
+  buckets: SlaAgingBucket[]
+  // 最も長い未解決の経過日数。未解決が0件なら null
+  oldest_days: number | null
+}
+
+// 検証合格率: 解決した検知が再発しなかった割合
+export interface SlaVerification {
+  passed: number
+  failed: number
+  // 合格率（%）。対象が0件なら null
+  pass_rate: number | null
 }
 
 export interface SlaSeverityStat {
@@ -60,6 +82,8 @@ export interface SlaReport {
   mttr_window_days: number
   policy: SlaPolicyOut
   summary: SlaSummary
+  aging: SlaAging
+  verification: SlaVerification
   by_severity: SlaSeverityStat[]
   by_repo: SlaRepoStat[]
   overdue: SlaOverdueItem[]

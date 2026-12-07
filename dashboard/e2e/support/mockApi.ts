@@ -233,7 +233,16 @@ const HANDLERS: Record<string, Handler> = {
           overdue: overdue.length,
           resolved,
           mttr_days: resolved > 0 ? 7.2 : null,
+          median_days: resolved > 0 ? 5 : null,
         },
+        aging: {
+          buckets: [
+            { label: '7日以内', count: 1 }, { label: '8〜30日', count: 2 },
+            { label: '31〜90日', count: 1 }, { label: '91日以上', count: 0 },
+          ],
+          oldest_days: 45,
+        },
+        verification: { passed: 3, failed: 1, pass_rate: 75 },
         by_severity: [
           { severity: 'CRITICAL', deadline_days: 7, open: 1, overdue: 1, resolved: 0, mttr_days: null },
           { severity: 'HIGH', deadline_days: 30, open: 2, overdue: 1, resolved: 4, mttr_days: 7.2 },

@@ -21,7 +21,15 @@ function report(overrides: Partial<SlaReport> = {}): SlaReport {
     generated_at: '2026-11-02T00:00:00+00:00',
     mttr_window_days: 90,
     policy: { critical_days: 7, high_days: 30, medium_days: 90, kev_days: 7, excluded_osv_ids: [] },
-    summary: { open_with_deadline: 3, overdue: 2, resolved: 4, mttr_days: 12.5 },
+    summary: { open_with_deadline: 3, overdue: 2, resolved: 4, mttr_days: 12.5, median_days: 9 },
+    aging: {
+      buckets: [
+        { label: '7日以内', count: 1 }, { label: '8〜30日', count: 1 },
+        { label: '31〜90日', count: 0 }, { label: '91日以上', count: 1 },
+      ],
+      oldest_days: 120,
+    },
+    verification: { passed: 3, failed: 1, pass_rate: 75 },
     by_severity: [
       { severity: 'CRITICAL', deadline_days: 7, open: 1, overdue: 1, resolved: 0, mttr_days: null },
       { severity: 'HIGH', deadline_days: 30, open: 2, overdue: 1, resolved: 4, mttr_days: 12.5 },
@@ -123,10 +131,34 @@ describe('SlaPanel', () => {
     expect(within(byRepo).getByText('baby-feelings/app-one')).toBeInTheDocument()
   })
 
+  it('shows median, oldest open age, verification rate and the aging distribution', async () => {
+    await openDialog()
+    const metrics = screen.getByLabelText('対応の速さと質')
+
+    expect(metrics).toHaveTextContent('対応日数の中央値')
+    expect(metrics).toHaveTextContent('9 日')
+    expect(metrics).toHaveTextContent('120 日') // 未解決の最長
+    expect(metrics).toHaveTextContent('75%') // 検証合格率
+    expect(metrics).toHaveTextContent('91日以上')
+  })
+
+  it('shows dashes when there is nothing to measure yet', async () => {
+    mockedFetch.mockResolvedValue(report({
+      summary: { open_with_deadline: 0, overdue: 0, resolved: 0, mttr_days: null, median_days: null },
+      aging: { buckets: [{ label: '7日以内', count: 0 }], oldest_days: null },
+      verification: { passed: 0, failed: 0, pass_rate: null },
+    }))
+    await openDialog()
+
+    expect(screen.getByLabelText('対応の速さと質')).not.toHaveTextContent('%')
+  })
+
   it('shows a calm empty state when nothing is overdue', async () => {
     mockedFetch.mockResolvedValue(report({
       overdue: [],
-      summary: { open_with_deadline: 1, overdue: 0, resolved: 0, mttr_days: null },
+      summary: { open_with_deadline: 1, overdue: 0, resolved: 0, mttr_days: null, median_days: null },
+      aging: { buckets: [{ label: '7日以内', count: 1 }], oldest_days: 3 },
+      verification: { passed: 0, failed: 0, pass_rate: null },
     }))
     await openDialog()
 

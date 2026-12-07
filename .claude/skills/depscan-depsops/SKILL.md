@@ -136,12 +136,14 @@ OpenSSF malicious-packages 由来の勧告は、**脆弱性ではなくマルウ
 
 ## 対応状況（SLA・MTTR。Issue #404、`app/sla/`）
 検知から解決までの日数を測り、重要度ごとの**対応期限**を超えた検知と、平均対応日数（MTTR）を示す。
-`detected_at`/`resolved_at`だけで計算するため、**DBの変更は無い**（読み取り時に計算）。対象はDEPSCANのみ
+`detected_at`/`resolved_at`/`reopened_at`から、読み取り時に計算する（指標の定義は`docs/sla-metrics.md`）。対象はDEPSCANのみ
 （CODESCANの重要度〈ERROR/WARNING/INFO〉には、期限との対応の根拠が無いため）。
 - 期限（`SlaPolicy`。`SLA_*`で変更）: CRITICAL 7日・HIGH 30日・MEDIUM 90日。**LOW・重要度不明は期限なし**。
   **KEV掲載済みは重要度によらず7日に短縮**（`min`を取る。LOWでもKEVなら期限がつく）。悪意あるパッケージはCRITICALなので7日
 - `report.py`の`build_report`: 未解決すべてと、直近`window_days`（既定90・最大180＝解決済みの保持期間）に解決した検知が対象。
   期限超過・重要度別・リポジトリ別・MTTR（解決済みの平均日数）を返す。日時はSQLiteがtzを持たないため`_as_utc`でそろえる
+- **指標（Issue #615。`metrics.py`）**: 中央値・未解決の滞留（7日以内/8〜30日/31〜90日/91日以上と最長）・検証合格率（解決した検知が
+  再発しなかった割合）。**再発は`dependency_findings.reopened_at`**（`upsert`が再発時に記録。導入前の再発は記録が無く合格に数える）
 - **受容した検知の除外**: 有効な例外（次節。#403）のある未解決の検知は、期限の計算から外す（解決済みは、MTTRのため残す）。
   除外中のOSV IDはレスポンスの`policy.excluded_osv_ids`と画面に出る（旧`SLA_EXCLUDE_OSV_IDS`は廃止）
 - API: `GET /api/sla`（`DepscanListFilter`を再利用。セッション認証時は`restrict_to_owner`で本人所有のみ）。

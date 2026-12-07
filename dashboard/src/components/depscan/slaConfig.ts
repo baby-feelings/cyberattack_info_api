@@ -15,6 +15,18 @@ export const SLA_TEXT = {
     mttr: '平均対応日数（MTTR）',
     mttrHint: '検知から解決までの平均日数',
   },
+  metrics: {
+    label: '対応の速さと質',
+    median: '対応日数の中央値',
+    medianHint: '検知から解決までの日数の中央値（長期の放置に引かれない典型値）',
+    oldest: '未解決の最長',
+    oldestHint: '最も長く解決できていない検知の、検知からの日数',
+    verification: '検証合格率',
+    verificationHint: '期間内に解決した検知のうち、再発しなかった割合（この指標の導入後の再発が対象）',
+    verificationDetail: (passed: number, failed: number) => `合格 ${passed} / 不合格 ${failed}`,
+    agingLabel: '未解決の滞留（検知からの経過日数）',
+    noValue: '—',
+  },
   policy: {
     label: '対応期限',
     prefix: '対応期限:',
