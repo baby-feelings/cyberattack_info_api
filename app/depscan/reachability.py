@@ -21,6 +21,7 @@
 """
 import re
 from collections.abc import Callable
+from dataclasses import dataclass
 
 # PyPI: パッケージ名とimport名が大きく異なる著名なケースのみ個別対応する
 # （汎用的な解決は不可能なため、既知の主要パッケージに限定した補助的な措置）
@@ -38,21 +39,6 @@ _PYPI_IMPORT_OVERRIDES: dict[str, list[str]] = {
     "pyjwt": ["jwt"],
     "msgpack-python": ["msgpack"],
 }
-
-# エコシステムごとの走査対象ファイル拡張子
-SOURCE_EXTENSIONS: dict[str, tuple[str, ...]] = {
-    "PyPI": (".py",),
-    "npm": (".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs"),
-    "NuGet": (".cs",),
-    "Pub": (".dart",),
-    "Go": (".go",),
-    "Maven": (".java", ".kt"),
-    "RubyGems": (".rb",),
-    "crates.io": (".rs",),
-    "Packagist": (".php",),
-    "Hex": (".ex", ".exs"),
-}
-
 
 def _pypi_candidates(package_name: str) -> list[str]:
     key = package_name.lower()
@@ -86,25 +72,6 @@ def _maven_candidates(package_name: str) -> list[str]:
     # "groupId:artifactId" 形式。groupId をJavaパッケージ名プレフィックスとして扱う
     group_id = package_name.split(":", 1)[0]
     return [group_id]
-
-
-# エコシステムごとの候補名生成関数（デフォルトはパッケージ名そのまま）
-_CANDIDATE_GENERATORS = {
-    "PyPI": _pypi_candidates,
-    "RubyGems": _rubygems_candidates,
-    "crates.io": _crates_candidates,
-    "Packagist": _packagist_candidates,
-    "Hex": _hex_candidates,
-    "Maven": _maven_candidates,
-}
-
-
-def _candidate_names(ecosystem: str, package_name: str) -> list[str]:
-    generator = _CANDIDATE_GENERATORS.get(ecosystem)
-    if generator is not None:
-        return generator(package_name)
-    # npm / Pub / Go / NuGet はパッケージ名がそのままソース内識別子になる
-    return [package_name]
 
 
 def _pypi_pattern(escaped: str) -> re.Pattern[str]:
@@ -156,28 +123,45 @@ def _nuget_pattern(escaped: str) -> re.Pattern[str]:
     return re.compile(r"\busing\s+" + escaped + r"[;.]")
 
 
-# エコシステム → 「import / use の文」を探す正規表現を作る関数（エスケープ済みの識別子を受け取る）。
-# 候補名の生成（`_CANDIDATE_GENERATORS`）と同じ、エコシステム別の対応表にして、
-# 新しいエコシステムは、ここに1行足すだけにする（開放閉鎖の原則）
-_PATTERN_BUILDERS: dict[str, Callable[[str], re.Pattern[str]]] = {
-    "PyPI": _pypi_pattern,
-    "npm": _npm_pattern,
-    "Pub": _pub_pattern,
-    "RubyGems": _rubygems_pattern,
-    "Go": _go_pattern,
-    "Maven": _maven_pattern,
-    "crates.io": _crates_pattern,
-    "Packagist": _packagist_pattern,
-    "Hex": _hex_pattern,
-    "NuGet": _nuget_pattern,
+def _same_name(package_name: str) -> list[str]:
+    """npm / Pub / Go / NuGet はパッケージ名がそのままソース内識別子になる。"""
+    return [package_name]
+
+
+@dataclass(frozen=True)
+class EcosystemRule:
+    """エコシステム1つぶんの到達可能性の判定規則。
+
+    拡張子・候補名の生成・import 文の正規表現を1か所にまとめる（以前は3つの表に分かれ、
+    エコシステムを足すとき、3か所の更新が要った）。
+    """
+
+    # 走査対象のソースファイルの拡張子
+    extensions: tuple[str, ...]
+    # `import / use` の文を探す正規表現を作る関数（エスケープ済みの識別子を受け取る）
+    pattern: Callable[[str], re.Pattern[str]]
+    # パッケージ名から、ソース内の識別子の候補を作る関数
+    candidates: Callable[[str], list[str]] = _same_name
+
+
+# 新しいエコシステムは、ここに1件足すだけにする（開放閉鎖の原則）
+_RULES: dict[str, EcosystemRule] = {
+    "PyPI": EcosystemRule((".py",), _pypi_pattern, _pypi_candidates),
+    "npm": EcosystemRule((".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs"), _npm_pattern),
+    "NuGet": EcosystemRule((".cs",), _nuget_pattern),
+    "Pub": EcosystemRule((".dart",), _pub_pattern),
+    "Go": EcosystemRule((".go",), _go_pattern),
+    "Maven": EcosystemRule((".java", ".kt"), _maven_pattern, _maven_candidates),
+    "RubyGems": EcosystemRule((".rb",), _rubygems_pattern, _rubygems_candidates),
+    "crates.io": EcosystemRule((".rs",), _crates_pattern, _crates_candidates),
+    "Packagist": EcosystemRule((".php",), _packagist_pattern, _packagist_candidates),
+    "Hex": EcosystemRule((".ex", ".exs"), _hex_pattern, _hex_candidates),
 }
 
-
-def _build_pattern(ecosystem: str, candidate: str) -> re.Pattern[str]:
-    builder = _PATTERN_BUILDERS.get(ecosystem)
-    if builder is None:
-        raise ValueError(f"Unsupported ecosystem for reachability check: {ecosystem}")
-    return builder(re.escape(candidate))
+# エコシステムごとの走査対象ファイル拡張子（呼び出し側が、取得するファイルを絞るのに使う）
+SOURCE_EXTENSIONS: dict[str, tuple[str, ...]] = {
+    ecosystem: rule.extensions for ecosystem, rule in _RULES.items()
+}
 
 
 def check_reachability(
@@ -198,8 +182,10 @@ def check_reachability(
     if not source_files:
         return "unknown"
 
-    candidates = _candidate_names(ecosystem, package_name)
-    patterns = [_build_pattern(ecosystem, c) for c in candidates]
+    rule = _RULES.get(ecosystem)
+    if rule is None:
+        raise ValueError(f"Unsupported ecosystem for reachability check: {ecosystem}")
+    patterns = [rule.pattern(re.escape(c)) for c in rule.candidates(package_name)]
 
     for content in source_files.values():
         if any(p.search(content) for p in patterns):

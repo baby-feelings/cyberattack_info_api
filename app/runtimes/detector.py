@@ -20,6 +20,7 @@ GitHub への接続は呼び出し側（`crawler`）が担い、ここは「フ�
 """
 import json
 import re
+from collections.abc import Callable
 from dataclasses import dataclass
 
 # 言語・実行環境の識別子（DB・API で共通に使う）
@@ -256,24 +257,26 @@ def _is_workflow(path: str) -> bool:
     return path.startswith(".github/workflows/") and path.endswith((".yml", ".yaml"))
 
 
-def is_candidate(path: str) -> bool:
-    """検出の対象になりうるファイルのパスか（取得するファイルを絞るための判定）。"""
+def _detector_for(path: str) -> Callable[[str, str], list[DetectedRuntime]] | None:
+    """パスに合う検出関数（ファイル名 → Dockerfile → ワークフローの順）。対象外なら None。"""
     basename = path.rsplit("/", 1)[-1]
     if basename in _BY_BASENAME:
-        return True
-    return _is_dockerfile(basename) or _is_workflow(path)
+        return _BY_BASENAME[basename]
+    if _is_dockerfile(basename):
+        return _detect_dockerfile
+    if _is_workflow(path):
+        return _detect_workflow
+    return None
+
+
+def is_candidate(path: str) -> bool:
+    """検出の対象になりうるファイルのパスか（取得するファイルを絞るための判定）。"""
+    return _detector_for(path) is not None
 
 
 def detect_runtimes(path: str, content: str) -> list[DetectedRuntime]:
     """ファイルのパスと内容から、使っている言語・実行環境を検出する（重複は除く）。"""
-    basename = path.rsplit("/", 1)[-1]
-    if basename in _BY_BASENAME:
-        found = _BY_BASENAME[basename](path, content)
-    elif _is_dockerfile(basename):
-        found = _detect_dockerfile(path, content)
-    elif _is_workflow(path):
-        found = _detect_workflow(path, content)
-    else:
-        found = []
+    detector = _detector_for(path)
+    found = detector(path, content) if detector is not None else []
     # 同じファイルに同じ版が複数回出ても、1件にまとめる（出現順は保つ）
     return list(dict.fromkeys(found))
