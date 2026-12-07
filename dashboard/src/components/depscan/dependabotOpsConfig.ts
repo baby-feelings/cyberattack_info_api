@@ -3,10 +3,13 @@ export const PER_PAGE = 20
 
 export type ActionFilter = 'ALL' | 'merged' | 'flagged'
 
+// 一覧は PR ごとの最新の状態（1 PR = 1 行）。初期表示は、対応が要る「未解決」
+export const DEFAULT_ACTION: ActionFilter = 'flagged'
+
 export const ACTIONS: { key: ActionFilter; label: string }[] = [
   { key: 'ALL', label: 'すべて' },
-  { key: 'merged', label: '自動マージ' },
-  { key: 'flagged', label: '要確認' },
+  { key: 'flagged', label: '未解決' },
+  { key: 'merged', label: 'マージ済み' },
 ]
 
 export const TH = 'text-left text-xs font-semibold text-slate-600 uppercase tracking-wider pb-2 pr-3'
@@ -14,14 +17,14 @@ export const TH = 'text-left text-xs font-semibold text-slate-600 uppercase trac
 export const DEPSOPS_TEXT = {
   label: 'Dependabot 運用状況',
   title: 'Dependabot 運用状況（DEPSOPS）',
-  actionGroup: '判定フィルター',
+  actionGroup: '状態フィルター',
   empty: '該当する PR はありません',
-  tableLabel: 'Dependabot PR 判定履歴',
+  tableLabel: 'Dependabot PR 一覧',
   columns: {
-    repo: 'リポジトリ', score: '互換性スコア', pr: 'PR', action: '判定', kind: '種別', date: '日時',
+    repo: 'リポジトリ', score: '互換性スコア', pr: 'PR', action: '状態', kind: '種別', date: '日時',
   },
-  merged: '自動マージ',
-  flagged: '要確認',
+  merged: 'マージ済み',
+  flagged: '未解決',
   unknown: '不明',
   securityUpdate: 'セキュリティ更新',
   versionUpdate: 'バージョン更新',

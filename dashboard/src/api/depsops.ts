@@ -25,6 +25,8 @@ export async function fetchDepsOpsList(params: {
   perPage?: number
   repo?: string | null
   action?: 'merged' | 'flagged' | null
+  // true なら、PR ごとの最新の判定1行だけを取得する（action は、その最新の状態で絞られる）
+  latestOnly?: boolean
   operating?: OperatingStatus
 }): Promise<DepsOpsListResponse> {
   const p = new URLSearchParams()
@@ -32,6 +34,7 @@ export async function fetchDepsOpsList(params: {
   p.set('per_page', String(params.perPage ?? DEFAULT_PER_PAGE))
   if (params.repo) p.set('repo', params.repo)
   if (params.action) p.set('action', params.action)
+  if (params.latestOnly) p.set('latest_only', 'true')
   if (params.operating && params.operating !== 'all') p.set('operating', params.operating)
   return apiFetch<DepsOpsListResponse>(`/api/depsops?${p}`)
 }

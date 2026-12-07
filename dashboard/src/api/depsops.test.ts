@@ -49,6 +49,18 @@ describe('api/depsops', () => {
     })
   })
 
+  describe('fetchDepsOpsList latestOnly', () => {
+    it('sends latest_only only when asked (the default keeps the full history)', async () => {
+      fetchMock.mockResolvedValue(jsonResponse({ total: 0, page: 1, per_page: 50, data: [] }))
+      await fetchDepsOpsList({ latestOnly: true })
+      await fetchDepsOpsList({})
+
+      const urls = fetchMock.mock.calls.map((c) => String(c[0]))
+      expect(urls[0]).toContain('latest_only=true')
+      expect(urls[1]).not.toContain('latest_only')
+    })
+  })
+
   describe('fetchDepsOpsStats', () => {
     it('sends the X-API-KEY header and returns repo stats in one request', async () => {
       fetchMock.mockResolvedValueOnce(

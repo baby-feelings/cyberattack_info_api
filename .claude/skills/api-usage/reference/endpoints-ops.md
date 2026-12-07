@@ -15,6 +15,11 @@
 curl -s -H "X-API-KEY: $CYBERATTACK_API_KEY" \
   "https://168.138.213.240.nip.io/api/depsops?action=flagged"
 
+# PRごとの最新の状態だけ（古い判定の行を除く）。action はその最新の状態で絞られる
+#   未解決＝最新が flagged、マージ済み＝最新が merged（ダッシュボードの一覧はこの形）
+curl -s -H "X-API-KEY: $CYBERATTACK_API_KEY" \
+  "https://168.138.213.240.nip.io/api/depsops?latest_only=true&action=flagged"
+
 # 特定リポジトリのみ絞り込み
 curl -s -H "X-API-KEY: $CYBERATTACK_API_KEY" \
   "https://168.138.213.240.nip.io/api/depsops?repo=baby-feelings/baby_grow"

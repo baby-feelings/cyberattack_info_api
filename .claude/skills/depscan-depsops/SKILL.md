@@ -263,6 +263,12 @@ DEPSCAN（検知）・Dependabot（修正PR作成）に続く3層目として、
 ダッシュボードにはDEPSOPS専用のタブは作らず、「依存ライブラリ」タブの小タブ「Dependabot運用」で開く
 全画面モーダル（`DependabotOpsModal.tsx`）として統合している。
 
+**一覧は「PRごとに最新の状態の1行」**（`GET /api/depsops?latest_only=true`）。履歴は同じPRに複数行
+（例: 12/04は要確認、12/05に自動マージ）を持つため、全行を出すと、マージ済みのPRの古い「要確認」の行が
+未解決に見えた。`latest_only`は、`(repo, pr_number)`ごとの最新1行（`_latest_rank`。統計と共通）に絞ってから
+`action`で絞る（順序が逆だと、最新がmergedのPRの古いflagged行が未解決に混ざる）。既定（指定なし）は、
+従来どおり履歴の全行。画面のフィルターは「すべて・未解決（flagged）・マージ済み（merged）」で、初期表示は未解決。
+
 **リポジトリ別未解決PR件数は`GET /api/depsops/stats`で集計済みの値を返す**。
 `DependabotPrLog`は同じPRに複数行（理由が変わった履歴・自動マージの記録）を持ち得るため、
 「未解決」の判定には`(repo_full_name, pr_number)`ごとの最新1件のみを見る必要がある。
