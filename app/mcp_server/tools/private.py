@@ -10,8 +10,8 @@ from mcp.server.fastmcp import Context, FastMCP
 from app.mcp_server.gateway import RestGateway
 
 
-def register(mcp: FastMCP) -> None:
-    """非公開情報のツールを登録する（読み取り専用の GET のみ）。"""
+def _register_depscan(mcp: FastMCP) -> None:
+    """依存ライブラリ（DEPSCAN）のツールを登録する。"""
 
     @mcp.tool()
     async def list_depscan_findings(
@@ -64,6 +64,10 @@ def register(mcp: FastMCP) -> None:
         """自分のリポジトリの、未解決の依存ライブラリ脆弱性の件数（リポジトリ別・重要度別）。"""
         return await RestGateway(ctx).get("/api/depscan/stats", private=True)
 
+
+
+def _register_codescan(mcp: FastMCP) -> None:
+    """コード・設定（CODESCAN）のツールを登録する。"""
     @mcp.tool()
     async def list_codescan_findings(
         ctx: Context,
@@ -91,3 +95,9 @@ def register(mcp: FastMCP) -> None:
     async def get_codescan_stats(ctx: Context) -> dict[str, Any]:
         """自分のリポジトリの、未解決のコード脆弱性の件数（リポジトリ別・重要度別）。"""
         return await RestGateway(ctx).get("/api/codescan/stats", private=True)
+
+
+def register(mcp: FastMCP) -> None:
+    """非公開情報のツールを登録する（読み取り専用の GET のみ）。"""
+    _register_depscan(mcp)
+    _register_codescan(mcp)

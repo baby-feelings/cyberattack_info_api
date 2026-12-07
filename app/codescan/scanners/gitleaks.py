@@ -26,6 +26,37 @@ logger = logging.getLogger(__name__)
 _GITLEAKS_SUBPROCESS_TIMEOUT_SECONDS = 120
 
 
+def _relative_path(raw_path: str, repo_root: str) -> str:
+    """gitleaks の `File` を、`repo_root` 基準の相対パス（`/` 区切り）にそろえる。
+
+    gitleaksの`File`フィールドは`--source`ディレクトリを基準にした相対パスの場合と
+    絶対パスの場合があり、バージョン・実行環境によって挙動が揺れる。
+    Semgrepの_parse_semgrep_resultsと同じくos.path.relpathで確実に
+    repo_root基準の相対パスへ正規化する（元が既に相対パスであっても
+    os.path.relpathは冪等に動作するため問題ない）。これを怠ると
+    tempfile.TemporaryDirectory()が生成するランダムなディレクトリ名が
+    file_pathに残り、Upsertの自然キーが毎回変わって重複が際限なく
+    蓄積するバグになる（本番の初回実行で実際に発生し発覚した）。
+    """
+    try:
+        rel_path = os.path.relpath(raw_path, repo_root) if os.path.isabs(raw_path) else raw_path
+    except ValueError:
+        rel_path = raw_path
+    return rel_path.replace("\\", "/")
+
+
+def _estimate_cvss(rule_id: str) -> tuple[float | None, str | None]:
+    """CWE-798 としての CVSS（スコア, ベクター）。推定できなければ両方 None。"""
+    try:
+        vector = estimate_cvss_vector("ERROR", ["CWE-798"])
+        return calculate_base_score(vector), vector
+    except ValueError as exc:
+        logger.warning(
+            "CODESCAN: failed to estimate CVSS for gitleaks finding %s: %s", rule_id, exc,
+        )
+        return None, None
+
+
 class GitleaksScanner(Scanner):
     """gitleaks によるシークレット（ハードコードされた認証情報）検知（Issue #219）。"""
 
@@ -109,39 +140,14 @@ class GitleaksScanner(Scanner):
         records: list[dict[str, Any]] = []
 
         for item in raw:
-            # gitleaksの`File`フィールドは`--source`ディレクトリを基準にした相対パスの
-            # 場合と絶対パスの場合があり、バージョン・実行環境によって挙動が揺れる。
-            # Semgrepの_parse_semgrep_resultsと同じくos.path.relpathで確実に
-            # repo_root基準の相対パスへ正規化する（元が既に相対パスであっても
-            # os.path.relpathは冪等に動作するため問題ない）。これを怠ると
-            # tempfile.TemporaryDirectory()が生成するランダムなディレクトリ名が
-            # file_pathに残り、Upsertの自然キーが毎回変わって重複が際限なく
-            # 蓄積するバグになる（本番の初回実行で実際に発生し発覚した）。
-            raw_path = str(item.get("File", ""))
-            try:
-                rel_path = (
-                    os.path.relpath(raw_path, repo_root) if os.path.isabs(raw_path) else raw_path
-                )
-            except ValueError:
-                rel_path = raw_path
-            rel_path = rel_path.replace("\\", "/")
+            rel_path = _relative_path(str(item.get("File", "")), repo_root)
             line_start = int(item.get("StartLine") or 0)
             line_end = int(item.get("EndLine") or line_start)
             # Semgrepのrule_id（"python.lang.security...."）との衝突を避けるため
             # gitleaks由来には明示的にプレフィックスを付与する
             rule_id = f"gitleaks:{item.get('RuleID', 'unknown')}"
             description = str(item.get("Description") or "Secret detected")
-
-            cvss_score: float | None = None
-            cvss_vector: str | None = None
-            try:
-                cvss_vector = estimate_cvss_vector("ERROR", ["CWE-798"])
-                cvss_score = calculate_base_score(cvss_vector)
-            except ValueError as exc:
-                logger.warning(
-                    "CODESCAN: failed to estimate CVSS for gitleaks finding %s: %s",
-                    rule_id, exc,
-                )
+            cvss_score, cvss_vector = _estimate_cvss(rule_id)
 
             records.append({
                 "repo_full_name": full_name,

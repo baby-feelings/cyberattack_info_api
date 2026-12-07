@@ -13,7 +13,7 @@ from app.core.config import settings
 from app.core.db_utils import now_utc
 from app.core.github.accounts import list_target_repos
 from app.core.runner.crawler_runner import CrawlCounters, CrawlJob
-from app.external_monitor import probes
+from app.external_monitor import probes, ssrf
 from app.external_monitor.models import SiteCheck
 from app.external_monitor.notifier import SiteAlertNotifier
 from app.external_monitor.targets import Target, discover_targets
@@ -30,7 +30,7 @@ def _keys(findings: list[dict[str, str]]) -> set[str]:
 
 def check_target(db: Session, target: Target) -> list[dict[str, str]]:
     """1サイトを点検して保存する。前回より増えた問題（悪化）を返す。内部アドレス等は、点検しない。"""
-    if not probes.is_safe_target(target.url):
+    if not ssrf.is_safe_target(target.url):
         logger.warning("EXTMON: skipped unsafe target %s", target.url)
         return []
     host = target.url.removeprefix("https://")

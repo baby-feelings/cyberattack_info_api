@@ -13,7 +13,7 @@ os.environ.setdefault("ENVIRONMENT", "development")
 
 from app.auth.session import create_session_token  # noqa: E402
 from app.repo_audit import checks as c  # noqa: E402
-from app.repo_audit import collector  # noqa: E402
+from app.repo_audit import collector, webhooks  # noqa: E402
 from app.repo_audit.crawler import RepoAuditError, _RepoAuditJob, audit_repo  # noqa: E402
 from app.repo_audit.models import RepoAudit  # noqa: E402
 from app.repo_audit.notifier import RepoAuditChangeNotifier  # noqa: E402
@@ -143,11 +143,11 @@ class TestSecurityHardening:
     def test_webhook_urls_are_read_from_config_and_sanitized(self):
         hook = {"id": 3, "config": {"url": "https://u:p@h.example:8443/a/b?token=T#frag"}}
 
-        assert c.hook_url(hook).startswith("https://u:p@")
+        assert webhooks.hook_url(hook).startswith("https://u:p@")
         # スキームとホスト（とポート）だけを残す。パスにも、シークレットが入る（Slack など）
-        assert c.sanitize_url(c.hook_url(hook)) == "https://h.example:8443"
-        assert c.hook_url({"url": "http://legacy"}) == "http://legacy"   # 互換
-        assert c.hook_url({}) == ""
+        assert webhooks.sanitize_url(webhooks.hook_url(hook)) == "https://h.example:8443"
+        assert webhooks.hook_url({"url": "http://legacy"}) == "http://legacy"   # 互換
+        assert webhooks.hook_url({}) == ""
 
     def test_the_snapshot_identity_changes_when_a_key_becomes_writable_or_is_replaced(self):
         before = collector.snapshot_of({"keys": [{"id": 1, "title": "ci", "read_only": True}]})
@@ -162,7 +162,7 @@ class TestSecurityHardening:
         secret_url = "https://hooks.slack.test/services/T0/B0/PATH-SECRET?k=QUERY-SECRET"
         snap = collector.snapshot_of({"hooks": [{"id": 1, "config": {"url": secret_url}}]})
 
-        assert snap["hooks"] == [f"1:https://hooks.slack.test#{c.url_fingerprint(secret_url)}"]
+        assert snap["hooks"] == [f"1:https://hooks.slack.test#{webhooks.url_fingerprint(secret_url)}"]
         assert "PATH-SECRET" not in repr(snap) and "QUERY-SECRET" not in repr(snap)
 
     def test_a_webhook_redirected_to_another_path_on_the_same_host_is_still_a_change(self):

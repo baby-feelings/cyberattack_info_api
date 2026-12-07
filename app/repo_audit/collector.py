@@ -12,7 +12,7 @@ import httpx
 
 from app.core.github.api import MAX_PER_PAGE, GitHubApi
 from app.core.github.repo import GitHubRepo
-from app.repo_audit.checks import hook_url, sanitize_url, url_fingerprint
+from app.repo_audit.webhooks import hook_url, sanitize_url, url_fingerprint
 
 logger = logging.getLogger(__name__)
 

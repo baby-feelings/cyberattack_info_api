@@ -41,9 +41,9 @@ cyberattack_info_api/
 │   │                           # crawler〈毎日のジョブ〉・router〈POST /admin/commit-watch-crawl〉
 │   ├── access_probe/            # 攻撃試行（探りアクセス）の集計（Issue #588）: classify〈ログ1行の解析・探りのパス判定。純粋〉・aggregate〈日別集計・急増/集中の検出。純粋〉・
 │   │                           # scanner〈毎時のジョブ。Caddyのログを読む〉・notifier・router〈GET /api/access-probes（管理者のみ）〉
-│   ├── external_monitor/        # 公開サイトの外形監視（Issue #401）: probes〈TLS・ヘッダー・露出・DNS・Firestore。SSRF対策〉・
+│   ├── external_monitor/        # 公開サイトの外形監視（Issue #401）: probes〈TLS・ヘッダー・露出・DNS・Firestore〉・ssrf〈点検対象の安全確認〉・
 │   │                           # targets〈対象URLの検出〉・crawler〈毎日のジョブ〉・router〈/api/site-monitor〉
-│   ├── repo_audit/              # リポジトリの設定の監査（Issue #398）: checks〈判定・スコア・変化の差分。純粋〉・collector〈GitHub API〉・
+│   ├── repo_audit/              # リポジトリの設定の監査（Issue #398）: checks〈判定・スコア・変化の差分。純粋〉・webhooks〈送信先URLの無害化・指紋〉・collector〈GitHub API〉・
 │   │                           # crawler〈毎日のジョブ〉・router〈/api/repo-audit〉
 │   ├── github_alerts/           # GitHubのセキュリティアラート（Issue #402）: client〈取得・正規化。シークレットの値は参照しない〉・
 │   │                           # repository〈保存・DEPSCANとの突き合わせ〉・crawler〈毎日のジョブ〉・router〈/api/github-alerts〉
