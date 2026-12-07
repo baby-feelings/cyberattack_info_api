@@ -51,7 +51,10 @@ describe('DependabotOpsPanel', () => {
     await waitFor(() => {
       expect(screen.getByText(/Bump lucide-react/)).toBeInTheDocument()
     })
-    expect(mockedList).toHaveBeenCalledWith(expect.objectContaining({ action: null }))
+    // 初期表示は未解決（対応が要るもの）で、PR ごとの最新の状態だけを取得する
+    expect(mockedList).toHaveBeenCalledWith(
+      expect.objectContaining({ action: 'flagged', latestOnly: true }),
+    )
   })
 
   it('shows when the data was last fetched, from the DEPSOPS crawler', async () => {
@@ -82,11 +85,20 @@ describe('DependabotOpsPanel', () => {
     await waitFor(() => expect(screen.getByText('メジャーバージョンアップ')).toBeInTheDocument())
 
     mockedList.mockClear()
-    await userEvent.click(screen.getByRole('button', { name: '要確認' }))
+    await userEvent.click(screen.getByRole('button', { name: 'マージ済み' }))
 
     await waitFor(() => {
       expect(mockedList).toHaveBeenCalledWith(
-        expect.objectContaining({ action: 'flagged', page: 1 }),
+        expect.objectContaining({ action: 'merged', latestOnly: true, page: 1 }),
+      )
+    })
+    // 「すべて」は、状態で絞らない（最新の状態の一覧のまま）
+    mockedList.mockClear()
+    const stateGroup = screen.getByRole('group', { name: '状態フィルター' })
+    await userEvent.click(within(stateGroup).getByRole('button', { name: 'すべて' }))
+    await waitFor(() => {
+      expect(mockedList).toHaveBeenCalledWith(
+        expect.objectContaining({ action: null, latestOnly: true }),
       )
     })
   })
@@ -142,13 +154,14 @@ describe('DependabotOpsPanel', () => {
     expect(mockedStats).toHaveBeenCalled()
   })
 
-  it('offers only auto-merged and flagged filters (resolved PRs are deleted)', async () => {
+  it('offers all / unresolved / merged filters, with unresolved selected first', async () => {
     mockedList.mockResolvedValue(listResponse([item({ pr_number: 1, action: 'flagged' })]))
     mockedStats.mockResolvedValue({ repos: [] })
     render(<DependabotOpsPanel />)
 
-    await waitFor(() => expect(screen.getByRole('button', { name: '要確認' })).toBeInTheDocument())
-    expect(screen.getByRole('button', { name: '自動マージ' })).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByRole('button', { name: '未解決' })).toBeInTheDocument())
+    expect(screen.getByRole('button', { name: '未解決' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: 'マージ済み' })).toHaveAttribute('aria-pressed', 'false')
     expect(screen.queryByRole('button', { name: '解消済み' })).not.toBeInTheDocument()
   })
 
@@ -170,7 +183,7 @@ describe('DependabotOpsPanel', () => {
     )
     expect(mockedStats).toHaveBeenLastCalledWith('inactive')
 
-    // 「すべて」は判定フィルターにもあるため、運用状態のグループの中から選ぶ
+    // 「すべて」は状態フィルターにもあるため、運用状態のグループの中から選ぶ
     const operatingGroup = screen.getByRole('group', { name: '運用状態フィルター' })
     await userEvent.click(within(operatingGroup).getByRole('button', { name: 'すべて' }))
     await waitFor(() =>

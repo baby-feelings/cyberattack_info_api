@@ -3,11 +3,11 @@ import {
   fetchDepsOpsList, fetchDepsOpsStats, type DependabotPrLogOut, type DepsOpsRepoStat,
   type OperatingStatus,
 } from '../../api/client'
-import { PER_PAGE, type ActionFilter } from './dependabotOpsConfig'
+import { DEFAULT_ACTION, PER_PAGE, type ActionFilter } from './dependabotOpsConfig'
 
 // Dependabot 運用状況の取得と、絞り込み・ページの状態（画面は、これを読んで描くだけ）
 export function useDependabotOps() {
-  const [action, setAction] = useState<ActionFilter>('ALL')
+  const [action, setAction] = useState<ActionFilter>(DEFAULT_ACTION)
   // 初期表示は運用中のみ（運用停止中のアプリのPRに埋もれず、運用中のものを見やすくするため）
   const [operating, setOperating] = useState<OperatingStatus>('active')
   const [page, setPage] = useState(1)
@@ -22,6 +22,8 @@ export function useDependabotOps() {
     try {
       const res = await fetchDepsOpsList({
         page: p, perPage: PER_PAGE, action: act === 'ALL' ? null : act, operating: op,
+        // 同じ PR の古い判定の行（例: 以前は要確認だったが、のちにマージ済み）を出さない
+        latestOnly: true,
       })
       setItems(res.data)
       setTotal(res.total)

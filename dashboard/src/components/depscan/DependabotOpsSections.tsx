@@ -3,8 +3,9 @@ import type { DependabotPrLogOut } from '../../api/client'
 import { githubPullUrl } from '../shared/externalLinks'
 import { ACTIONS, DEPSOPS_TEXT as T, TH, type ActionFilter } from './dependabotOpsConfig'
 
+// 状態のバッジ。一覧は PR ごとの最新の状態（latest_only）なので、バッジがそのまま PR の現在の状態。
 // 解決済みのPR（DEPSOPS外の要因で解消）は履歴ごと削除されるため、一覧に出るのは
-// 自動マージ済みと要確認（未解決）のみ（app/depsops/runner.py の _record_pr_logs 参照）
+// マージ済みと未解決のみ（app/depsops/runner.py の _record_pr_logs 参照）
 function ActionBadge({ action }: { action: 'merged' | 'flagged' }) {
   if (action === 'merged') {
     return (
@@ -44,7 +45,7 @@ function CompatibilityScoreBadge({ badgeUrl }: { badgeUrl: string | null }) {
   return <img src={badgeUrl} alt={T.scoreAlt} className="h-5 max-w-[160px]" loading="lazy" />
 }
 
-// 判定の絞り込みボタン（すべて・自動マージ・要確認）
+// 状態の絞り込みボタン（すべて・未解決・マージ済み）
 export function ActionFilterButtons({
   action, onChange,
 }: { action: ActionFilter; onChange: (action: ActionFilter) => void }) {
@@ -68,7 +69,7 @@ export function ActionFilterButtons({
   )
 }
 
-// PR 判定履歴の表
+// PR の一覧の表（PR ごとに最新の状態の1行）
 export function DependabotOpsTable({ items }: { items: DependabotPrLogOut[] }) {
   return (
     <div className="overflow-x-auto -mx-1 px-1">

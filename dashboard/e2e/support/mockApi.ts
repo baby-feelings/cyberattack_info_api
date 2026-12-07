@@ -291,7 +291,15 @@ const HANDLERS: Record<string, Handler> = {
     const { query } = req
     const action = query.get('action')
     const keep = operatingKeep(query, state)
-    const items = depsopsItems.filter((d) => keep(d.repo_full_name) && (!action || d.action === action))
+    // latest_only=true は、PR ごとの最新の判定1行だけに絞ってから、action で絞る（実 API と同じ順序）
+    const latest = new Map<string, (typeof depsopsItems)[number]>()
+    for (const d of depsopsItems) {
+      const key = `${d.repo_full_name}#${d.pr_number}`
+      const seen = latest.get(key)
+      if (!seen || d.processed_at > seen.processed_at) latest.set(key, d)
+    }
+    const source = query.get('latest_only') === 'true' ? [...latest.values()] : depsopsItems
+    const items = source.filter((d) => keep(d.repo_full_name) && (!action || d.action === action))
     return { body: paginate(items, query, 50) }
   },
   // ── クローラーログ ──

@@ -15,7 +15,7 @@ description: Reactダッシュボード（dashboard/）のアーキテクチャ�
 ## タブ切り替え UI（App.tsx）
 **概要 / 公開情報 / 依存ライブラリ / コードと設定 / 運用** の 5 タブ（`TabKey`）を、画面下部固定のタブバーで切り替える
 （最初は概要）。各タブの中は小タブ（`SubTabBar`。`TabDefinition.subTabs`。選択は`App.tsx`が持ち、タブを離れて戻っても残る）:
-公開情報＝KEV・OSV／依存ライブラリ＝検知（DEPSCAN）・対応状況・Dependabot運用・依存パッケージ・言語・実行環境・アラート／
+公開情報＝KEV・OSV／依存ライブラリ＝検知（DEPSCAN）・対応状況・Dependabot運用（PRごとに最新の状態の1行。初期表示は未解決。`latest_only=true`）・依存パッケージ・言語・実行環境・アラート／
 コードと設定＝検知（CODESCAN）・アラート（コード・シークレット）・設定の監査／運用＝外形監視。ログインが要るタブは、
 `login`を指定すると`TabPanel`が`GithubLoginGate`で包む（小タブ全体で1回）。旧モーダル4つは、枠なしの`…Panel`
 （`shared/PanelFrame`）として小タブの中身になった（以下の「モーダル」の記述は、パネルと読み替える）。

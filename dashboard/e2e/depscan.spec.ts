@@ -1,10 +1,15 @@
 import { API_PREFIX } from './support/mockApi'
-import { expect, openDependencies, openTab, scenario, seedSession, type Page } from './support/test'
+import { expect, openDependencies, openTab, scenario, seedSession, type Locator, type Page } from './support/test'
 import { DEPSOPS_TOTAL, depscanFindings, depsopsItems } from './support/mockData'
 
 const TABLE = '依存ライブラリ脆弱性一覧'
 
 // ログイン済みの状態で DEPSCAN タブを開き、一覧が表示されるまで待つ
+// Dependabot 運用の一覧は、初期表示が「未解決」（PR ごとの最新の状態）。全件を見るテストは、先に「すべて」を選ぶ
+async function showAllStates(dialog: Locator) {
+  await dialog.getByRole('group', { name: '状態フィルター', exact: true }).getByRole('button', { name: 'すべて' }).click()
+}
+
 async function openDepscan(page: Page) {
   await seedSession(page)
   await page.goto('/')
@@ -169,42 +174,46 @@ scenario('DEP-08', 'Dependabot運用状況モーダルを開き一覧・フィ�
   await openDependencies(page, 'Dependabot運用')
 
   const dialog = page.getByRole('region', { name: 'Dependabot 運用状況' })
-  const table = dialog.getByRole('table', { name: 'Dependabot PR 判定履歴' })
+  const table = dialog.getByRole('table', { name: 'Dependabot PR 一覧' })
   await expect(dialog).toBeVisible()
   await expect(dialog.getByText('Dependabot 運用状況（DEPSOPS）')).toBeVisible()
-  // 1ページ20件
-  await expect(table.getByRole('row')).toHaveCount(21)
   await expect(dialog.locator('.recharts-wrapper').first()).toBeVisible()
 
-  // 判定バッジ・種別バッジ・互換性スコア画像・PRリンク
+  // 初期表示は「未解決」（PR ごとの最新の状態だけを取得する）
+  const filters = dialog.getByRole('group', { name: '状態フィルター', exact: true })
+  await expect(filters.getByRole('button', { name: '未解決' })).toHaveAttribute('aria-pressed', 'true')
+  expect(api.lastQuery('/api/depsops')?.get('action')).toBe('flagged')
+  expect(api.lastQuery('/api/depsops')?.get('latest_only')).toBe('true')
+  const unresolved = depsopsItems.filter((d) => d.action === 'flagged').length
+  await expect(table.getByRole('row')).toHaveCount(Math.min(unresolved, 20) + 1)
+  await expect(table.getByText('マージ済み')).toHaveCount(0)
+  // 未解決の行: 状態バッジ・理由・種別・互換性スコアなし（奇数番目の PR）
+  const row = table.getByRole('row').nth(1)
+  await expect(row).toContainText('未解決')
+  await expect(row).toContainText('バージョン更新')
+  await expect(row).toContainText('メジャーアップデートのため要確認 (#101)')
+
+  // 「すべて」: マージ済みも並ぶ。互換性スコア画像・PRリンク・種別バッジ
+  await filters.getByRole('button', { name: 'すべて' }).click()
+  await expect(filters.getByRole('button', { name: 'すべて' })).toHaveAttribute('aria-pressed', 'true')
+  expect(api.lastQuery('/api/depsops')?.has('action')).toBe(false)
+  expect(api.lastQuery('/api/depsops')?.get('latest_only')).toBe('true')
+  await expect(table.getByRole('row')).toHaveCount(21)
   const first = table.getByRole('row').nth(1)
-  await expect(first).toContainText('自動マージ')
+  await expect(first).toContainText('マージ済み')
   await expect(first).toContainText('セキュリティ更新')
   await expect(first.getByRole('img', { name: 'Dependabot compatibility score' })).toBeVisible()
   await expect(first.getByRole('link', { name: /#100 Bump dep-1/ }))
     .toHaveAttribute('href', 'https://github.com/baby-feelings/app-one/pull/100')
-  await expect(table.getByRole('row').nth(2)).toContainText('要確認')
-  await expect(table.getByRole('row').nth(2)).toContainText('バージョン更新')
-  await expect(table.getByRole('row').nth(2)).toContainText('メジャーアップデートのため要確認 (#101)')
-  await expect(table.getByRole('row').nth(3)).toContainText('自動マージ')
+  await expect(table.getByRole('row').nth(3)).toContainText('マージ済み')
   await expect(table.getByRole('row').nth(3)).toContainText('不明')
 
-  // 判定フィルター
-  const filters = dialog.getByRole('group', { name: '判定フィルター' })
-  await expect(filters.getByRole('button', { name: 'すべて' })).toHaveAttribute('aria-pressed', 'true')
-  await filters.getByRole('button', { name: '要確認' }).click()
-  await expect(filters.getByRole('button', { name: '要確認' })).toHaveAttribute('aria-pressed', 'true')
-  const flagged = depsopsItems.filter((d) => d.action === 'flagged').length
-  await expect(table.getByRole('row')).toHaveCount(Math.min(flagged, 20) + 1)
-  expect(api.lastQuery('/api/depsops')?.get('action')).toBe('flagged')
-  await expect(table.getByText('自動マージ')).toHaveCount(0)
-
-  await filters.getByRole('button', { name: '自動マージ' }).click()
+  // 「マージ済み」: 未解決は並ばない
+  await filters.getByRole('button', { name: 'マージ済み' }).click()
   expect(api.lastQuery('/api/depsops')?.get('action')).toBe('merged')
+  await expect(table.getByText('未解決')).toHaveCount(0)
   // 解決済みPRは履歴ごと削除されるため「解消済み」フィルターは存在しない
   await expect(filters.getByRole('button', { name: '解消済み' })).toHaveCount(0)
-  await filters.getByRole('button', { name: 'すべて' }).click()
-  expect(api.lastQuery('/api/depsops')?.has('action')).toBe(false)
 })
 
 scenario('DEP-09', '検知とDependabot運用の小タブを切り替えられ、Dependabot運用は表示したときだけ取得する', async ({ page, api }) => {
@@ -215,7 +224,7 @@ scenario('DEP-09', '検知とDependabot運用の小タブを切り替えられ�
   await openDependencies(page, 'Dependabot運用')
   const panel = page.getByRole('region', { name: 'Dependabot 運用状況' })
   await expect(panel).toBeVisible()
-  await expect(panel.getByRole('table', { name: 'Dependabot PR 判定履歴' })).toBeVisible()
+  await expect(panel.getByRole('table', { name: 'Dependabot PR 一覧' })).toBeVisible()
   const callsWhileShown = api.requestsTo('/api/depsops').length
   expect(callsWhileShown).toBeGreaterThan(0)
 
@@ -346,6 +355,7 @@ scenario('DEP-16', 'モーダルのページ送りと該当なし状態', async 
   await openDepscan(page)
   await openDependencies(page, 'Dependabot運用')
   const dialog = page.getByRole('region', { name: 'Dependabot 運用状況' })
+  await showAllStates(dialog)
   const bottom = dialog.getByRole('navigation', { name: 'ページ送り（下部）' })
 
   // 45件 / 20件 = 3ページ。最終ページは5件
@@ -356,13 +366,13 @@ scenario('DEP-16', 'モーダルのページ送りと該当なし状態', async 
   expect(api.lastQuery('/api/depsops')?.get('page')).toBe('2')
   expect(api.lastQuery('/api/depsops')?.get('per_page')).toBe('20')
   await bottom.getByRole('button', { name: '次へ →' }).click()
-  await expect(dialog.getByRole('table', { name: 'Dependabot PR 判定履歴' }).getByRole('row')).toHaveCount(6)
+  await expect(dialog.getByRole('table', { name: 'Dependabot PR 一覧' }).getByRole('row')).toHaveCount(6)
 
-  // 該当するPRがない判定フィルターでは空状態になる
+  // 該当するPRがない状態フィルターでは空状態になる
   api.override('GET', '/api/depsops', (req) => (
     req.query.get('action') === 'flagged' ? { body: { total: 0, page: 1, per_page: 20, data: [] } } : undefined
   ))
-  await dialog.getByRole('group', { name: '判定フィルター' }).getByRole('button', { name: '要確認' }).click()
+  await dialog.getByRole('group', { name: '状態フィルター', exact: true }).getByRole('button', { name: '未解決' }).click()
   await expect(dialog.getByText('該当する PR はありません')).toBeVisible()
 })
 
@@ -370,6 +380,7 @@ scenario('DEP-17', 'モーダルのページ送りの最初/最後ボタンと�
   await openDepscan(page)
   await openDependencies(page, 'Dependabot運用')
   const dialog = page.getByRole('region', { name: 'Dependabot 運用状況' })
+  await showAllStates(dialog)
   const bottom = dialog.getByRole('navigation', { name: 'ページ送り（下部）' })
   const first = bottom.getByRole('button', { name: '最初のページへ' })
   const last = bottom.getByRole('button', { name: '最後のページへ' })
@@ -442,6 +453,7 @@ scenario('DEP-21', 'Dependabot運用状況モーダルも運用中／運用停�
   await openDepscan(page)
   await openDependencies(page, 'Dependabot運用')
   const dialog = page.getByRole('region', { name: 'Dependabot 運用状況' })
+  await showAllStates(dialog)
   const bottom = dialog.getByRole('navigation', { name: 'ページ送り（下部）' })
   const group = dialog.getByRole('group', { name: '運用状態フィルター' })
 

@@ -35,7 +35,7 @@ export { expect }
 
 // 表の「データ行」（日付の区切り行を除く）。区切りが入る一覧（KEV・OSV・CODESCAN）で行数や位置を見るときに使う
 export const dataRows = (table: Locator) => table.locator('tr:not([data-divider])')
-export type { Page }
+export type { Locator, Page }
 
 // GitHubログイン済みのセッションを localStorage に仕込む
 // （キー名は src/hooks/useGithubSession.ts と同じ。DEPSCAN/CODESCAN/設定で共有される）

@@ -1,6 +1,7 @@
 """DEPSOPS（Dependabot PR 自動運用）API ルーター。
 
 GET /api/depsops – 判定履歴一覧（自動マージ・要確認）。リポジトリ・action でフィルタ可能。
+                   latest_only=true で、PR ごとの最新の判定1行（現在の状態）だけを返す。
 GET /api/depsops/stats – リポジトリ別の未解決PR件数（ダッシュボードの棒グラフ表示用）。
 POST /admin/dependabot-ops – 手動トリガー（バックグラウンド）。
 """
@@ -37,6 +38,18 @@ router = APIRouter(
 admin_router = APIRouter(tags=["admin"])
 
 
+def _latest_rank():
+    """(リポジトリ, PR番号) ごとに、判定日時が新しい順の順位（1 が最新の判定）。
+
+    DEPSOPS は同じPRについて、判定が変わるたびに1行追加する履歴ログのため、
+    「PRの現在の状態」は、PRごとの最新1行で決まる（一覧の latest_only と統計で共通）。
+    """
+    return func.row_number().over(
+        partition_by=(DependabotPrLog.repo_full_name, DependabotPrLog.pr_number),
+        order_by=(DependabotPrLog.processed_at.desc(), DependabotPrLog.id.desc()),
+    )
+
+
 @admin_router.post(
     "/admin/dependabot-ops",
     dependencies=[Security(require_api_key)],
@@ -63,7 +76,8 @@ def trigger_dependabot_ops(
     response_model=DependabotPrLogListResponse,
     summary="Dependabot PR 自動運用の判定履歴一覧取得",
     description="DEPSOPS が判定した Dependabot PR（自動マージ・要確認）の履歴を返す。"
-    "リポジトリ・action（merged/flagged）でフィルタリング可能。",
+    "リポジトリ・action（merged/flagged）でフィルタリング可能。"
+    "latest_only=true で、PR ごとの最新の判定1行だけを返す。",
 )
 def list_depsops(
     db: Annotated[Session, Depends(get_db)],
@@ -73,10 +87,25 @@ def list_depsops(
     ),
     repo: str | None = Query(None, description="リポジトリ名絞り込み（例: owner/repo）"),
     action: str | None = Query(None, description="判定結果で絞り込み（merged / flagged）"),
+    latest_only: bool = Query(
+        False,
+        description="true なら、PR ごとの最新の判定1行だけを返す（action は、その最新の状態で"
+        "絞り込む）。false（既定）は、履歴の全行",
+    ),
     operating: OperatingQuery = "all",
 ) -> DependabotPrLogListResponse:
     """DEPSOPS の判定履歴（自動マージ・要確認）を取得する。直近の処理日時順。"""
     query = db.query(DependabotPrLog)
+
+    if latest_only:
+        # 最新の判定を決めてから（action の絞り込みより前に）、その行だけに絞る。
+        # 後に絞ると、最新が merged のPRの古い flagged 行が「未解決」に混ざる
+        ranked = db.query(
+            DependabotPrLog.id.label("log_id"), _latest_rank().label("latest_rank"),
+        ).subquery()
+        query = query.filter(
+            DependabotPrLog.id.in_(db.query(ranked.c.log_id).filter(ranked.c.latest_rank == 1)),
+        )
 
     if repo:
         query = query.filter(DependabotPrLog.repo_full_name == repo)
@@ -87,7 +116,8 @@ def list_depsops(
     total, items = paginate(query, page, per_page, DependabotPrLog.processed_at.desc())
 
     logger.info(
-        "list_depsops: total=%d, page=%d, repo=%r, action=%r", total, page, repo, action,
+        "list_depsops: total=%d, page=%d, repo=%r, action=%r, latest_only=%s",
+        total, page, repo, action, latest_only,
     )
 
     return DependabotPrLogListResponse(
@@ -119,18 +149,10 @@ def get_depsops_stats(
     `ROW_NUMBER() OVER (PARTITION BY repo_full_name, pr_number ORDER BY
     processed_at DESC)` で最新行のみに絞り込んでから集計する。
     """
-    latest_rank = (
-        func.row_number()
-        .over(
-            partition_by=(DependabotPrLog.repo_full_name, DependabotPrLog.pr_number),
-            order_by=DependabotPrLog.processed_at.desc(),
-        )
-        .label("latest_rank")
-    )
     subq = db.query(
         DependabotPrLog.repo_full_name.label("repo_full_name"),
         DependabotPrLog.action.label("action"),
-        latest_rank,
+        _latest_rank().label("latest_rank"),
     ).subquery()
 
     unresolved = db.query(subq.c.repo_full_name, func.count().label("cnt")).filter(

@@ -115,6 +115,58 @@ class TestListDepsops:
 # ──────────────────────────────────────────────────────────────
 
 
+class TestListDepsopsLatestOnly:
+    """latest_only=true は、(リポジトリ, PR番号) ごとの最新の判定1行だけを返す。"""
+
+    @staticmethod
+    def _seed(db_session):
+        db_session.add_all([
+            # u/r1#1: 古い判定は flagged、最新は merged（マージ済みのPR）
+            DependabotPrLog(
+                repo_full_name="u/r1", pr_number=1, title="bump a", action="flagged",
+                reason="メジャー", processed_at=datetime(2026, 6, 1, tzinfo=UTC),
+            ),
+            DependabotPrLog(
+                repo_full_name="u/r1", pr_number=1, title="bump a", action="merged",
+                processed_at=datetime(2026, 6, 2, tzinfo=UTC),
+            ),
+            # u/r1#2: 最新が flagged（未解決のPR）
+            DependabotPrLog(
+                repo_full_name="u/r1", pr_number=2, title="bump b", action="flagged",
+                reason="メジャー", processed_at=datetime(2026, 6, 1, tzinfo=UTC),
+            ),
+        ])
+        db_session.commit()
+
+    def test_returns_one_row_per_pr_with_its_latest_state(self, client, db_session):
+        self._seed(db_session)
+
+        res = client.get("/api/depsops?latest_only=true", headers=HEADERS)
+
+        body = res.json()
+        assert body["total"] == 2
+        states = {r["pr_number"]: r["action"] for r in body["data"]}
+        assert states == {1: "merged", 2: "flagged"}
+
+    def test_action_filter_applies_to_the_latest_state(self, client, db_session):
+        """古い flagged 行が残っていても、最新が merged のPRは「未解決」に出さない。"""
+        self._seed(db_session)
+
+        flagged = client.get("/api/depsops?latest_only=true&action=flagged", headers=HEADERS)
+        merged = client.get("/api/depsops?latest_only=true&action=merged", headers=HEADERS)
+
+        assert [r["pr_number"] for r in flagged.json()["data"]] == [2]
+        assert [r["pr_number"] for r in merged.json()["data"]] == [1]
+
+    def test_default_keeps_the_full_history(self, client, db_session):
+        """指定しないときは、従来どおり履歴の全行を返す（既存の利用を変えない）。"""
+        self._seed(db_session)
+
+        res = client.get("/api/depsops", headers=HEADERS)
+
+        assert res.json()["total"] == 3
+
+
 class TestDepsopsStats:
     def test_requires_auth(self, client):
         res = client.get("/api/depsops/stats")
