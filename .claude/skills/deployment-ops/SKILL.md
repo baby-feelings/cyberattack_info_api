@@ -149,6 +149,10 @@ DBマイグレーションは`Dockerfile`の`CMD`（`python -m app.core.migrate 
 bindマウントしたファイルの変更ではcaddyを再作成しないため、旧設定のまま動き続ける。HSTS追加時に踏んだ）。
 `ssh ... "cd <作業ディレクトリ>/deploy && docker compose exec -T caddy caddy reload
 --config /etc/caddy/Caddyfile"`で反映し、`curl -sI https://<BACKEND_DOMAIN>/health`で確認する。
+**アクセスログ**（攻撃試行〈探りアクセス〉の集計用。Issue #588）: Caddyfileの`(access_log)`が、JSONで
+`/var/log/caddy/access.log`（ボリューム`caddy_logs`。20MiB×10世代・14日）に出す。**秘密を残さない**ため、
+リクエストヘッダー（`X-API-KEY`・`Authorization`等）は全部消し、URIのクエリ（`?token=`等）も消す（パスだけ残る）。
+フィルターを変えたら、ローカルの`caddy:2-alpine`で、ログに秘密が残らないことを確かめる。
 
 ## デプロイ構成
 
