@@ -104,6 +104,7 @@ class DependencyFindingRepository:
                 for field, value in rec.items():
                     setattr(existing, field, value)
                 existing.resolved_at = None
+                existing.reopened_at = now_utc()
             else:
                 # 既存の未解決レコード: 到達可能性はソースコードの変化を反映するため、
                 # repo_visibilityはリポジトリの公開設定変更を反映するため、cve_idsは

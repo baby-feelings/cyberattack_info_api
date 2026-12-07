@@ -12,6 +12,7 @@ from app.depscan.models import DependencyFinding
 from app.depscan.priority import fetch_kev_map
 from app.finding_exceptions.matching import exception_map, key_of_finding
 from app.finding_exceptions.models import KIND_DEPENDENCY
+from app.sla.metrics import build_aging, build_verification, median_days
 from app.sla.policy import SlaPolicy
 from app.sla.schemas import (
     SlaOverdueItem,
@@ -40,6 +41,7 @@ class SlaItem:
     detected_at: datetime
     resolved_at: datetime | None
     deadline_days: int | None
+    reopened_at: datetime | None = None
 
     @property
     def due_at(self) -> datetime | None:
@@ -98,6 +100,7 @@ def _to_items(
             detected_at=as_utc(row.detected_at),
             resolved_at=as_utc(row.resolved_at) if row.resolved_at else None,
             deadline_days=policy.deadline_days(row.severity, is_kev=is_kev),
+            reopened_at=as_utc(row.reopened_at) if row.reopened_at else None,
         ))
     return items
 
@@ -209,6 +212,7 @@ def build_report(
         overdue=sum(1 for i in items if i.is_overdue(now)),
         resolved=sum(1 for i in items if i.resolved_at is not None),
         mttr_days=_mttr(items),
+        median_days=median_days(items),
     )
     return SlaReportOut(
         generated_at=now.isoformat(),
@@ -221,6 +225,8 @@ def build_report(
             excluded_osv_ids=sorted(_excepted_osv_ids(open_rows, excepted)),
         ),
         summary=summary,
+        aging=build_aging(items, now),
+        verification=build_verification(items, cutoff),
         by_severity=_severity_stats(items, policy, now),
         by_repo=_repo_stats(items, now),
         overdue=_overdue_items(items, now),

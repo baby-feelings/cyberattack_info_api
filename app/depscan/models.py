@@ -80,6 +80,10 @@ class DependencyFinding(Base):
     # 解決日時（直近スキャンで検知されなくなった場合にセット。未解決なら None）
     resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
+    # 解決後に再発した最後の日時（再スキャンで再び検知されたとき）。再発が無ければ None。
+    # 検証合格率（解決した検知が再発しなかった割合）の計算に使う。導入前の再発は記録がない
+    reopened_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
     # DB 登録日時
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False

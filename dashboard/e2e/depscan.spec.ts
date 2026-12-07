@@ -678,6 +678,13 @@ scenario('DEP-27', '対応状況のモーダルで、期限超過の検知と平
   await expect(tiles).toContainText('1 件')
   await expect(tiles).toContainText('7.2 日')
   await expect(dialog.getByLabel('対応期限')).toContainText('CRITICAL 7日 / HIGH 30日 / MEDIUM 90日 / KEV掲載 7日')
+  // 対応の速さと質: 中央値・未解決の最長・検証合格率・滞留の分布
+  const metrics = dialog.getByLabel('対応の速さと質')
+  await expect(metrics).toContainText('対応日数の中央値')
+  await expect(metrics).toContainText('5 日')
+  await expect(metrics).toContainText('45 日')
+  await expect(metrics).toContainText('75%')
+  await expect(metrics).toContainText('8〜30日')
 
   // 期限超過の一覧: 超過日数と、KEV 掲載の印
   const table = dialog.getByRole('table', { name: '期限超過の検知一覧' })
