@@ -19,6 +19,23 @@ updates:
     # 公開直後の版を取り込まない（供給網攻撃で差し替えられた版の回避。セキュリティ更新は対象外）
     cooldown:
       default-days: 7
+  # 固定した Docker イメージの更新提案。Dockerfile（Python ベース）は docker、
+  # compose ファイル（Caddy・Prometheus・node-exporter・Grafana・ZAP）は docker-compose
+  - package-ecosystem: "docker"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    # 公開直後の版を取り込まない（供給網攻撃で差し替えられた版の回避。セキュリティ更新は対象外）
+    cooldown:
+      default-days: 7
+  - package-ecosystem: "docker-compose"
+    directories:
+      - "/deploy"
+      - "/deploy/zap"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 7
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:

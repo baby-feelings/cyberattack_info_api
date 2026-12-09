@@ -36,7 +36,8 @@ services:
       retries: 20
 
   zap:
-    image: ghcr.io/zaproxy/zaproxy:stable
+    # 版を固定（診断結果の再現性のため）。更新は Dependabot（docker）の PR で取り込む
+    image: ghcr.io/zaproxy/zaproxy:2.17.1
     depends_on:
       api:
         condition: service_healthy
