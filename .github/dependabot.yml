@@ -28,6 +28,11 @@ updates:
     # 公開直後の版を取り込まない（供給網攻撃で差し替えられた版の回避。セキュリティ更新は対象外）
     cooldown:
       default-days: 7
+    # Python は 3.13 のみに対応（ruff・mypy・CI・本番）。パッチ更新だけ受け取り、
+    # 3.14 以降への移行は、別途、計画して行う
+    ignore:
+      - dependency-name: "python"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
   - package-ecosystem: "docker-compose"
     directories:
       - "/deploy"
