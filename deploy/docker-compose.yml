@@ -55,7 +55,7 @@ services:
   # api-prod 自身の process_* 指標で既にカバーしている）。ポートを公開せず、
   # Prometheusから docker の内部ネットワーク経由でのみ到達可能。
   node-exporter:
-    image: prom/node-exporter:v1.12.1
+    image: prom/node-exporter:v1.13.1
     container_name: cyberattack-node-exporter
     restart: always
     logging: *default-logging
