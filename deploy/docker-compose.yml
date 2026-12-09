@@ -79,7 +79,7 @@ services:
   # 場合は、Grafana API（PUT /api/users/:id、{"login": "<新ユーザー名>"}）でlogin
   # フィールドを直接書き換える必要がある。
   grafana:
-    image: grafana/grafana:13.2.4
+    image: grafana/grafana:13.3.2
     container_name: cyberattack-grafana
     restart: always
     logging: *default-logging
