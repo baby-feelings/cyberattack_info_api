@@ -72,7 +72,7 @@ cyberattack_info_api/
 │   └── versions/            # マイグレーションスクリプト（Gitで追跡）
 ├── docs/                    # README.mdから分離した詳細ドキュメント（本ファイル含む）
 ├── .github/
-│   ├── dependabot.yml       # Dependabot（pip: / ・npm: /dashboard、週次で依存更新PRを自動作成。mcpのメジャー更新は除外〈#466〉）
+│   ├── dependabot.yml       # Dependabot（pip・npm・docker・docker-compose・github-actions。週次・7日の cooldown。mcpのメジャー更新と、Pythonベースのマイナー・メジャー更新は除外）
 │   └── workflows/
 │       ├── ci.yml                    # CI: lint + type check + test (PR 時に自動実行)
 │       ├── deploy.yml                # CD: Vercel デプロイ (dashboard/変更時のmainマージ時のみ自動実行。バックエンドは手動デプロイ)
