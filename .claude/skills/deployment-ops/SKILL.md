@@ -152,7 +152,7 @@ bindマウントしたファイルの変更ではcaddyを再作成しないた�
 **アクセスログ**（攻撃試行〈探りアクセス〉の集計用。Issue #588）: Caddyfileの`(access_log)`が、JSONで
 `/var/log/caddy/access.log`（ボリューム`caddy_logs`。20MiB×10世代・14日）に出す。**秘密を残さない**ため、
 リクエストヘッダー（`X-API-KEY`・`Authorization`等）は全部消し、URIのクエリ（`?token=`等）も消す（パスだけ残る）。
-フィルターを変えたら、ローカルの`caddy:2.11.4-alpine`（`deploy/docker-compose.yml`と同じ版）で、ログに秘密が残らないことを確かめる。
+フィルターを変えたら、ローカルの Caddy（`deploy/docker-compose.yml`と同じ版）で、ログに秘密が残らないことを確かめる。
 
 ## デプロイ構成
 
@@ -248,7 +248,7 @@ Issue #227でダッシュボードからのユーザー別登録方式（`UserAc
   4. 指標は、ラベルの種類が増え続けないようにする（パス・ユーザー名・リポジトリ名をラベルにしない）。
      DBから求める指標は、`domain_metrics`のキャッシュ（1時間）に載せる（Neonを常時起動にしない）
   5. 行は、稼働状態／クローラー／防御と期限／サーバーのリソースの順。パネルを足したら`id`を振り直し、
-     `version`を上げる。手元のGrafana（`grafana/grafana:13.2.4`）に読み込ませ、正規化の差分が
+     `version`を上げる。手元のGrafana（`deploy/docker-compose.yml`と同じ版）に読み込ませ、正規化の差分が
      `version`のみであることを確認してから、デプロイする
   6. **「いまの状態」を出すパネル（`stat`）は、`instant: true`・`range: false`にし、クエリを
      `last_over_time(指標[15m])`で包む**。範囲クエリ＋`lastNotNull`だと、表示期間（既定24時間）に1つでも
@@ -264,8 +264,11 @@ Issue #227でダッシュボードからのユーザー別登録方式（`UserAc
   壊れるため）。ダッシュボード`dashboards/cyberattack-info-api-overview.json`は**スキーマ42**
   （Grafana 13）。行（クローラー／脆弱性と依存パッケージ／言語・実行環境／サーバーのリソース）で
   分けている
-- **イメージの版は固定**（`grafana/grafana:13.2.4`・`prom/prometheus:v3.15.1`・
-  `prom/node-exporter:v1.12.1`）。更新するときは、①`grafana_data`ボリュームを退避してから
+- **イメージの版は固定**（`deploy/docker-compose.yml`の Caddy・Grafana・Prometheus・node-exporter、
+  `deploy/zap/docker-compose.yml`の ZAP、`Dockerfile`の Python ベース）。Dependabot（`docker`・`docker-compose`。
+  7日の cooldown。Python ベースはパッチ更新だけ）が更新の PR を出し、マージしても、**デプロイするまで本番には入らない**
+  （デプロイで、版の文字列が変わったコンテナだけ再作成される）。Grafana・Prometheus の更新は、デプロイ後に表示を確認する。
+  更新するときは、①`grafana_data`ボリュームを退避してから
   `docker compose up -d`する、②Prometheus 3系は`Content-Type`を厳密に見る（本アプリの
   `/metrics`は`CONTENT_TYPE_LATEST`で問題ない）
 - **ダッシュボードJSONを直すとき**: Grafanaを手元のDockerで起動し、`POST /api/dashboards/db`で
