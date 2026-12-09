@@ -152,7 +152,7 @@ bindマウントしたファイルの変更ではcaddyを再作成しないた�
 **アクセスログ**（攻撃試行〈探りアクセス〉の集計用。Issue #588）: Caddyfileの`(access_log)`が、JSONで
 `/var/log/caddy/access.log`（ボリューム`caddy_logs`。20MiB×10世代・14日）に出す。**秘密を残さない**ため、
 リクエストヘッダー（`X-API-KEY`・`Authorization`等）は全部消し、URIのクエリ（`?token=`等）も消す（パスだけ残る）。
-フィルターを変えたら、ローカルの`caddy:2-alpine`で、ログに秘密が残らないことを確かめる。
+フィルターを変えたら、ローカルの`caddy:2.11.4-alpine`（`deploy/docker-compose.yml`と同じ版）で、ログに秘密が残らないことを確かめる。
 
 ## デプロイ構成
 

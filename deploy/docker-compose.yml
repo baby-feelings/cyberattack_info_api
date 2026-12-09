@@ -110,7 +110,8 @@ services:
   # からも見られるよう、サブドメインを分けてHTTPS公開する（80/443番は
   # BACKEND_DOMAINと共用のため追加のポート開放は不要）。
   caddy:
-    image: caddy:2-alpine
+    # 版を固定（稼働中は 2.11.4。USN-9260-1 は 2.11.4 で修正済み）。更新は Dependabot（docker）の PR で取り込む
+    image: caddy:2.11.4-alpine
     container_name: cyberattack-caddy
     restart: always
     logging: *default-logging
