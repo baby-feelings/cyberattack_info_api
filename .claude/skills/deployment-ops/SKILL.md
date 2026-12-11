@@ -153,6 +153,11 @@ bindマウントしたファイルの変更ではcaddyを再作成しないた�
 `/var/log/caddy/access.log`（ボリューム`caddy_logs`。20MiB×10世代・14日）に出す。**秘密を残さない**ため、
 リクエストヘッダー（`X-API-KEY`・`Authorization`等）は全部消し、URIのクエリ（`?token=`等）も消す（パスだけ残る）。
 フィルターを変えたら、ローカルの Caddy（`deploy/docker-compose.yml`と同じ版）で、ログに秘密が残らないことを確かめる。
+**探りパスの 404**（Issue #629）: API のサイトブロックの`@probes`（`/.env*`・`/.git/*`・`/wp-*`・`/xmlrpc.php`・
+`/.aws/*`・`/.ssh/*`）を、`reverse_proxy`より前で`respond 404`にする。IP の拒否ではなく、パスだけを見る（自分を締め出さない）。
+404 なので、アクセスログに残り、`app/access_probe`の集計はそのまま。`/.well-known/`（ACME）は含めない。
+変更したら、本番と同じ版の Caddy を、疑似バックエンドと一緒にローカルで動かし、探りが 404・`/health`が 200 になることを確かめる
+（`tests/test_caddyfile.py`は、設定の文字列だけを検査する。実機の確認の代わりにはならない）。
 
 ## デプロイ構成
 
