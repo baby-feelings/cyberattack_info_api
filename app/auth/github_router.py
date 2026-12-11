@@ -48,6 +48,8 @@ router = APIRouter()
 
 _CALLBACK_PATH = CALLBACK_PATH
 _STATE_COOKIE = "gh_oauth_state"
+# state Cookie の寿命（秒）。ログインの往復に足りる短さにして、盗まれたときの悪用の余地を小さくする
+_STATE_COOKIE_MAX_AGE_SECONDS = 600
 
 # 交換コード（使い捨て・短命）のインメモリストア: {code: (session_token, expires_at)}。
 # Render は WEB_CONCURRENCY=1（単一プロセス）で運用しているため、インメモリで問題ない。
@@ -99,7 +101,8 @@ def github_login() -> RedirectResponse:
     # CSRF対策: state をバックエンド自身のドメインに紐づく短命Cookieとして保持し、
     # コールバック時に GitHub から返ってきた state と一致するか検証する
     resp.set_cookie(
-        _STATE_COOKIE, state, max_age=600, httponly=True, secure=True, samesite="lax",
+        _STATE_COOKIE, state, max_age=_STATE_COOKIE_MAX_AGE_SECONDS,
+        httponly=True, secure=True, samesite="lax",
     )
     return resp
 
