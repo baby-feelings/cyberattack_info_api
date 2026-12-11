@@ -3,7 +3,7 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { AlertList } from './model/AlertList'
 import { AlertsSection } from './AlertsSection'
-import { ALERT_KIND_VIEW, POSTURE_TEXT } from './postureConfig'
+import { ALERT_KIND_VIEW, POSTURE_TEXT, SECRET_ROTATION_GUIDE_URL } from './postureConfig'
 import { alertList, failed, loading, ready } from './testFixtures'
 
 vi.mock('../freshness/LastFetched', () => ({ LastFetched: () => null }))
@@ -36,6 +36,19 @@ describe('AlertsSection', () => {
     // javascript: の URL は、リンクにしない（文字だけ出す）
     expect(within(table()).queryByRole('link', { name: /lodash の脆弱性/ })).not.toBeInTheDocument()
     expect(within(table()).getByText('lodash の脆弱性')).toBeInTheDocument()
+  })
+
+  // Issue #667: シークレットの漏えいが出ているときだけ、失効・ローテーションの手順書へのリンクを出す
+  it('links to the secret rotation guide only while a secret alert is listed', () => {
+    const { unmount } = render(<AlertsSection source={ready(alertList())} onRetry={vi.fn()} />)
+    const guide = screen.getByRole('link', { name: new RegExp(POSTURE_TEXT.alerts.secretGuide) })
+    expect(guide).toHaveAttribute('href', SECRET_ROTATION_GUIDE_URL)
+    expect(guide).toHaveAttribute('rel', 'noopener noreferrer')
+    unmount()
+
+    // シークレット以外の種類だけ（kinds で絞る）のときは、出さない
+    render(<AlertsSection source={ready(alertList())} onRetry={vi.fn()} kinds={['code']} />)
+    expect(screen.queryByRole('link', { name: new RegExp(POSTURE_TEXT.alerts.secretGuide) })).not.toBeInTheDocument()
   })
 
   it('filters by kind and by severity', async () => {

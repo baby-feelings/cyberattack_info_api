@@ -11,6 +11,7 @@ os.environ.setdefault("API_KEY", "test-api-key-for-pytest")
 os.environ.setdefault("ENVIRONMENT", "development")
 
 from app.auth.session import create_session_token  # noqa: E402
+from app.core.notifications.dashboard_links import SECRET_ROTATION_GUIDE_URL  # noqa: E402
 from app.depscan.models import DependencyFinding  # noqa: E402
 from app.github_alerts import client  # noqa: E402
 from app.github_alerts.crawler import _GithubAlertJob  # noqa: E402
@@ -291,6 +292,13 @@ class TestNotifier:
         assert message.index("AWS key 0") < message.index("AWS key 1")
         assert "公開された可能性あり" in message
         assert "無効化・再発行" in message and "git filter-repo" in message
+
+    def test_message_links_to_the_rotation_guide(self):
+        """通知から、失効・ローテーションの手順書（docs/secret-rotation.md）へ辿れること（Issue #667）。"""
+        message = GithubAlertNotifier(self._alerts(), recipients=["h"]).build_message()
+
+        assert SECRET_ROTATION_GUIDE_URL in message
+        assert SECRET_ROTATION_GUIDE_URL.endswith("/docs/secret-rotation.md")
 
     def test_truncates_long_lists(self):
         message = GithubAlertNotifier(self._alerts(13), recipients=["h"]).build_message()

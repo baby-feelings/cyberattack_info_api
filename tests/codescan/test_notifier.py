@@ -2,6 +2,7 @@
 from unittest.mock import patch
 
 from app.codescan.notifier import notify_code_findings
+from app.core.notifications.dashboard_links import SECRET_ROTATION_GUIDE_URL
 
 _URL = "https://hooks.slack.com/x"
 
@@ -38,6 +39,16 @@ class TestNotifyCodeFindings:
         assert "ツール: Gitleaks 1・Semgrep 1・Zizmor 1" in message
         assert "重要度: WARNING 1" in message and "ツール: Zizmor 1" in message
         assert "?tab=code&sub=scan" in message
+
+    def test_links_to_the_rotation_guide_only_when_a_secret_was_found(self):
+        """gitleaks の検知があるときだけ、失効の手順書へのリンクを添える（Issue #667）。"""
+        with patch("app.core.notifications.slack.send_slack") as mock_send:
+            notify_code_findings([_f("u/a", "ERROR", "gitleaks")], recipients=[_URL])
+        assert SECRET_ROTATION_GUIDE_URL in mock_send.call_args[0][0]
+
+        with patch("app.core.notifications.slack.send_slack") as mock_send:
+            notify_code_findings([_f("u/a", "ERROR", "semgrep")], recipients=[_URL])
+        assert SECRET_ROTATION_GUIDE_URL not in mock_send.call_args[0][0]
 
     def test_unknown_tool_and_severity_do_not_break(self):
         with patch("app.core.notifications.slack.send_slack") as mock_send:
