@@ -6,7 +6,7 @@ Maven はロックファイルを持たないため pom.xml を直接パース�
 """
 from defusedxml import ElementTree as ET
 
-from app.depscan.parsers.base import DependencyRef
+from app.core.manifest_parsers.base import DependencyRef
 
 
 def _local_tag(elem: object) -> str:

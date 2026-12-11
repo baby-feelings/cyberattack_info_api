@@ -15,7 +15,7 @@ cyberattack_info_api/
 │   │                           # github_router〈ログイン・交換コード〉・account_router〈スキャン進捗・通知設定〉を束ねる。
 │   │                           # external_login は、ログインの戻りを別機能（MCP の OAuth）が引き受ける登録口
 │   │                           # （auth は mcp_server を知らない。依存は mcp_server → auth の一方向）
-│   ├── core/                   # 横断的インフラ（個別のドメインを知らない）。config・database・crypto〈トークン暗号化〉・db_utils・pagination・osv_client・stix・共通 schemas
+│   ├── core/                   # 横断的インフラ（個別のドメインを知らない。manifest_parsers/ は、ロックファイルの 10 エコシステム分のパーサー。DEPSCAN・DEPSOPS が共有）。config・database・crypto〈トークン暗号化〉・db_utils・pagination・osv_client・stix・共通 schemas
 │   │                           # net/〈retry・http_metrics・rate_limit・security_headers〉
 │   │                           # findings/〈finding_format・list_filters〈一覧APIの絞り込み条件の基底クラス。例外を含めるかの共通部は finding_exceptions/filters〉・owner_scope・operating_status・issue_filing=`IssueReporter`〈DEPSCAN/CODESCANのIssue起票・クローズ〉〉
 │   │                           # runner/〈crawler_runner=`CrawlJob`・user_scan=`UserScanJob`〈ユーザー別スキャンの骨格〉・background〉
@@ -28,7 +28,6 @@ cyberattack_info_api/
 │   ├── kev/                    # CISA KEV ドメイン（models・schemas・crawler・filters〈一覧の絞り込み条件〉・router〈router + admin_router〉）
 │   ├── osv/                    # OSV ドメイン（models・schemas・crawler・filters・router〈router + admin_router〉）
 │   ├── depscan/                # 依存ライブラリ脆弱性スキャン（DEPSCAN）ドメイン（filters含む）
-│   │   └── parsers/            # 10 エコシステム分のロックファイルパーサー
 │   ├── depsops/                # Dependabot PR 自動運用（DEPSOPS）ドメイン（models・schemas・router
 │   │                           # 〈router + admin_router〉。crawler.py 相当は runner.py〈走査の組み立て〉・pr_judge.py〈PR判定〉・pr_log_repository.py〈履歴DB操作〉。
 │   │                           # 登録済み他ユーザー向けのper-user実行はuser_scan.py）

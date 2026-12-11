@@ -1,21 +1,21 @@
-"""依存ライブラリロックファイルのパーサー群（DEPSCAN 機能）。
+"""依存ライブラリロックファイルのパーサー群（DEPSCAN・DEPSOPS が共有）。
 
 言語・エコシステムごとのロックファイルをパースし、共通形式 `DependencyRef`
 （ecosystem, name, version）のリストへ正規化する。
 """
 from collections.abc import Callable
 
-from app.depscan.parsers.base import DependencyRef
-from app.depscan.parsers.cargo_lock import parse_cargo_lock
-from app.depscan.parsers.composer_lock import parse_composer_lock
-from app.depscan.parsers.gemfile_lock import parse_gemfile_lock
-from app.depscan.parsers.go_sum import parse_go_sum
-from app.depscan.parsers.mix_lock import parse_mix_lock
-from app.depscan.parsers.package_lock_json import parse_package_lock_json
-from app.depscan.parsers.packages_lock_json import parse_packages_lock_json
-from app.depscan.parsers.pom_xml import parse_pom_xml
-from app.depscan.parsers.pubspec_lock import parse_pubspec_lock
-from app.depscan.parsers.requirements_txt import parse_requirements_txt
+from app.core.manifest_parsers.base import DependencyRef
+from app.core.manifest_parsers.cargo_lock import parse_cargo_lock
+from app.core.manifest_parsers.composer_lock import parse_composer_lock
+from app.core.manifest_parsers.gemfile_lock import parse_gemfile_lock
+from app.core.manifest_parsers.go_sum import parse_go_sum
+from app.core.manifest_parsers.mix_lock import parse_mix_lock
+from app.core.manifest_parsers.package_lock_json import parse_package_lock_json
+from app.core.manifest_parsers.packages_lock_json import parse_packages_lock_json
+from app.core.manifest_parsers.pom_xml import parse_pom_xml
+from app.core.manifest_parsers.pubspec_lock import parse_pubspec_lock
+from app.core.manifest_parsers.requirements_txt import parse_requirements_txt
 
 # ファイル名（basename） → パーサー関数
 # NOTE: dict の走査順に依存するため、より具体的なファイル名を先に定義する

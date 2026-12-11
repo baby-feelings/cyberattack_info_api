@@ -3,7 +3,7 @@
 各行は "module version hash" または "module version/go.mod hash" の形式。
 同一 module/version の重複行（本体 + go.mod）は1件に統合する。
 """
-from app.depscan.parsers.base import DependencyRef
+from app.core.manifest_parsers.base import DependencyRef
 
 # 1行に最低限必要な項目数（モジュール名・バージョン。3つ目はハッシュ）
 _MIN_FIELDS = 2

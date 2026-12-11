@@ -5,7 +5,7 @@ Elixir の term 構文（JSON でも YAML でもない）のため正規表現�
 """
 import re
 
-from app.depscan.parsers.base import DependencyRef
+from app.core.manifest_parsers.base import DependencyRef
 
 _HEX_ENTRY_RE = re.compile(
     r'"([A-Za-z0-9_]+)":\s*\{:hex,\s*:[A-Za-z0-9_]+,\s*"([\d][\w.\-]*)"'

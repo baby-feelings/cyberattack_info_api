@@ -1,7 +1,7 @@
 """composer.lock（PHP / Packagist）パーサー。"""
 import json
 
-from app.depscan.parsers.base import DependencyRef
+from app.core.manifest_parsers.base import DependencyRef
 
 
 def parse_composer_lock(content: str) -> list[DependencyRef]:

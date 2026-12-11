@@ -35,7 +35,7 @@ Contents: Read-only + **Issues: Write** 推奨）を使用する。
 
 ロックファイル検出は `GitHubRepo.tree`（`app.core.github.repo`）で `git/trees/{branch}?recursive=1`
 を使い、サブディレクトリ（monorepo）も含めて全ファイルパスを1回のAPI呼び出しで取得する。
-対応する10エコシステムのロックファイル名は `app.depscan.parsers.LOCKFILE_FILENAMES` で判定する。
+対応する10エコシステムのロックファイル名は `app.core.manifest_parsers.LOCKFILE_FILENAMES` で判定する。
 
 ## OSVに`fixed`が無く`last_affected`だけの脆弱性は、レジストリの最新版で修正版を補う
 OSVは影響範囲の上限（`last_affected`）しか載せない脆弱性があり（例: accelerateの
@@ -332,7 +332,7 @@ Vercelプレビューデプロイの完了を確認する。
 
 **新規リポジトリ作成時のチェックリスト**（`baby-feelings`は個人アカウントのため
 Organization全体への一括デフォルト設定が無い）:
-1. `.github/dependabot.yml`を追加（対応エコシステムは`app.depscan.parsers.LOCKFILE_FILENAMES`参照）
+1. `.github/dependabot.yml`を追加（対応エコシステムは`app.core.manifest_parsers.LOCKFILE_FILENAMES`参照）
 2. `Dependabot alerts`・`Dependabot security updates`を有効化:
    ```bash
    gh api -X PUT repos/baby-feelings/<repo>/vulnerability-alerts

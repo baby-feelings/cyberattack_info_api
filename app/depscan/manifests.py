@@ -5,7 +5,7 @@ import httpx
 
 from app.core.github.accounts import list_target_repos
 from app.core.github.repo import GitHubRepo
-from app.depscan.parsers import LOCKFILE_FILENAMES, parse_manifest
+from app.core.manifest_parsers import LOCKFILE_FILENAMES, parse_manifest
 
 logger = logging.getLogger(__name__)
 
