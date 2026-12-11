@@ -1,48 +1,40 @@
 """依存ライブラリ脆弱性スキャン（DEPSCAN）API ルーター。
 
 GET /api/depscan        – 検知結果一覧（リポジトリ・エコシステム・重要度・解決状態でフィルタ）
-GET /api/depscan/stats  – リポジトリ別・重要度別の統計情報（未解決分のみ集計）
+POST /admin/depscan-crawl – 依存ライブラリ脆弱性スキャンの手動実行（管理者用）
+
+統計は `stats_router`、資産コンテキストは `asset_context_router`、SBOM は `sbom_router` に分けている
+（URL は変わらない）。
 
 認証は `X-API-KEY`（フルアクセス）または `Authorization: Bearer <セッショントークン>`
 （GitHub ログイン経由。本人所有リポジトリのみに強制的に絞り込む）のいずれかを受け付ける。
 """
-import json
 import logging
-from typing import Annotated, Literal
+from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Response, Security, status
-from sqlalchemy import func
+from fastapi import APIRouter, Depends, Query, Security
 from sqlalchemy.orm import Session
 
-from app.auth.api_key import require_api_key, require_api_key_or_session, require_public_api_key
+from app.auth.api_key import require_api_key, require_api_key_or_session
 from app.core.database import get_db
-from app.core.findings.operating_status import OperatingQuery, apply_operating_status
-from app.core.findings.owner_scope import is_owned_by
 from app.core.pagination import DEFAULT_PER_PAGE, MAX_PER_PAGE, paginate
 from app.core.runner.background import run_in_background
-from app.core.schemas import SeverityStat
 from app.depscan.crawler import fetch_and_scan_dependencies
 from app.depscan.filters import DepscanListFilter
-from app.depscan.models import DependencyFinding, RepoAssetContext, RepoDependency
+from app.depscan.models import DependencyFinding
 from app.depscan.priority import (
     compute_priority_reasons,
     fetch_asset_context_map,
     fetch_kev_map,
 )
-from app.depscan.sbom import build_cyclonedx_sbom, build_purl, build_spdx_sbom
+from app.depscan.sbom import build_purl
 from app.depscan.schemas import (
     DependencyFindingListResponse,
     DependencyFindingOut,
-    DependencyFindingStatsResponse,
-    RepoAssetContextIn,
-    RepoAssetContextListResponse,
-    RepoAssetContextOut,
-    RepoStat,
 )
-from app.finding_exceptions.matching import exception_map, key_of_finding, not_excepted
+from app.finding_exceptions.matching import exception_map, key_of_finding
 from app.finding_exceptions.models import KIND_DEPENDENCY
 from app.finding_exceptions.schemas import FindingExceptionSummary
-from app.finding_exceptions.vex import analysis_by_finding
 
 logger = logging.getLogger(__name__)
 
@@ -130,177 +122,3 @@ def list_depscan(
     return DependencyFindingListResponse(
         total=total, page=page, per_page=per_page, open_total=flt.open_total(db), data=data,
     )
-
-
-@router.get(
-    "/stats",
-    response_model=DependencyFindingStatsResponse,
-    summary="依存ライブラリ脆弱性の統計情報",
-    description="未解決の検知結果について、リポジトリ別件数・重要度別件数を返す。",
-)
-def get_depscan_stats(
-    db: Annotated[Session, Depends(get_db)],
-    forced_owner: Annotated[str | None, Depends(_resolve_access)],
-    operating: OperatingQuery = "all",
-) -> DependencyFindingStatsResponse:
-    """未解決の依存ライブラリ脆弱性を集計して返す。
-
-    セッショントークン認証時は、ログイン中の GitHub ユーザー本人が所有する
-    リポジトリのみに強制的に絞り込む。
-    """
-    base = db.query(DependencyFinding).filter(DependencyFinding.resolved_at.is_(None))
-    if forced_owner is not None:
-        base = base.filter(DependencyFinding.repo_full_name.like(f"{forced_owner}/%"))
-    base = apply_operating_status(base, DependencyFinding.repo_full_name, operating)
-    # 例外（受容など）にした検知は、「要対応」の集計から外す（一覧では確認できる）
-    base = not_excepted(base, KIND_DEPENDENCY)
-
-    total = base.count()
-
-    repo_rows = (
-        base.with_entities(
-            DependencyFinding.repo_full_name,
-            func.count(DependencyFinding.id).label("cnt"),
-        )
-        .group_by(DependencyFinding.repo_full_name)
-        .order_by(func.count(DependencyFinding.id).desc())
-        .all()
-    )
-    repos = [RepoStat(repo_full_name=r[0], count=r[1]) for r in repo_rows]
-
-    sev_rows = (
-        base.with_entities(
-            DependencyFinding.severity,
-            func.count(DependencyFinding.id).label("cnt"),
-        )
-        .group_by(DependencyFinding.severity)
-        .order_by(func.count(DependencyFinding.id).desc())
-        .all()
-    )
-    severities = [SeverityStat(severity=r[0] or "N/A", count=r[1]) for r in sev_rows]
-
-    logger.info("get_depscan_stats: total=%d, repos=%d", total, len(repos))
-    return DependencyFindingStatsResponse(total=total, repos=repos, severities=severities)
-
-
-@router.get(
-    "/assets",
-    response_model=RepoAssetContextListResponse,
-    dependencies=[Security(require_public_api_key)],
-    summary="リポジトリ資産コンテキスト一覧取得",
-    description="手動設定済みの資産コンテキスト（本番デプロイ済みか・インターネット公開か・"
-    "重要度）を全件返す（Issue #131）。設定されていないリポジトリは含まれない。",
-)
-def list_asset_contexts(
-    db: Annotated[Session, Depends(get_db)],
-) -> RepoAssetContextListResponse:
-    """設定済みの資産コンテキストを全件返す。"""
-    rows = db.query(RepoAssetContext).order_by(RepoAssetContext.repo_full_name).all()
-    return RepoAssetContextListResponse(
-        data=[RepoAssetContextOut.model_validate(row) for row in rows],
-    )
-
-
-@admin_router.put(
-    "/admin/depscan/assets/{owner}/{repo}",
-    response_model=RepoAssetContextOut,
-    dependencies=[Security(require_api_key)],
-    summary="リポジトリ資産コンテキストの設定",
-    description="本番デプロイ済みか・インターネット公開か・資産重要度を手動設定する"
-    "（Issue #131。X-API-KEY 必須）。既存設定があれば上書きする（Upsert）。",
-)
-def set_asset_context(
-    owner: str, repo: str, body: RepoAssetContextIn, db: Annotated[Session, Depends(get_db)],
-) -> RepoAssetContextOut:
-    """指定リポジトリの資産コンテキストを設定（Upsert）する。"""
-    repo_full_name = f"{owner}/{repo}"
-    existing = (
-        db.query(RepoAssetContext)
-        .filter(RepoAssetContext.repo_full_name == repo_full_name)
-        .first()
-    )
-    if existing is None:
-        existing = RepoAssetContext(repo_full_name=repo_full_name)
-        db.add(existing)
-    existing.is_production = body.is_production
-    existing.is_internet_facing = body.is_internet_facing
-    existing.importance = body.importance
-    db.commit()
-    db.refresh(existing)
-
-    logger.info(
-        "set_asset_context: repo=%s, is_production=%s, is_internet_facing=%s, importance=%r",
-        repo_full_name, body.is_production, body.is_internet_facing, body.importance,
-    )
-    return RepoAssetContextOut.model_validate(existing)
-
-
-# SBOM形式ごとのメディアタイプ（各ツールがContent-Typeで形式を判別できるように、
-# 標準JSONではなくSBOM専用のメディアタイプを明示する）
-_SBOM_MEDIA_TYPES = {
-    "cyclonedx": "application/vnd.cyclonedx+json",
-    "spdx": "application/spdx+json",
-}
-
-
-@router.get(
-    "/export",
-    summary="DEPSCAN検知結果をSBOM形式でエクスポート",
-    description="指定リポジトリの検知結果をCycloneDX 1.5またはSPDX 2.3形式でエクスポートする"
-    "（Issue #133）。パッケージ識別にはpurl（Package URL）を使用する。SPDXはコア仕様に"
-    "脆弱性を表現する概念が無いためパッケージ一覧のみを返す（脆弱性はCycloneDX形式か"
-    "GET /api/depscan で確認する）。content=inventory を指定すると、脆弱性の有無にかかわらず"
-    "使っている依存の全量を含める（既定の content=findings は検知された依存のみ）。",
-)
-def export_depscan_sbom(
-    db: Annotated[Session, Depends(get_db)],
-    forced_owner: Annotated[str | None, Depends(_resolve_access)],
-    repo: str = Query(..., description="対象リポジトリ（例: owner/repo）"),
-    format: Literal["cyclonedx", "spdx"] = Query("cyclonedx", description="出力形式"),
-    resolved: bool | None = Query(None, description="解決状態で絞り込み（未指定なら全件）"),
-    content: Literal["findings", "inventory"] = Query(
-        "findings",
-        description="findings=検知された依存のみ（既定）／inventory=使っている依存の全量",
-    ),
-) -> Response:
-    """指定リポジトリのDEPSCAN検知結果をSBOM形式でエクスポートする。"""
-    if forced_owner is not None and not is_owned_by(repo, forced_owner):
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="You can only export repositories you own.",
-        )
-
-    query = db.query(DependencyFinding).filter(DependencyFinding.repo_full_name == repo)
-    if resolved is not None:
-        if resolved:
-            query = query.filter(DependencyFinding.resolved_at.is_not(None))
-        else:
-            query = query.filter(DependencyFinding.resolved_at.is_(None))
-    findings = query.all()
-
-    # 全量モードでは、保存済みの依存の全量（repo_dependencies）を並べて渡す
-    inventory: list[RepoDependency] | None = None
-    if content == "inventory":
-        inventory = (
-            db.query(RepoDependency)
-            .filter(RepoDependency.repo_full_name == repo)
-            .order_by(
-                RepoDependency.ecosystem, RepoDependency.package_name, RepoDependency.version,
-            )
-            .all()
-        )
-
-    # 例外（受容など）のある脆弱性には、CycloneDX の analysis（VEX の状態）を埋め込む（Issue #403）
-    analysis = analysis_by_finding(exception_map(db, KIND_DEPENDENCY, {repo}).values())
-    sbom = (
-        build_spdx_sbom(repo, findings, inventory) if format == "spdx"
-        else build_cyclonedx_sbom(repo, findings, inventory, analysis)
-    )
-
-    logger.info(
-        "export_depscan_sbom: repo=%s, format=%s, content=%s, resolved=%r, "
-        "findings=%d, inventory=%s",
-        repo, format, content, resolved, len(findings),
-        len(inventory) if inventory is not None else "-",
-    )
-    return Response(content=json.dumps(sbom), media_type=_SBOM_MEDIA_TYPES[format])

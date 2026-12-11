@@ -31,9 +31,13 @@ from app.core.net.rate_limit import RateLimitMiddleware
 from app.core.net.security_headers import SecurityHeadersMiddleware
 from app.core.schemas import HealthResponse
 from app.crawler_logs.router import router as crawler_logs_router
+from app.depscan.asset_context_router import admin_router as depscan_asset_admin_router
+from app.depscan.asset_context_router import router as depscan_asset_router
 from app.depscan.inventory.router import router as depscan_inventory_router
 from app.depscan.router import admin_router as depscan_admin_router
 from app.depscan.router import router as depscan_router
+from app.depscan.sbom_router import router as depscan_sbom_router
+from app.depscan.stats_router import router as depscan_stats_router
 from app.depsops.router import admin_router as depsops_admin_router
 from app.depsops.router import router as depsops_router
 from app.external_monitor.router import admin_router as site_monitor_admin_router
@@ -167,6 +171,9 @@ app.include_router(kev_router)
 app.include_router(osv_router)
 app.include_router(crawler_logs_router)
 app.include_router(depscan_router)
+app.include_router(depscan_stats_router)
+app.include_router(depscan_asset_router)
+app.include_router(depscan_sbom_router)
 app.include_router(depscan_inventory_router)
 app.include_router(depsops_router)
 app.include_router(codescan_router)
@@ -179,6 +186,7 @@ app.include_router(site_monitor_router)
 app.include_router(kev_admin_router)
 app.include_router(osv_admin_router)
 app.include_router(depscan_admin_router)
+app.include_router(depscan_asset_admin_router)
 app.include_router(depsops_admin_router)
 app.include_router(codescan_admin_router)
 app.include_router(runtimes_admin_router)

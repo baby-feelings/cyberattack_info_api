@@ -25,9 +25,12 @@ from app.auth.session import create_session_token  # noqa: E402
 from app.codescan.models import CodeFinding  # noqa: E402
 from app.codescan.router import router as codescan_router  # noqa: E402
 from app.core.database import get_db  # noqa: E402
+from app.depscan.asset_context_router import router as depscan_asset_router  # noqa: E402
 from app.depscan.inventory.router import router as depscan_inventory_router  # noqa: E402
 from app.depscan.models import DependencyFinding  # noqa: E402
 from app.depscan.router import router as depscan_router  # noqa: E402
+from app.depscan.sbom_router import router as depscan_sbom_router  # noqa: E402
+from app.depscan.stats_router import router as depscan_stats_router  # noqa: E402
 from app.external_monitor.router import router as site_monitor_router  # noqa: E402
 from app.finding_exceptions.router import router as exceptions_router  # noqa: E402
 from app.github_alerts.router import router as github_alerts_router  # noqa: E402
@@ -87,7 +90,8 @@ def mcp_client(db_session):
 
     test_app = FastAPI(lifespan=lifespan)
     routers = (
-        kev_router, osv_router, depscan_router, depscan_inventory_router,
+        kev_router, osv_router, depscan_router, depscan_stats_router,
+        depscan_asset_router, depscan_sbom_router, depscan_inventory_router,
         codescan_router, runtimes_router, sla_router, exceptions_router, github_alerts_router,
         repo_audit_router, site_monitor_router,
     )
