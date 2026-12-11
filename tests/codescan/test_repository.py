@@ -75,6 +75,20 @@ class TestUpsertRepoFindings:
         assert updated.resolved_at is None
 
 
+    def test_open_finding_keeps_tool_when_record_omits_it(self, db_session):
+        # "tool" キーを持たないレコードで更新しても、既存の tool は変えない（後方互換）
+        make_finding(db_session, tool="gitleaks")
+        rec = {
+            "repo_full_name": "baby-feelings/baby_grow", "file_path": "app/main.py",
+            "line_start": 10, "line_end": 10, "rule_id": _RULE_ID,
+            "message": "m", "severity": "ERROR", "cwe_ids": [], "owasp_categories": [],
+            "code_snippet": "x", "cvss_score": 5.0, "cvss_vector": "v",
+            "detected_at": _NOW, "resolved_at": None,
+        }
+        CodeFindingRepository(db_session).upsert([rec])
+        assert db_session.query(CodeFinding).first().tool == "gitleaks"
+
+
 class TestResolveStaleRepoFindings:
     def test_marks_unmatched_findings_as_resolved(self, db_session):
         make_finding(db_session)

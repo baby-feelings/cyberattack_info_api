@@ -2,17 +2,15 @@
 
 DB 操作をクローラー（走査の組み立て）から分離する。DEPSOPS の `PrLogRepository` と同じく
 `Session` を持つクラスにして、呼び出し側は「このリポジトリの検知結果を反映する」と頼むだけにする。
+Upsert と保持期間の削除の骨格は `FindingRepository`（DEPSCAN と共通）。
 """
 import logging
 from dataclasses import dataclass, field
-from datetime import timedelta
 from typing import Any
 
-from sqlalchemy.orm import Session
-
 from app.codescan.models import CodeFinding
-from app.core.config import settings
 from app.core.db_utils import now_utc
+from app.core.findings.finding_repository import FindingRepository
 
 logger = logging.getLogger(__name__)
 
@@ -37,11 +35,12 @@ def key_of(record: dict[str, Any]) -> FindingKey:
     return (record["repo_full_name"], record["file_path"], record["rule_id"], record["line_start"])
 
 
-class CodeFindingRepository:
+class CodeFindingRepository(FindingRepository[CodeFinding]):
     """`CodeFinding` の永続化。"""
 
-    def __init__(self, db: Session) -> None:
-        self._db = db
+    model = CodeFinding
+    retention_days_setting = "CODESCAN_RETENTION_DAYS"
+    label = "CODESCAN"
 
     def sync(
         self, full_name: str, records: list[dict[str, Any]],
@@ -58,63 +57,38 @@ class CodeFindingRepository:
         resolved = self.resolve_stale(full_name, {key_of(r) for r in records}, failed_tools)
         return SyncResult(inserted=inserted, new_snapshots=snapshots, resolved=resolved)
 
-    def upsert(
-        self, records: list[dict[str, Any]],
-    ) -> tuple[int, list[dict[str, Any]]]:
-        """1リポジトリ分の `CodeFinding` を Upsert する。
+    # --- Upsert の骨格（FindingRepository）に渡す、CODESCAN 固有の部分 ---
 
-        Returns:
-            (新規挿入件数, 新規挿入されたレコードのスナップショット辞書リスト)
-        """
-        db = self._db
-        inserted = 0
-        new_snapshots: list[dict[str, Any]] = []
-        seen_keys: set[FindingKey] = set()
+    def _key_of_record(self, rec: dict[str, Any]) -> tuple[Any, ...]:
+        return key_of(rec)
 
-        for rec in records:
-            key = key_of(rec)
-            if key in seen_keys:
-                continue
-            seen_keys.add(key)
-
-            existing = (
-                db.query(CodeFinding)
-                .filter(
-                    CodeFinding.repo_full_name == rec["repo_full_name"],
-                    CodeFinding.file_path == rec["file_path"],
-                    CodeFinding.rule_id == rec["rule_id"],
-                    CodeFinding.line_start == rec["line_start"],
-                )
-                .first()
+    def _find_existing(self, rec: dict[str, Any]) -> CodeFinding | None:
+        return (
+            self._db.query(CodeFinding)
+            .filter(
+                CodeFinding.repo_full_name == rec["repo_full_name"],
+                CodeFinding.file_path == rec["file_path"],
+                CodeFinding.rule_id == rec["rule_id"],
+                CodeFinding.line_start == rec["line_start"],
             )
+            .first()
+        )
 
-            if existing is None:
-                db.add(CodeFinding(**rec))
-                inserted += 1
-                new_snapshots.append(rec)
-            elif existing.resolved_at is not None:
-                # 一度解決した後に再発したケース: 解決フラグを解除し内容を最新化する
-                for name, value in rec.items():
-                    setattr(existing, name, value)
-                existing.resolved_at = None
-            else:
-                # 既存の未解決レコード: Semgrepのルール更新等でmessage/severity/CVSSが
-                # 変わりうるため、毎回のスキャンで内容を最新化する
-                existing.message = rec["message"]
-                existing.severity = rec["severity"]
-                existing.line_end = rec["line_end"]
-                existing.cwe_ids = rec["cwe_ids"]
-                existing.owasp_categories = rec["owasp_categories"]
-                existing.code_snippet = rec["code_snippet"]
-                existing.cvss_score = rec["cvss_score"]
-                existing.cvss_vector = rec["cvss_vector"]
-                # "tool"キーは既存テストの一部で省略されうるため .get で後方互換を保つ
-                # （省略時は既存値を変更しない方が安全だが、Semgrep/gitleaksの実装では
-                # 常に付与されるため実運用上は必ず更新される）
-                existing.tool = rec.get("tool", existing.tool)
-
-        db.commit()
-        return inserted, new_snapshots
+    def _refresh_open(self, existing: CodeFinding, rec: dict[str, Any]) -> None:
+        # 既存の未解決レコード: Semgrepのルール更新等でmessage/severity/CVSSが
+        # 変わりうるため、毎回のスキャンで内容を最新化する
+        existing.message = rec["message"]
+        existing.severity = rec["severity"]
+        existing.line_end = rec["line_end"]
+        existing.cwe_ids = rec["cwe_ids"]
+        existing.owasp_categories = rec["owasp_categories"]
+        existing.code_snippet = rec["code_snippet"]
+        existing.cvss_score = rec["cvss_score"]
+        existing.cvss_vector = rec["cvss_vector"]
+        # "tool"キーは既存テストの一部で省略されうるため .get で後方互換を保つ
+        # （省略時は既存値を変更しない方が安全だが、Semgrep/gitleaksの実装では
+        # 常に付与されるため実運用上は必ず更新される）
+        existing.tool = rec.get("tool", existing.tool)
 
     def resolve_stale(
         self, full_name: str, current_keys: set[FindingKey],
@@ -143,21 +117,3 @@ class CodeFindingRepository:
                 resolved += 1
         db.commit()
         return resolved
-
-    def delete_old_resolved(self) -> int:
-        """保持期間（CODESCAN_RETENTION_DAYS）を超えて解決済みのままのレコードを削除する。
-
-        DEPSCAN と同じ方針で、未解決のレコードは対象外。
-        """
-        cutoff = now_utc() - timedelta(days=settings.CODESCAN_RETENTION_DAYS)
-        deleted = (
-            self._db.query(CodeFinding)
-            .filter(
-                CodeFinding.resolved_at.is_not(None),
-                CodeFinding.resolved_at < cutoff,
-            )
-            .delete(synchronize_session=False)
-        )
-        self._db.commit()
-        logger.info("CODESCAN old resolved records deleted: %d (resolved_at < %s)", deleted, cutoff)
-        return deleted

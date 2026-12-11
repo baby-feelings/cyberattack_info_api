@@ -2,17 +2,14 @@
 
 DB 操作をクローラー（ジョブの組み立て）から分離する。DEPSOPS の `PrLogRepository`、CODESCAN の
 `CodeFindingRepository` と同じく `Session` を持つクラスにして、呼び出し側は「今回の検知結果を
-反映する」と頼むだけにする。
+反映する」と頼むだけにする。Upsert と保持期間の削除の骨格は `FindingRepository`（CODESCAN と共通）。
 """
 import logging
 from dataclasses import dataclass, field
-from datetime import timedelta
 from typing import Any
 
-from sqlalchemy.orm import Session
-
-from app.core.config import settings
 from app.core.db_utils import now_utc
+from app.core.findings.finding_repository import FindingRepository
 from app.depscan.models import DependencyFinding
 
 logger = logging.getLogger(__name__)
@@ -40,11 +37,12 @@ def key_of(record: dict[str, Any]) -> FindingKey:
     return (record["repo_full_name"], record["ecosystem"], record["package_name"], record["osv_id"])
 
 
-class DependencyFindingRepository:
+class DependencyFindingRepository(FindingRepository[DependencyFinding]):
     """`DependencyFinding` の永続化。"""
 
-    def __init__(self, db: Session) -> None:
-        self._db = db
+    model = DependencyFinding
+    retention_days_setting = "DEPSCAN_RETENTION_DAYS"
+    label = "DEPSCAN"
 
     def sync(
         self, records: list[dict[str, Any]], repo_owner_prefix: str | None = None,
@@ -62,64 +60,39 @@ class DependencyFindingRepository:
         )
         return SyncResult(inserted, snapshots, resolved, resolved_repos)
 
-    def upsert(
-        self, records: list[dict[str, Any]],
-    ) -> tuple[int, list[dict[str, Any]]]:
-        """DependencyFinding を Upsert する。
+    # --- Upsert の骨格（FindingRepository）に渡す、DEPSCAN 固有の部分 ---
 
-        Returns:
-            (新規挿入件数, 新規挿入されたレコードのスナップショット辞書リスト)
-            スナップショットは Slack 通知用（DB セッションクローズ後の
-            DetachedInstanceError を避けるため ORM オブジェクトではなく辞書で返す）
-        """
-        inserted = 0
-        new_snapshots: list[dict[str, Any]] = []
-        seen_keys: set[FindingKey] = set()
+    def _key_of_record(self, rec: dict[str, Any]) -> tuple[Any, ...]:
+        return key_of(rec)
 
-        for rec in records:
-            key: FindingKey = (
-                rec["repo_full_name"], rec["ecosystem"], rec["package_name"], rec["osv_id"],
+    def _find_existing(self, rec: dict[str, Any]) -> DependencyFinding | None:
+        return (
+            self._db.query(DependencyFinding)
+            .filter(
+                DependencyFinding.repo_full_name == rec["repo_full_name"],
+                DependencyFinding.ecosystem == rec["ecosystem"],
+                DependencyFinding.package_name == rec["package_name"],
+                DependencyFinding.osv_id == rec["osv_id"],
             )
-            if key in seen_keys:
-                continue
-            seen_keys.add(key)
+            .first()
+        )
 
-            existing = (
-                self._db.query(DependencyFinding)
-                .filter(
-                    DependencyFinding.repo_full_name == rec["repo_full_name"],
-                    DependencyFinding.ecosystem == rec["ecosystem"],
-                    DependencyFinding.package_name == rec["package_name"],
-                    DependencyFinding.osv_id == rec["osv_id"],
-                )
-                .first()
-            )
+    def _on_reopen(self, existing: DependencyFinding) -> None:
+        # 再発した日時を残す（検証合格率の計算に使う）
+        existing.reopened_at = now_utc()
 
-            if existing is None:
-                self._db.add(DependencyFinding(**rec))
-                inserted += 1
-                new_snapshots.append(rec)
-            elif existing.resolved_at is not None:
-                # 一度解決した後に再発したケース：解決フラグを解除して情報を更新
-                for field, value in rec.items():
-                    setattr(existing, field, value)
-                existing.resolved_at = None
-                existing.reopened_at = now_utc()
-            else:
-                # 既存の未解決レコード: 到達可能性はソースコードの変化を反映するため、
-                # repo_visibilityはリポジトリの公開設定変更を反映するため、cve_idsは
-                # OSV側のalias追加を反映するため、毎回のスキャンで更新する
-                # （他のフィールドは安定しているため更新しない）
-                existing.reachability = rec.get("reachability")
-                existing.repo_visibility = rec.get("repo_visibility")
-                existing.cve_ids = rec.get("cve_ids", [])
-                # 修正版は、新たに判明した（レジストリからの補完を含む）場合のみ反映する。
-                # 一時的にレジストリを引けなかった回に空で上書きしてしまわないようにするため
-                if rec.get("fixed_versions"):
-                    existing.fixed_versions = rec["fixed_versions"]
-
-        self._db.commit()
-        return inserted, new_snapshots
+    def _refresh_open(self, existing: DependencyFinding, rec: dict[str, Any]) -> None:
+        # 既存の未解決レコード: 到達可能性はソースコードの変化を反映するため、
+        # repo_visibilityはリポジトリの公開設定変更を反映するため、cve_idsは
+        # OSV側のalias追加を反映するため、毎回のスキャンで更新する
+        # （他のフィールドは安定しているため更新しない）
+        existing.reachability = rec.get("reachability")
+        existing.repo_visibility = rec.get("repo_visibility")
+        existing.cve_ids = rec.get("cve_ids", [])
+        # 修正版は、新たに判明した（レジストリからの補完を含む）場合のみ反映する。
+        # 一時的にレジストリを引けなかった回に空で上書きしてしまわないようにするため
+        if rec.get("fixed_versions"):
+            existing.fixed_versions = rec["fixed_versions"]
 
     def resolve_stale(
         self, current_keys: set[FindingKey], repo_owner_prefix: str | None = None,
@@ -154,25 +127,3 @@ class DependencyFindingRepository:
                 affected_repos.add(finding.repo_full_name)
         self._db.commit()
         return resolved, affected_repos
-
-    def delete_old_resolved(self) -> int:
-        """保持期間（DEPSCAN_RETENTION_DAYS）を超えて解決済みのままの DEPSCAN レコードを削除する。
-
-        resolved_at が cutoff より古い（=解決済みのまま長期間経過した）レコードのみを
-        対象とする。未解決のレコードは対応が必要な情報のため、経過期間に関わらず削除しない。
-
-        Returns:
-            削除件数
-        """
-        cutoff = now_utc() - timedelta(days=settings.DEPSCAN_RETENTION_DAYS)
-        deleted = (
-            self._db.query(DependencyFinding)
-            .filter(
-                DependencyFinding.resolved_at.is_not(None),
-                DependencyFinding.resolved_at < cutoff,
-            )
-            .delete(synchronize_session=False)
-        )
-        self._db.commit()
-        logger.info("DEPSCAN old resolved records deleted: %d (resolved_at < %s)", deleted, cutoff)
-        return deleted
