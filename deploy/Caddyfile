@@ -30,6 +30,12 @@
 	# サブドメイン・preload は付けない（nip.io 等の共有ドメインを巻き込まないため）
 	import access_log
 	header Strict-Transport-Security "max-age=31536000"
+	# 探りパス（.env / .git / WordPress 系など。インターネット全体への無差別スキャンの定型。Issue #629）を、
+	# アプリに渡さず、Caddy が 404 で落とす。404 のままなので、アクセスログには残り、攻撃試行の集計
+	# （app/access_probe。Issue #588）はそのまま動く。reverse_proxy より前に置く（先に一致させる）。
+	# 新しい定型パスが集計に出たら、ここに足す。ACME の /.well-known/ は含めない（証明書の更新に必要）
+	@probes path /.env* /.git/* /.git /.aws/* /.ssh/* /wp-login.php /wp-admin/* /wp-content/* /wp-includes/* /wp-config.php* /xmlrpc.php
+	respond @probes 404
 	reverse_proxy api-prod:8000
 }
 
