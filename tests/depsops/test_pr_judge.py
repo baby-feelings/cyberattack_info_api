@@ -3,6 +3,9 @@
 import os
 from unittest.mock import MagicMock, patch
 
+import httpx
+import pytest
+
 os.environ.setdefault("DATABASE_URL", "sqlite:///./test.db")
 os.environ.setdefault("API_KEY", "test-api-key-for-pytest")
 os.environ.setdefault("ENVIRONMENT", "development")
@@ -107,6 +110,13 @@ class TestExtractCompatibilityBadgeUrl:
 
 
 class TestProcessPr:
+    @pytest.fixture(autouse=True)
+    def _no_new_packages(self):
+        """既定は「新規パッケージなし」（個別のテストで上書きする）。通信に出ないようにする。"""
+        with patch("app.depsops.pr_judge.find_added_packages", return_value=[]) as finder:
+            self.finder = finder
+            yield
+
     def _pr(self, title="Bump x from 1.0.0 to 1.0.1", number=1):
         return {"number": number, "title": title}
 
@@ -219,3 +229,26 @@ class TestProcessPr:
             action, item = PrJudge(GitHubRepo("u", "r", "token"), has_ci=True).judge(self._pr())
         assert action == "merged"
         assert item["compatibility_badge_url"] is None
+
+
+    def test_new_package_flags_without_merging(self):
+        """新規パッケージを加える PR は、自動マージせず、手動レビューに回す（Issue #656）。"""
+        self.finder.return_value = ["PyPI/evil-helper"]
+        with patch(
+            "app.depsops.pr_judge.get_pull_request", return_value={"mergeable_state": "clean"},
+        ), patch("app.depsops.pr_judge.merge_pull_request") as mock_merge:
+            action, item = PrJudge(GitHubRepo("u", "r", "token"), has_ci=True).judge(self._pr())
+        assert action == "flagged"
+        assert "新規パッケージ" in item["reason"]
+        assert "PyPI/evil-helper" in item["reason"]
+        mock_merge.assert_not_called()
+
+    def test_lookup_failure_does_not_merge(self):
+        """新規パッケージを確認できなかったら、マージせずに失敗させる（確認不能を「新規なし」にしない）。"""
+        self.finder.side_effect = httpx.ConnectError("down")
+        with patch(
+            "app.depsops.pr_judge.get_pull_request", return_value={"mergeable_state": "clean"},
+        ), patch("app.depsops.pr_judge.merge_pull_request") as mock_merge, \
+             pytest.raises(httpx.ConnectError):
+            PrJudge(GitHubRepo("u", "r", "token"), has_ci=True).judge(self._pr())
+        mock_merge.assert_not_called()

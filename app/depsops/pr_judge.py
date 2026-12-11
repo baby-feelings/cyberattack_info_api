@@ -14,6 +14,7 @@ from app.depsops.github_client import (
     merge_pull_request,
     request_rebase,
 )
+from app.depsops.new_dependency import find_added_packages, format_added_reason
 
 
 def matches_security_alert(title: str, alert_package_names: set[str] | None) -> bool | None:
@@ -124,6 +125,12 @@ class PrJudge:
             reason = "バージョン判定不可（複数パッケージのグループ更新等）"
         elif mergeable_state != "clean":
             reason = f"マージ可否が不明確（mergeable_state={mergeable_state}）"
+        else:
+            # 悪意あるパッケージは間接依存として紛れ込む。新規パッケージを加える PR は人が確認する
+            # （確認の通信に失敗したら例外のまま上へ送り、マージしない。Issue #656）
+            added = find_added_packages(repo, number, detail)
+            if added:
+                reason = format_added_reason(added)
 
         if reason is not None:
             item = pr_summary(self._full_name, pr, is_security_update, compatibility_badge_url)

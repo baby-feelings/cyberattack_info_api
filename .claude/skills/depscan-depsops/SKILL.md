@@ -259,7 +259,17 @@ DEPSCAN（検知）・Dependabot（修正PR作成）に続く3層目として、
 3. `classify_bump`の判定が`"major"`または`"unknown"` → flagged。**0.x系はminorの変化も
    major扱い**（semverの慣習）
 4. `mergeable_state != "clean"`（CI失敗・レビュー待ち等）→ flagged
-5. いずれにも該当しない（マイナー/パッチ・CIあり・コンフリクトなし）→ 自動マージ
+5. **新規パッケージを加える**（Issue #656）→ flagged。`new_dependency.find_added_packages`が、PRの
+   base/headのロックファイルを`core/manifest_parsers`（DEPSCANと同じパーサー）で読み、「前に無く、
+   後にある」パッケージ名（`エコシステム/名前`。版は無視）を返す。悪意パッケージ（DevGating等）は
+   間接依存として紛れ込むため、人が確認する（手順は`docs/depsops-new-package-review.md`）。
+   **取得に失敗したら例外のまま上へ送り、そのPRはマージしない**（確認不能を「新規なし」にしない。
+   `_process_repo`がエラー件数に数え、翌日再判定）。4を通ったPRだけで調べるため、通信は最小限
+6. いずれにも該当しない（マイナー/パッチ・CIあり・コンフリクトなし・新規パッケージなし）→ 自動マージ
+
+**悪意パッケージ（OSV `MAL-*`）の照合**: DEPSCANは、OSVの照合で`MAL-`も拾い（`core/osv_client.
+is_malicious_advisory`）、重要度を最上位にし、Slack・Issueに「脆弱性ではなくマルウェア」の専用の節と
+対応手順（削除・秘密情報のローテーション）を載せる（`core/findings/finding_format`）。
 
 マージ・flaggedいずれも毎回Slack通知（0件同士のみスキップ）。判定結果は
 `DependabotPrLog`テーブルへ1PR1行で永続化し、`GET /api/depsops`で参照する。

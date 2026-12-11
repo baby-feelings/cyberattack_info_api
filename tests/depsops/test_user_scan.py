@@ -20,6 +20,7 @@ class TestRunDependabotOpsForUser:
                  "app.depsops.pr_judge.get_pull_request",
                  return_value={"mergeable_state": "clean"},
              ), \
+             patch("app.depsops.pr_judge.find_added_packages", return_value=[]), \
              patch("app.depsops.pr_judge.merge_pull_request") as mock_merge, \
              patch("app.depsops.user_scan.notify_dependabot_ops") as mock_notify:
             run_dependabot_ops_for_user("octocat", "gho_token", _WEBHOOK)
