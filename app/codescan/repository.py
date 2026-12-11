@@ -9,6 +9,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from app.codescan.models import CodeFinding
+from app.core.config import settings
 from app.core.db_utils import now_utc
 from app.core.findings.finding_repository import FindingRepository
 
@@ -39,8 +40,10 @@ class CodeFindingRepository(FindingRepository[CodeFinding]):
     """`CodeFinding` の永続化。"""
 
     model = CodeFinding
-    retention_days_setting = "CODESCAN_RETENTION_DAYS"
     label = "CODESCAN"
+
+    def _retention_days(self) -> int:
+        return settings.CODESCAN_RETENTION_DAYS
 
     def sync(
         self, full_name: str, records: list[dict[str, Any]],

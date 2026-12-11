@@ -11,29 +11,35 @@
 import logging
 from abc import ABC, abstractmethod
 from datetime import timedelta
-from typing import Any, ClassVar
+from typing import Any, ClassVar, Protocol
 
 from sqlalchemy.orm import Session
 
-from app.core.config import settings
-from app.core.database import Base
 from app.core.db_utils import now_utc
 
 logger = logging.getLogger(__name__)
 
 
-class FindingRepository[M: Base](ABC):
+class _Resolvable(Protocol):
+    """解決済みの印（`resolved_at`）を持つ ORM モデル（DEPSCAN・CODESCAN の検知）。"""
+
+    resolved_at: Any
+
+
+class FindingRepository[M: _Resolvable](ABC):
     """検知結果（ORM モデル `M`）の永続化の骨格。"""
 
     # 対象の ORM モデル（`resolved_at` 列を持つこと）
     model: ClassVar[type[Any]]
-    # 保持日数を持つ `settings` の属性名（例: "DEPSCAN_RETENTION_DAYS"）
-    retention_days_setting: ClassVar[str]
     # ログに出す名前（例: "DEPSCAN"）
     label: ClassVar[str]
 
     def __init__(self, db: Session) -> None:
         self._db = db
+
+    @abstractmethod
+    def _retention_days(self) -> int:
+        """解決済みのレコードを残す日数（`settings` の該当の設定値を返す）。"""
 
     @abstractmethod
     def _key_of_record(self, rec: dict[str, Any]) -> tuple[Any, ...]:
@@ -48,7 +54,11 @@ class FindingRepository[M: Base](ABC):
         """既存の未解決レコードのうち、毎回のスキャンで最新にする項目だけを更新する。"""
 
     def _on_reopen(self, existing: M) -> None:
-        """解決済みのレコードが再発したとき、解決フラグの解除に加えて行う処理（既定は何もしない）。"""
+        """解決済みのレコードが再発したとき、解決フラグの解除に加えて行う処理（既定は何もしない）。
+
+        呼ばれるのは、`rec` の全項目を反映して `resolved_at = None` にした「後」。ここで書いた値は
+        上書きされない。
+        """
         return None  # 既定は何もしない（必要な検知の種類だけが上書きする）
 
     def upsert(
@@ -76,11 +86,11 @@ class FindingRepository[M: Base](ABC):
                 self._db.add(self.model(**rec))
                 inserted += 1
                 new_snapshots.append(rec)
-            elif existing.resolved_at is not None:  # type: ignore[attr-defined]
+            elif existing.resolved_at is not None:
                 # 一度解決した後に再発したケース: 解決フラグを解除し、内容を最新にする
                 for name, value in rec.items():
                     setattr(existing, name, value)
-                existing.resolved_at = None  # type: ignore[attr-defined]
+                existing.resolved_at = None
                 self._on_reopen(existing)
             else:
                 self._refresh_open(existing, rec)
@@ -97,8 +107,7 @@ class FindingRepository[M: Base](ABC):
         Returns:
             削除件数
         """
-        retention_days: int = getattr(settings, self.retention_days_setting)
-        cutoff = now_utc() - timedelta(days=retention_days)
+        cutoff = now_utc() - timedelta(days=self._retention_days())
         deleted = (
             self._db.query(self.model)
             .filter(

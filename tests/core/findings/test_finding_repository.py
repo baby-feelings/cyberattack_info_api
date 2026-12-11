@@ -32,3 +32,15 @@ def test_upsert_is_defined_once_in_the_base_not_in_the_subclasses():
 def test_on_reopen_hook_does_nothing_by_default_and_depscan_overrides_it():
     assert CodeFindingRepository._on_reopen is FindingRepository._on_reopen
     assert DependencyFindingRepository._on_reopen is not FindingRepository._on_reopen
+
+
+def test_retention_days_comes_from_each_domains_setting():
+    # 保持日数は属性名の文字列ではなく、メソッドで settings の属性を直接読む（誤字は mypy で気づく）
+    from app.core.config import settings
+
+    assert DependencyFindingRepository(None)._retention_days() == settings.DEPSCAN_RETENTION_DAYS  # type: ignore[arg-type]
+    assert CodeFindingRepository(None)._retention_days() == settings.CODESCAN_RETENTION_DAYS  # type: ignore[arg-type]
+
+
+def test_retention_days_setting_name_attribute_is_gone():
+    assert not hasattr(FindingRepository, "retention_days_setting")
