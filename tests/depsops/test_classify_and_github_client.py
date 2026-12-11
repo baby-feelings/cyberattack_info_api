@@ -152,6 +152,17 @@ class TestMergePullRequest:
         mock_client.delete.assert_called_once()
         assert "dependabot/npm/foo" in mock_client.delete.call_args[0][0]
 
+    def test_head_sha_is_sent_so_github_rejects_a_moved_head(self):
+        mock_client = _mock_httpx_client(
+            put_return=_mock_response({"merged": True}),
+            get_return=_mock_response({"head": {"ref": "dependabot/npm/foo"}}),
+        )
+        with patch("httpx.Client", return_value=mock_client):
+            merge_pull_request(GitHubRepo("owner", "repo", "token"), 1, head_sha="CHECKED")
+        assert mock_client.put.call_args.kwargs["json"] == {
+            "merge_method": "merge", "sha": "CHECKED",
+        }
+
     def test_branch_delete_failure_does_not_raise(self):
         mock_client = _mock_httpx_client(
             put_return=_mock_response({"merged": True}),

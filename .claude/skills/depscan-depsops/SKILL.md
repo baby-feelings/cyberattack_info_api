@@ -259,7 +259,21 @@ DEPSCAN（検知）・Dependabot（修正PR作成）に続く3層目として、
 3. `classify_bump`の判定が`"major"`または`"unknown"` → flagged。**0.x系はminorの変化も
    major扱い**（semverの慣習）
 4. `mergeable_state != "clean"`（CI失敗・レビュー待ち等）→ flagged
-5. いずれにも該当しない（マイナー/パッチ・CIあり・コンフリクトなし）→ 自動マージ
+5. **新規パッケージを加える／解析できないロックファイルを含む**（Issue #656）→ flagged。
+   `new_dependency.new_dependency_reason`が、PRの変更ファイルを1回取得し、①base/headのロックファイルを
+   `core/manifest_parsers`（DEPSCANと同じパーサー）で読んで「前に無く、後にある」パッケージ名
+   （`エコシステム/名前`。版は無視）を出し、②パーサーのない既知のロックファイル（`yarn.lock`・
+   `pnpm-lock.yaml`・`poetry.lock`等。`_UNPARSED_LOCKFILES`）の変更は、見えないため安全側で要確認にする。
+   悪意パッケージ（DevGating等）は間接依存として紛れ込むため、人が確認する
+   （手順は`docs/depsops-new-package-review.md`）。**取得に失敗したら例外のまま上へ送り、そのPRは
+   マージしない**（確認不能を「新規なし」にしない。`_process_repo`がエラー件数に数え、翌日再判定）
+6. いずれにも該当しない（マイナー/パッチ・CIあり・コンフリクトなし・新規パッケージなし）→ 自動マージ。
+   **確認した head の SHA だけをマージする**（`merge_pull_request(head_sha=…)`。確認後に差し替えられると
+   GitHub が 409 で拒否する＝確認と実行の間の改ざんを防ぐ）
+
+**悪意パッケージ（OSV `MAL-*`）の照合**: DEPSCANは、OSVの照合で`MAL-`も拾い（`core/osv_client.
+is_malicious_advisory`）、重要度を最上位にし、Slack・Issueに「脆弱性ではなくマルウェア」の専用の節と
+対応手順（削除・秘密情報のローテーション）を載せる（`core/findings/finding_format`）。
 
 マージ・flaggedいずれも毎回Slack通知（0件同士のみスキップ）。判定結果は
 `DependabotPrLog`テーブルへ1PR1行で永続化し、`GET /api/depsops`で参照する。

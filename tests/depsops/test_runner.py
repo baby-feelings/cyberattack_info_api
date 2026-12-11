@@ -89,6 +89,7 @@ class TestRunDependabotOps:
                  "app.depsops.pr_judge.get_pull_request",
                  return_value={"mergeable_state": "clean"},
              ), \
+             patch("app.depsops.pr_judge.new_dependency_reason", return_value=None), \
              patch("app.depsops.pr_judge.merge_pull_request"), \
              patch("app.depsops.runner.notify_dependabot_ops") as mock_notify:
             merged_count, flagged_count, error_count = run_dependabot_ops()
@@ -149,6 +150,7 @@ class TestRunDependabotOps:
                  "app.depsops.pr_judge.get_pull_request",
                  return_value={"mergeable_state": "clean"},
              ), \
+             patch("app.depsops.pr_judge.new_dependency_reason", return_value=None), \
              patch("app.depsops.pr_judge.merge_pull_request") as mock_merge, \
              patch("app.depsops.runner.notify_dependabot_ops"):
             merged_count, flagged_count, error_count = run_dependabot_ops()
@@ -180,6 +182,7 @@ class TestRunDependabotOps:
              patch("app.depsops.runner.has_ci_workflows", return_value=True), \
              patch("app.depsops.runner.list_open_dependabot_alerts", return_value=[]), \
              patch("app.depsops.pr_judge.get_pull_request", side_effect=_get_pr), \
+             patch("app.depsops.pr_judge.new_dependency_reason", return_value=None), \
              patch("app.depsops.pr_judge.merge_pull_request"), \
              patch("app.depsops.runner.notify_dependabot_ops"):
             run_dependabot_ops()
@@ -203,6 +206,7 @@ class TestRunDependabotOps:
              patch("app.depsops.runner.list_open_dependabot_alerts", return_value=[]), \
              patch("app.depsops.pr_judge.get_pull_request",
                    return_value={"mergeable_state": "clean"}), \
+             patch("app.depsops.pr_judge.new_dependency_reason", return_value=None), \
              patch("app.depsops.pr_judge.merge_pull_request"), \
              patch("app.depsops.runner.notify_dependabot_ops"):
             run_dependabot_ops()

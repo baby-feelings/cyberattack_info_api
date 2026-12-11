@@ -14,6 +14,7 @@ from app.depsops.github_client import (
     merge_pull_request,
     request_rebase,
 )
+from app.depsops.new_dependency import new_dependency_reason
 
 
 def matches_security_alert(title: str, alert_package_names: set[str] | None) -> bool | None:
@@ -124,13 +125,18 @@ class PrJudge:
             reason = "バージョン判定不可（複数パッケージのグループ更新等）"
         elif mergeable_state != "clean":
             reason = f"マージ可否が不明確（mergeable_state={mergeable_state}）"
+        else:
+            # 悪意あるパッケージは間接依存として紛れ込む。新規パッケージを加える PR は人が確認する
+            # （確認の通信に失敗したら例外のまま上へ送り、マージしない。Issue #656）
+            reason = new_dependency_reason(repo, number, detail)
 
         if reason is not None:
             item = pr_summary(self._full_name, pr, is_security_update, compatibility_badge_url)
             item["reason"] = reason
             return "flagged", item
 
-        merge_pull_request(repo, number)
+        # 確認したコミットだけをマージする（確認後の差し替えを GitHub に拒否させる）
+        merge_pull_request(repo, number, head_sha=(detail.get("head") or {}).get("sha"))
         return "merged", pr_summary(
             self._full_name, pr, is_security_update, compatibility_badge_url,
         )

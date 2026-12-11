@@ -38,12 +38,21 @@ def get_pull_request(repo: GitHubRepo, number: int) -> dict[str, Any]:
     return dict(resp.json())
 
 
-def merge_pull_request(repo: GitHubRepo, number: int) -> dict[str, Any]:
-    """PR をマージし、ブランチを削除する。"""
+def merge_pull_request(
+    repo: GitHubRepo, number: int, *, head_sha: str | None = None,
+) -> dict[str, Any]:
+    """PR をマージし、ブランチを削除する。
+
+    `head_sha` を渡すと、PR の先頭がそのコミットのときだけマージされる（確認したコミット以外を
+    マージしない。確認のあとに差し替えられると、GitHub が 409 で拒否する）。
+    """
+    body: dict[str, Any] = {"merge_method": "merge"}
+    if head_sha:
+        body["sha"] = head_sha
     with repo.api() as api:
         # PUTでの状態遷移（マージ）は冪等（再試行してもマージ済みエラーが返るのみで
         # 重複マージにはならない）ためリトライ対象とする
-        resp = api.put(repo.path(f"/pulls/{number}/merge"), json={"merge_method": "merge"})
+        resp = api.put(repo.path(f"/pulls/{number}/merge"), json=body)
         merged = dict(resp.json())
         try:
             branch = get_pull_request(repo, number)["head"]["ref"]
@@ -93,3 +102,37 @@ def list_open_dependabot_alerts(repo: GitHubRepo) -> list[dict[str, Any]]:
             repo.path("/dependabot/alerts"), params={"state": "open", "per_page": MAX_PER_PAGE},
         )
     return list(resp.json())
+
+
+def list_pull_request_files(repo: GitHubRepo, number: int) -> list[str]:
+    """PR が変更したファイルのパス一覧を取得する（新規パッケージの判定に使う。Issue #656）。
+
+    Dependabot の PR は、ふつう数ファイルの変更。1 ページ（最大 100 件）で足りるため、
+    ページ送りはしない（YAGNI）。
+    """
+    with repo.api() as api:
+        resp = api.get(
+            repo.path(f"/pulls/{number}/files"), params={"per_page": MAX_PER_PAGE},
+        )
+    return [item["filename"] for item in resp.json()]
+
+
+def file_text_at(repo: GitHubRepo, path: str, ref: str) -> str:
+    """指定したコミットの時点のファイルの本文を取得する。ファイルが無ければ（404）空文字列。
+
+    Contents API は 1MB を超える本文（大きな `package-lock.json` など）を返さないため、
+    生の本文を返す形式（`application/vnd.github.raw+json`。100MB まで）で取得する。
+    """
+    with repo.api() as api:
+        try:
+            resp = api.get(
+                repo.path(f"/contents/{path}"),
+                params={"ref": ref},
+                headers={"Accept": "application/vnd.github.raw+json"},
+            )
+        except httpx.HTTPStatusError as exc:
+            # その時点に無いファイル（新しく作られたロックファイル）は、本文が空として扱う
+            if exc.response.status_code == HTTPStatus.NOT_FOUND:
+                return ""
+            raise
+    return resp.text
