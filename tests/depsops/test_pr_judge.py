@@ -112,8 +112,8 @@ class TestExtractCompatibilityBadgeUrl:
 class TestProcessPr:
     @pytest.fixture(autouse=True)
     def _no_new_packages(self):
-        """既定は「新規パッケージなし」（個別のテストで上書きする）。通信に出ないようにする。"""
-        with patch("app.depsops.pr_judge.find_added_packages", return_value=[]) as finder:
+        """既定は「要確認の理由なし」（個別のテストで上書きする）。通信に出ないようにする。"""
+        with patch("app.depsops.pr_judge.new_dependency_reason", return_value=None) as finder:
             self.finder = finder
             yield
 
@@ -233,7 +233,7 @@ class TestProcessPr:
 
     def test_new_package_flags_without_merging(self):
         """新規パッケージを加える PR は、自動マージせず、手動レビューに回す（Issue #656）。"""
-        self.finder.return_value = ["PyPI/evil-helper"]
+        self.finder.return_value = "新規パッケージの追加を含む（手動レビュー）: PyPI/evil-helper"
         with patch(
             "app.depsops.pr_judge.get_pull_request", return_value={"mergeable_state": "clean"},
         ), patch("app.depsops.pr_judge.merge_pull_request") as mock_merge:
@@ -252,3 +252,11 @@ class TestProcessPr:
              pytest.raises(httpx.ConnectError):
             PrJudge(GitHubRepo("u", "r", "token"), has_ci=True).judge(self._pr())
         mock_merge.assert_not_called()
+
+    def test_merge_is_pinned_to_the_checked_head_sha(self):
+        """確認したコミット（head の SHA）だけをマージする。確認後に差し替えられたら拒否させる。"""
+        detail = {"mergeable_state": "clean", "head": {"sha": "CHECKED"}}
+        with patch("app.depsops.pr_judge.get_pull_request", return_value=detail), \
+             patch("app.depsops.pr_judge.merge_pull_request") as mock_merge:
+            PrJudge(GitHubRepo("u", "r", "token"), has_ci=True).judge(self._pr())
+        assert mock_merge.call_args.kwargs["head_sha"] == "CHECKED"

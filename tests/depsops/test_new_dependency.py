@@ -12,7 +12,12 @@ os.environ.setdefault("ENVIRONMENT", "development")
 from unittest.mock import patch  # noqa: E402
 
 from app.core.github.repo import GitHubRepo  # noqa: E402
-from app.depsops.new_dependency import added_packages, find_added_packages  # noqa: E402
+from app.depsops.new_dependency import (  # noqa: E402
+    added_packages,
+    find_added_packages,
+    new_dependency_reason,
+    unparsed_lockfiles,
+)
 
 
 def test_version_bump_only_adds_no_package():
@@ -60,16 +65,52 @@ def test_find_added_packages_compares_base_and_head_of_lockfiles():
         ("requirements.txt", "BASE"): "a==1\n",
         ("requirements.txt", "HEAD"): "a==2\nevil==0.1\n",
     }
-    with patch("app.depsops.new_dependency.list_pull_request_files",
-               return_value=["requirements.txt", "src/app.py"]), \
-         patch("app.depsops.new_dependency.file_text_at", side_effect=_fake_file_text(files)):
-        result = find_added_packages(GitHubRepo("u", "r", "t"), 5, _DETAIL)
+    with patch("app.depsops.new_dependency.file_text_at", side_effect=_fake_file_text(files)):
+        result = find_added_packages(
+            GitHubRepo("u", "r", "t"), ["requirements.txt", "src/app.py"], _DETAIL,
+        )
     assert result == ["PyPI/evil"]
 
 
 def test_find_added_packages_ignores_non_lockfiles():
     """ロックファイル以外の変更は、本文を取りに行かない。"""
-    with patch("app.depsops.new_dependency.list_pull_request_files", return_value=["src/app.py"]), \
+    with patch("app.depsops.new_dependency.file_text_at") as fetch:
+        assert find_added_packages(GitHubRepo("u", "r", "t"), ["src/app.py"], _DETAIL) == []
+    fetch.assert_not_called()
+
+
+def test_unparsed_lockfiles_lists_known_unparsed_files_only():
+    """パーサーのない既知のロックファイルだけを、パスの昇順で返す（階層の深いものも）。"""
+    paths = ["yarn.lock", "src/a.ts", "web/pnpm-lock.yaml", "requirements.txt"]
+    assert unparsed_lockfiles(paths) == ["web/pnpm-lock.yaml", "yarn.lock"]
+
+
+def test_reason_is_none_for_version_bump_only():
+    """版の更新だけで、解析できないロックファイルもなければ、理由なし（自動マージのまま）。"""
+    files = {("requirements.txt", "BASE"): "a==1\n", ("requirements.txt", "HEAD"): "a==2\n"}
+    with patch("app.depsops.new_dependency.list_pull_request_files",
+               return_value=["requirements.txt"]), \
+         patch("app.depsops.new_dependency.file_text_at", side_effect=_fake_file_text(files)):
+        assert new_dependency_reason(GitHubRepo("u", "r", "t"), 5, _DETAIL) is None
+
+
+def test_reason_names_added_packages():
+    """新規パッケージがあれば、理由にその名前を載せる。"""
+    files = {("requirements.txt", "BASE"): "", ("requirements.txt", "HEAD"): "evil==0.1\n"}
+    with patch("app.depsops.new_dependency.list_pull_request_files",
+               return_value=["requirements.txt"]), \
+         patch("app.depsops.new_dependency.file_text_at", side_effect=_fake_file_text(files)):
+        reason = new_dependency_reason(GitHubRepo("u", "r", "t"), 5, _DETAIL)
+    assert "新規パッケージ" in reason
+    assert "PyPI/evil" in reason
+
+
+def test_reason_fails_closed_on_unparsed_lockfile():
+    """解析できないロックファイルの変更は、新規パッケージを見られないので、要確認にする。"""
+    with patch("app.depsops.new_dependency.list_pull_request_files",
+               return_value=["yarn.lock"]), \
          patch("app.depsops.new_dependency.file_text_at") as fetch:
-        assert find_added_packages(GitHubRepo("u", "r", "t"), 5, _DETAIL) == []
+        reason = new_dependency_reason(GitHubRepo("u", "r", "t"), 5, _DETAIL)
+    assert "解析できない" in reason
+    assert "yarn.lock" in reason
     fetch.assert_not_called()

@@ -21,7 +21,20 @@ def added_packages(filename: str, before: str, after: str) -> list[str]:
     return sorted(_package_keys(filename, after) - _package_keys(filename, before))
 
 
-def find_added_packages(repo: GitHubRepo, number: int, detail: dict[str, Any]) -> list[str]:
+# パーサーがなく、新規パッケージを見られないロックファイル（既知のもの）。変更を含む PR は、
+# 見落として自動マージしないよう、要確認にする（安全側に倒す）。パーサーを足したら、ここから外す
+_UNPARSED_LOCKFILES = frozenset({
+    "yarn.lock", "pnpm-lock.yaml", "npm-shrinkwrap.json", "bun.lock", "bun.lockb",
+    "poetry.lock", "Pipfile.lock", "uv.lock", "pdm.lock",
+})
+
+
+def unparsed_lockfiles(paths: list[str]) -> list[str]:
+    """PR の変更ファイルのうち、パーサーのない既知のロックファイルを、パスの昇順で返す。"""
+    return sorted(p for p in paths if p.rsplit("/", 1)[-1] in _UNPARSED_LOCKFILES)
+
+
+def find_added_packages(repo: GitHubRepo, paths: list[str], detail: dict[str, Any]) -> list[str]:
     """PR が加えるパッケージ（`エコシステム/名前`）を、昇順で返す。なければ空リスト。
 
     PR の前後（base と head）のコミットのロックファイルを比べる。通信の失敗は握りつぶさず送出する
@@ -30,7 +43,7 @@ def find_added_packages(repo: GitHubRepo, number: int, detail: dict[str, Any]) -
     base_sha = detail["base"]["sha"]
     head_sha = detail["head"]["sha"]
     added: set[str] = set()
-    for path in list_pull_request_files(repo, number):
+    for path in paths:
         filename = path.rsplit("/", 1)[-1]
         if filename not in LOCKFILE_FILENAMES:
             continue
@@ -42,9 +55,25 @@ def find_added_packages(repo: GitHubRepo, number: int, detail: dict[str, Any]) -
     return sorted(added)
 
 
-def format_added_reason(added: list[str], limit: int = 5) -> str:
-    """要確認の理由の文言。件数が多いときは、先頭の数件と、残りの件数にする。"""
-    shown = ", ".join(added[:limit])
-    rest = len(added) - limit
-    suffix = f" ほか {rest} 件" if rest > 0 else ""
-    return f"新規パッケージの追加を含む（手動レビュー）: {shown}{suffix}"
+def _format_list(items: list[str], limit: int = 5) -> str:
+    """理由に載せる一覧。件数が多いときは、先頭の数件と、残りの件数にする。"""
+    rest = len(items) - limit
+    return ", ".join(items[:limit]) + (f" ほか {rest} 件" if rest > 0 else "")
+
+
+def new_dependency_reason(repo: GitHubRepo, number: int, detail: dict[str, Any]) -> str | None:
+    """PR を人の確認に回す理由（新規パッケージの追加・解析できないロックファイル）。なければ None。
+
+    通信の失敗は送出する（呼び出し側は、その PR をマージしない）。
+    """
+    paths = list_pull_request_files(repo, number)
+    reasons: list[str] = []
+    unparsed = unparsed_lockfiles(paths)
+    if unparsed:
+        reasons.append(
+            f"解析できないロックファイルの変更を含む（手動レビュー）: {_format_list(unparsed)}",
+        )
+    added = find_added_packages(repo, paths, detail)
+    if added:
+        reasons.append(f"新規パッケージの追加を含む（手動レビュー）: {_format_list(added)}")
+    return " / ".join(reasons) or None

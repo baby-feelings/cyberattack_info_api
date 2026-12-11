@@ -38,12 +38,21 @@ def get_pull_request(repo: GitHubRepo, number: int) -> dict[str, Any]:
     return dict(resp.json())
 
 
-def merge_pull_request(repo: GitHubRepo, number: int) -> dict[str, Any]:
-    """PR をマージし、ブランチを削除する。"""
+def merge_pull_request(
+    repo: GitHubRepo, number: int, *, head_sha: str | None = None,
+) -> dict[str, Any]:
+    """PR をマージし、ブランチを削除する。
+
+    `head_sha` を渡すと、PR の先頭がそのコミットのときだけマージされる（確認したコミット以外を
+    マージしない。確認のあとに差し替えられると、GitHub が 409 で拒否する）。
+    """
+    body: dict[str, Any] = {"merge_method": "merge"}
+    if head_sha:
+        body["sha"] = head_sha
     with repo.api() as api:
         # PUTでの状態遷移（マージ）は冪等（再試行してもマージ済みエラーが返るのみで
         # 重複マージにはならない）ためリトライ対象とする
-        resp = api.put(repo.path(f"/pulls/{number}/merge"), json={"merge_method": "merge"})
+        resp = api.put(repo.path(f"/pulls/{number}/merge"), json=body)
         merged = dict(resp.json())
         try:
             branch = get_pull_request(repo, number)["head"]["ref"]
