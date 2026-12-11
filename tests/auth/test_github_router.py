@@ -29,6 +29,14 @@ class TestGithubLogin:
         assert res.headers["location"].startswith("https://github.com/login/oauth/authorize?")
         assert "gh_oauth_state" in res.cookies
 
+    def test_state_cookie_is_short_lived_and_httponly(self, client):
+        # CSRF 対策の state は、短命（10 分）・HttpOnly の Cookie で持つ
+        with patch("app.auth.github_router.settings.GITHUB_OAUTH_CLIENT_ID", "client-123"):
+            res = client.get("/auth/github/login", follow_redirects=False)
+        set_cookie = res.headers["set-cookie"]
+        assert "Max-Age=600" in set_cookie
+        assert "HttpOnly" in set_cookie
+
 
 class TestGithubCallback:
     def test_missing_state_cookie_returns_400(self, client):
