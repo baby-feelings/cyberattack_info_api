@@ -1,0 +1,717 @@
+{
+  "compare_dependabot_and_depscan": {
+    "description": "Dependabot alerts と DEPSCAN の検知を突き合わせる（both・only_github・only_depscan）。\n\n片方だけが検知したものは、検知の抜けか、データ源の違いの手がかり。MCP トークンが必要。\n",
+    "inputSchema": {
+      "properties": {},
+      "title": "compare_dependabot_and_depscanArguments",
+      "type": "object"
+    },
+    "name": "compare_dependabot_and_depscan",
+    "outputSchema": {
+      "additionalProperties": true,
+      "title": "compare_dependabot_and_depscanDictOutput",
+      "type": "object"
+    }
+  },
+  "export_vex": {
+    "description": "自分のリポジトリの、有効な例外（依存ライブラリ）を、VEX（OpenVEX・CycloneDX）で出力する。\n\n受容は affected（対応を記載）、誤検知・影響なしは not_affected。\nrepo は \"owner/repo\"（必須）。MCP トークンが必要。\n",
+    "inputSchema": {
+      "properties": {
+        "format": {
+          "default": "openvex",
+          "enum": [
+            "openvex",
+            "cyclonedx"
+          ],
+          "title": "Format",
+          "type": "string"
+        },
+        "repo": {
+          "title": "Repo",
+          "type": "string"
+        }
+      },
+      "required": [
+        "repo"
+      ],
+      "title": "export_vexArguments",
+      "type": "object"
+    },
+    "name": "export_vex",
+    "outputSchema": {
+      "additionalProperties": true,
+      "title": "export_vexDictOutput",
+      "type": "object"
+    }
+  },
+  "get_codescan_stats": {
+    "description": "自分のリポジトリの、未解決のコード脆弱性の件数（リポジトリ別・重要度別）。",
+    "inputSchema": {
+      "properties": {},
+      "title": "get_codescan_statsArguments",
+      "type": "object"
+    },
+    "name": "get_codescan_stats",
+    "outputSchema": {
+      "additionalProperties": true,
+      "title": "get_codescan_statsDictOutput",
+      "type": "object"
+    }
+  },
+  "get_depscan_stats": {
+    "description": "自分のリポジトリの、未解決の依存ライブラリ脆弱性の件数（リポジトリ別・重要度別）。",
+    "inputSchema": {
+      "properties": {},
+      "title": "get_depscan_statsArguments",
+      "type": "object"
+    },
+    "name": "get_depscan_stats",
+    "outputSchema": {
+      "additionalProperties": true,
+      "title": "get_depscan_statsDictOutput",
+      "type": "object"
+    }
+  },
+  "get_kev": {
+    "description": "CVE ID（例: CVE-2024-3400）を指定して、KEV の脆弱性の詳細を1件取得する。",
+    "inputSchema": {
+      "properties": {
+        "cve_id": {
+          "title": "Cve Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "cve_id"
+      ],
+      "title": "get_kevArguments",
+      "type": "object"
+    },
+    "name": "get_kev",
+    "outputSchema": {
+      "additionalProperties": true,
+      "title": "get_kevDictOutput",
+      "type": "object"
+    }
+  },
+  "get_recent_kev": {
+    "description": "直近 days 日（1〜365）に CISA KEV へ追加された脆弱性を、新しい順に返す。\n\n件数が多い期間でもコンテキストを圧迫しないよう、返すのは新しい順に最大 50 件。\n全体の件数は total で分かる（それ以上は search_kev でページを送って取得する）。\n",
+    "inputSchema": {
+      "properties": {
+        "days": {
+          "default": 30,
+          "title": "Days",
+          "type": "integer"
+        }
+      },
+      "title": "get_recent_kevArguments",
+      "type": "object"
+    },
+    "name": "get_recent_kev",
+    "outputSchema": {
+      "additionalProperties": true,
+      "title": "get_recent_kevDictOutput",
+      "type": "object"
+    }
+  },
+  "get_repo_audit": {
+    "description": "リポジトリのセキュリティ設定の監査結果（スコア 0〜100・各項目の判定・前回からの変化）。\n\nsecret scanning・push protection・Dependabot・ブランチ保護・フォーク・\nデプロイキー・Webhook。\n取得できない項目は unavailable、非公開の無料リポジトリのブランチ保護は not_enforceable で、\n不備（ng）と区別される。only_issues=True で、改善すべき項目があるリポジトリだけ。\nMCP トークンが必要。\n",
+    "inputSchema": {
+      "properties": {
+        "only_issues": {
+          "default": false,
+          "title": "Only Issues",
+          "type": "boolean"
+        }
+      },
+      "title": "get_repo_auditArguments",
+      "type": "object"
+    },
+    "name": "get_repo_audit",
+    "outputSchema": {
+      "additionalProperties": true,
+      "title": "get_repo_auditDictOutput",
+      "type": "object"
+    }
+  },
+  "get_site_monitor": {
+    "description": "公開サイトの外形監視の結果。\n\nTLS 証明書の残り日数・ヘッダー・露出ファイル・DNS・Firestore。\n\n問題の重いサイトが先。only_issues=True で、問題（ERROR・WARNING）があるサイトだけ。\n自分のリポジトリに紐づくサイトのみ。MCP トークンが必要。\n",
+    "inputSchema": {
+      "properties": {
+        "only_issues": {
+          "default": false,
+          "title": "Only Issues",
+          "type": "boolean"
+        }
+      },
+      "title": "get_site_monitorArguments",
+      "type": "object"
+    },
+    "name": "get_site_monitor",
+    "outputSchema": {
+      "additionalProperties": true,
+      "title": "get_site_monitorDictOutput",
+      "type": "object"
+    }
+  },
+  "get_sla_report": {
+    "description": "脆弱性への対応状況: 重要度ごとの対応期限（SLA）を超えている検知と、平均対応日数（MTTR）。\n\n期限は CRITICAL 7日・HIGH 30日・MEDIUM 90日（KEV 掲載済みは 7日）。\n受容などの例外にした検知は、期限の計算から外れる。\nwindow_days は MTTR を集計する、解決済みの期間（日）。MCP トークンが必要。\n",
+    "inputSchema": {
+      "properties": {
+        "repo": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Repo"
+        },
+        "window_days": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Window Days"
+        }
+      },
+      "title": "get_sla_reportArguments",
+      "type": "object"
+    },
+    "name": "get_sla_report",
+    "outputSchema": {
+      "additionalProperties": true,
+      "title": "get_sla_reportDictOutput",
+      "type": "object"
+    }
+  },
+  "list_codescan_findings": {
+    "description": "自分のリポジトリで検知された、コード・設定の問題（CODESCAN）を返す。\n\n各検知の tool は、semgrep（コードのパターン）・gitleaks（シークレット）・\nzizmor（GitHub Actions のワークフローの設定）・\niac（Firebase のルール・Dockerfile・docker-compose の設定）。\nrepo は \"owner/repo\"、resolved=False は未解決のみ、min_cvss は CVSS の下限（zizmor・iac には\nCVSS が付かない）。exception は、有効な例外。MCP トークンが必要。\n",
+    "inputSchema": {
+      "properties": {
+        "min_cvss": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Min Cvss"
+        },
+        "page": {
+          "default": 1,
+          "title": "Page",
+          "type": "integer"
+        },
+        "per_page": {
+          "default": 20,
+          "title": "Per Page",
+          "type": "integer"
+        },
+        "repo": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Repo"
+        },
+        "resolved": {
+          "default": false,
+          "title": "Resolved",
+          "type": "boolean"
+        },
+        "severity": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Severity"
+        }
+      },
+      "title": "list_codescan_findingsArguments",
+      "type": "object"
+    },
+    "name": "list_codescan_findings",
+    "outputSchema": {
+      "additionalProperties": true,
+      "title": "list_codescan_findingsDictOutput",
+      "type": "object"
+    }
+  },
+  "list_depscan_findings": {
+    "description": "自分のリポジトリで検知された、依存ライブラリの脆弱性（DEPSCAN）を返す。\n\nrepo は \"owner/repo\"。resolved=False は未解決のみ。MCP トークンが必要。\n各検知の is_malicious=true は、悪意あるパッケージ（OSV の MAL-*）。\n脆弱性ではなくマルウェアで、対応は更新ではなく削除と認証情報の再発行。\nexception は、有効な例外（受容・誤検知・\n影響なし。理由・期限つき）。例外にした検知は、get_depscan_stats の件数から外れている。\n",
+    "inputSchema": {
+      "properties": {
+        "ecosystem": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Ecosystem"
+        },
+        "page": {
+          "default": 1,
+          "title": "Page",
+          "type": "integer"
+        },
+        "per_page": {
+          "default": 20,
+          "title": "Per Page",
+          "type": "integer"
+        },
+        "repo": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Repo"
+        },
+        "resolved": {
+          "default": false,
+          "title": "Resolved",
+          "type": "boolean"
+        },
+        "severity": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Severity"
+        }
+      },
+      "title": "list_depscan_findingsArguments",
+      "type": "object"
+    },
+    "name": "list_depscan_findings",
+    "outputSchema": {
+      "additionalProperties": true,
+      "title": "list_depscan_findingsDictOutput",
+      "type": "object"
+    }
+  },
+  "list_finding_exceptions": {
+    "description": "検知の例外（受容・誤検知・影響なし）の一覧。理由・期限・承認者つき。\n\n例外にした検知は、通知・「要対応」の件数・対応期限から外れている。include_ended=True で、\n終了（解除・期限切れ・修正版の公開）したものも。登録・解除は、ツール化していない。\nMCP トークンが必要。\n",
+    "inputSchema": {
+      "properties": {
+        "include_ended": {
+          "default": false,
+          "title": "Include Ended",
+          "type": "boolean"
+        },
+        "kind": {
+          "anyOf": [
+            {
+              "enum": [
+                "dependency",
+                "code"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Kind"
+        },
+        "repo": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Repo"
+        }
+      },
+      "title": "list_finding_exceptionsArguments",
+      "type": "object"
+    },
+    "name": "list_finding_exceptions",
+    "outputSchema": {
+      "additionalProperties": true,
+      "title": "list_finding_exceptionsDictOutput",
+      "type": "object"
+    }
+  },
+  "list_github_alerts": {
+    "description": "GitHub のセキュリティアラート（secret scanning・Dependabot alerts・code scanning）。\n\nsecret は、履歴に残ったシークレットと有効性（値そのものは含まれない）。取得できない項目\n（機能が無効・権限不足）は unavailable に示す。resolved=True で、解決済みも。\nMCP トークンが必要。\n",
+    "inputSchema": {
+      "properties": {
+        "kind": {
+          "anyOf": [
+            {
+              "enum": [
+                "secret",
+                "dependabot",
+                "code"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Kind"
+        },
+        "repo": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Repo"
+        },
+        "resolved": {
+          "default": false,
+          "title": "Resolved",
+          "type": "boolean"
+        }
+      },
+      "title": "list_github_alertsArguments",
+      "type": "object"
+    },
+    "name": "list_github_alerts",
+    "outputSchema": {
+      "additionalProperties": true,
+      "title": "list_github_alertsDictOutput",
+      "type": "object"
+    }
+  },
+  "list_runtimes": {
+    "description": "自分のリポジトリが使っている言語・実行環境（Python・Node.js・Flutter・Dart）の版と、状態を返す。\n\n状態は、サポート終了（eol）・期限間近（eol_soon）・新しい系列あり（update_available）など。\nneeds_action=True で、対応が必要なものだけ。repo は \"owner/repo\"。MCP トークンが必要。\n",
+    "inputSchema": {
+      "properties": {
+        "needs_action": {
+          "default": false,
+          "title": "Needs Action",
+          "type": "boolean"
+        },
+        "page": {
+          "default": 1,
+          "title": "Page",
+          "type": "integer"
+        },
+        "per_page": {
+          "default": 20,
+          "title": "Per Page",
+          "type": "integer"
+        },
+        "repo": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Repo"
+        },
+        "runtime": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Runtime"
+        }
+      },
+      "title": "list_runtimesArguments",
+      "type": "object"
+    },
+    "name": "list_runtimes",
+    "outputSchema": {
+      "additionalProperties": true,
+      "title": "list_runtimesDictOutput",
+      "type": "object"
+    }
+  },
+  "search_dependencies": {
+    "description": "自分のどのリポジトリが、どの依存パッケージのどの版を使っているかを検索する。\n\n新しい脆弱性の影響範囲の確認や、リポジトリごとの依存の一覧に使う。package は部分一致、\nversion は完全一致、ecosystem は PyPI / npm / Pub など、repo は \"owner/repo\"、\nvulnerable=True は未解決の検知がある依存のみ。各結果の open_vulnerabilities は、\nその版に対する未解決の検知件数。MCP トークンが必要。\n",
+    "inputSchema": {
+      "properties": {
+        "ecosystem": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Ecosystem"
+        },
+        "package": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Package"
+        },
+        "page": {
+          "default": 1,
+          "title": "Page",
+          "type": "integer"
+        },
+        "per_page": {
+          "default": 20,
+          "title": "Per Page",
+          "type": "integer"
+        },
+        "repo": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Repo"
+        },
+        "version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Version"
+        },
+        "vulnerable": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Vulnerable"
+        }
+      },
+      "title": "search_dependenciesArguments",
+      "type": "object"
+    },
+    "name": "search_dependencies",
+    "outputSchema": {
+      "additionalProperties": true,
+      "title": "search_dependenciesDictOutput",
+      "type": "object"
+    }
+  },
+  "search_kev": {
+    "description": "CISA KEV（実際に悪用が確認された脆弱性）を検索する。\n\nsearch はベンダー名・製品名の部分一致、min_epss は悪用確率(0〜1)の下限。\n新しく追加された順に返す。\n",
+    "inputSchema": {
+      "properties": {
+        "min_epss": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Min Epss"
+        },
+        "page": {
+          "default": 1,
+          "title": "Page",
+          "type": "integer"
+        },
+        "per_page": {
+          "default": 20,
+          "title": "Per Page",
+          "type": "integer"
+        },
+        "product": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Product"
+        },
+        "search": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Search"
+        },
+        "vendor": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Vendor"
+        }
+      },
+      "title": "search_kevArguments",
+      "type": "object"
+    },
+    "name": "search_kev",
+    "outputSchema": {
+      "additionalProperties": true,
+      "title": "search_kevDictOutput",
+      "type": "object"
+    }
+  },
+  "search_osv": {
+    "description": "OSV（オープンソースの脆弱性）を検索する。\n\necosystem は PyPI / npm など、severity は CRITICAL / HIGH / MEDIUM / LOW、\ndays は直近何日に更新されたものか（1〜365）。\n",
+    "inputSchema": {
+      "properties": {
+        "days": {
+          "default": 30,
+          "title": "Days",
+          "type": "integer"
+        },
+        "ecosystem": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Ecosystem"
+        },
+        "page": {
+          "default": 1,
+          "title": "Page",
+          "type": "integer"
+        },
+        "per_page": {
+          "default": 20,
+          "title": "Per Page",
+          "type": "integer"
+        },
+        "search": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Search"
+        },
+        "severity": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Severity"
+        }
+      },
+      "title": "search_osvArguments",
+      "type": "object"
+    },
+    "name": "search_osv",
+    "outputSchema": {
+      "additionalProperties": true,
+      "title": "search_osvDictOutput",
+      "type": "object"
+    }
+  },
+  "whoami": {
+    "description": "現在の認証状態（権限レベルと、参照できる範囲）を返す。接続確認用。",
+    "inputSchema": {
+      "properties": {},
+      "title": "whoamiArguments",
+      "type": "object"
+    },
+    "name": "whoami",
+    "outputSchema": {
+      "additionalProperties": true,
+      "title": "whoamiDictOutput",
+      "type": "object"
+    }
+  }
+}

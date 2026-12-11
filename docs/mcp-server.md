@@ -67,6 +67,12 @@ claude mcp add --transport http cyberattack-info https://<API のドメイン>/m
 
 1回の取得は最大 50 件（エージェントのコンテキストを圧迫しないため）。
 
+**ツール定義の台帳（ツールポイズニング対策。Issue #669）**: 公開する全ツールの定義（名前・説明文・入力スキーマ）を
+`tests/mcp_server/tool_definitions.snapshot.json` に固定し、`test_tool_definitions.py` が CI で照合する。
+ツールの追加・変更、SDK の更新で定義が変わるとテストが落ちる（許可リストの照合を兼ねる）。意図した変更は
+`UPDATE_TOOL_DEFINITIONS=1 pytest tests/mcp_server/test_tool_definitions.py` で台帳を更新し、差分（特に
+`description`）をレビューする。mcp SDK のメジャー更新（#466）で定義が変わっていないことの確認にも使える。
+
 ## 設計メモ
 
 - **実装**: `app/mcp_server/`（`server.py` = サーバーの組み立て、`tools/` = ツール〈`public`=KEV/OSV・
