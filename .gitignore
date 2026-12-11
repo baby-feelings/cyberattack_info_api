@@ -77,3 +77,6 @@ deploy/deploy.local.ps1
 *.env
 security_report*.html
 サイバー攻撃情報API_機能要件調査論文.*
+
+# 機能要件の調査論文（PDF）は、公開リポジトリに入れない（未達の防御を一覧にした内容を含むため）
+docs/requirements/
