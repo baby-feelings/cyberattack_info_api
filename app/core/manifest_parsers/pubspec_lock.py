@@ -1,7 +1,7 @@
 """pubspec.lock（Dart / Flutter）パーサー。"""
 import yaml
 
-from app.depscan.parsers.base import DependencyRef
+from app.core.manifest_parsers.base import DependencyRef
 
 
 def parse_pubspec_lock(content: str) -> list[DependencyRef]:

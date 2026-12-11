@@ -4,7 +4,7 @@ npm v7+ の lockfileVersion 2/3 形式（"packages" オブジェクト）に対�
 """
 import json
 
-from app.depscan.parsers.base import DependencyRef
+from app.core.manifest_parsers.base import DependencyRef
 
 
 def parse_package_lock_json(content: str) -> list[DependencyRef]:

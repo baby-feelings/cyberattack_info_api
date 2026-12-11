@@ -5,7 +5,7 @@
 """
 import re
 
-from app.depscan.parsers.base import DependencyRef
+from app.core.manifest_parsers.base import DependencyRef
 
 _PIN_RE = re.compile(
     r"^\s*([A-Za-z0-9_.\-]+)(?:\[[^\]]*\])?\s*==\s*([A-Za-z0-9_.\-]+)"

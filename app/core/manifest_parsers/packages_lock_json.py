@@ -5,7 +5,7 @@
 """
 import json
 
-from app.depscan.parsers.base import DependencyRef
+from app.core.manifest_parsers.base import DependencyRef
 
 
 def parse_packages_lock_json(content: str) -> list[DependencyRef]:

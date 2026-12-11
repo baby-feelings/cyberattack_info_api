@@ -4,7 +4,7 @@ TOML 形式。標準ライブラリ tomllib（Python 3.11+）で読む。
 """
 import tomllib
 
-from app.depscan.parsers.base import DependencyRef
+from app.core.manifest_parsers.base import DependencyRef
 
 
 def parse_cargo_lock(content: str) -> list[DependencyRef]:

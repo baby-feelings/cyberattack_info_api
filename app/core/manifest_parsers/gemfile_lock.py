@@ -13,7 +13,7 @@ nokogiri 等のネイティブ拡張gemは "name (version-platform)"（例: "nok
 """
 import re
 
-from app.depscan.parsers.base import DependencyRef
+from app.core.manifest_parsers.base import DependencyRef
 
 _SPEC_LINE_RE = re.compile(r"^ {4}([A-Za-z0-9_.\-]+) \(([\d][\w.]*)(?:-[\w.\-]+)?\)\s*$")
 
