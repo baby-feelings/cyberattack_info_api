@@ -1,13 +1,13 @@
 # ZAP スキャン専用の使い捨て API イメージ（ローカルの Docker Desktop 用）。
 # 本番 Dockerfile は gitleaks の linux_arm64 バイナリ・semgrep を含み x86 の Windows では
 # ビルドできず、スキャンにも不要なため、依存と app だけの最小構成にする。
-FROM python:3.13-slim
+FROM python:3.13.18-slim@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7
 
 WORKDIR /app
 
 # 依存パッケージ（レイヤーキャッシュを効かせるため先にコピー）
 COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+RUN pip install --no-cache-dir --require-hashes -r requirements.txt
 
 COPY app/ ./app/
 COPY alembic.ini .

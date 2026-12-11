@@ -1,6 +1,6 @@
 # OCI Ampere A1（aarch64）を含む多アーキテクチャに対応する軽量イメージ
 # （crypto_forecast/backend/Dockerfile と同じベースイメージパターン）
-FROM python:3.13.18-slim
+FROM python:3.13.18-slim@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7
 
 WORKDIR /app
 
@@ -27,7 +27,7 @@ RUN curl -fsSL \
 
 # 依存パッケージのインストール（レイヤーキャッシュを効かせるため先にコピー）
 COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+RUN pip install --no-cache-dir --require-hashes -r requirements.txt
 
 # semgrep（CODESCAN の Semgrep 静的解析）: subprocess で呼ぶ外部 CLI のため、アプリの
 # 依存とは別の専用 venv に隔離して導入し、PATH 上（/usr/local/bin）へ symlink する。
