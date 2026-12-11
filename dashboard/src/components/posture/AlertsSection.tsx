@@ -5,7 +5,9 @@ import { SeverityBadge } from '../shared/Badge'
 import { AlertKindIcon } from './AlertKindIcon'
 import { AlertKind } from './model/AlertKind'
 import type { AlertList } from './model/AlertList'
-import { ALERT_SEVERITY_CLASS, ALERT_SEVERITY_RANK, POSTURE_TEXT } from './postureConfig'
+import {
+  ALERT_SEVERITY_CLASS, ALERT_SEVERITY_RANK, POSTURE_TEXT, SECRET_ROTATION_GUIDE_URL,
+} from './postureConfig'
 import { PostureSection } from './PostureSection'
 import type { Source } from './usePostureData'
 
@@ -35,6 +37,8 @@ function AlertsView({ list }: { list: AlertList }) {
   const [severity, setSeverity] = useState('')
   const rows = list.filter({ kind, severity }).sorted()
   const kinds = Object.keys(list.countsByKind())
+  // シークレットの漏えいが 1 件でも出ているときは、失効の手順書へ辿れるようにする
+  const hasSecret = kinds.includes('secret')
 
   return (
     <div className="flex flex-col gap-3">
@@ -97,6 +101,18 @@ function AlertsView({ list }: { list: AlertList }) {
             </table>
           </div>
         </>
+      )}
+
+      {hasSecret && (
+        <p className="text-xs text-slate-400">
+          {/* 手順書は公開リポジトリの文書。新しいタブで開き、opener を渡さない */}
+          <a href={SECRET_ROTATION_GUIDE_URL} target="_blank" rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 text-sky-400 hover:underline">
+            {POSTURE_TEXT.alerts.secretGuide}
+            <ExternalLink size={12} aria-hidden="true" />
+            <span className="sr-only">{POSTURE_TEXT.alerts.opensInNewTab}</span>
+          </a>
+        </p>
       )}
 
       {list.unavailable.length > 0 && (

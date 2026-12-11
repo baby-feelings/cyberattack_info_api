@@ -14,6 +14,13 @@ TAB_PARAM = "tab"
 SUB_PARAM = "sub"
 
 
+# シークレットの失効・ローテーションの手順書（docs/secret-rotation.md。Issue #667）。
+# 漏えいの通知・画面から、1 クリックで手順へ辿れるようにする
+SECRET_ROTATION_GUIDE_URL = (
+    "https://github.com/baby-feelings/cyberattack_info_api/blob/main/docs/secret-rotation.md"  # noqa: S105  # 文書の URL（認証情報ではない）
+)
+
+
 @dataclass(frozen=True)
 class DashboardTarget:
     """ダッシュボードの開き先（タブと、あれば小タブ）。"""

@@ -3,6 +3,11 @@
 
 import type { AuditStatusKind } from './model/AuditStatus'
 
+// シークレットの失効・ローテーションの手順書（公開リポジトリの docs/secret-rotation.md）。
+// API 側の通知（app/core/notifications/dashboard_links.py の SECRET_ROTATION_GUIDE_URL）と同じ場所
+export const SECRET_ROTATION_GUIDE_URL =
+  'https://github.com/baby-feelings/cyberattack_info_api/blob/main/docs/secret-rotation.md'
+
 // ── 文言 ───────────────────────────────────────────────────────
 
 export const POSTURE_TEXT = {
@@ -53,6 +58,8 @@ export const POSTURE_TEXT = {
     unknownReason: '理由不明',
     columns: { severity: '重要度', kind: '種類', repo: 'リポジトリ', title: 'タイトル', tool: '検知元' },
     opensInNewTab: '（新しいタブで開く）',
+    // シークレットの漏えいが出ているときに添える、失効・ローテーションの手順書へのリンク（Issue #667）
+    secretGuide: 'シークレットの失効・ローテーションの手順',
   },
   sites: {
     title: '公開サイトの外形監視',

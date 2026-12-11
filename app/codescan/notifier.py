@@ -4,7 +4,7 @@ from typing import Any
 
 from app.core.notifications import recipients as recipient_resolver
 from app.core.notifications.base import CRAWLER_LABELS, Notifier
-from app.core.notifications.dashboard_links import CODE_SCAN
+from app.core.notifications.dashboard_links import CODE_SCAN, SECRET_ROTATION_GUIDE_URL
 from app.core.notifications.slack import truncate_for_slack
 
 # 重い順（通知の表示順）。ここに無い重要度は末尾に出す
@@ -64,6 +64,9 @@ class CodeFindingsNotifier(Notifier):
             lines.append(f"• 重要度: {_counts_text(severities, _SEVERITY_ORDER)}")
             lines.append(f"• ツール: {_counts_text(tools)}")
             lines.append("")
+        # シークレット（gitleaks）の検知があるときは、無効化・再発行の手順へ辿れるようにする
+        if any(f.get("tool") == "gitleaks" for f in self._findings):
+            lines.append(f">シークレットの失効・ローテーションの手順: {SECRET_ROTATION_GUIDE_URL}")
         lines.append(f">詳細（「コードと設定」タブの「検知」）: {CODE_SCAN.url()}")
         return truncate_for_slack("\n".join(lines).rstrip())
 
