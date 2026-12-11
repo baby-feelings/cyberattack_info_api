@@ -1,0 +1,44 @@
+name: 復旧演習のリマインド（半年ごと）
+
+# docs/resilience.md の「復旧の検証（演習）」を忘れないよう、半年に 1 回、チェックリスト付きの
+# Issue を自動で立てる（Issue #616 の後続）。Issue を閉じ忘れている間は、重複して立てない。
+# 実施したら、docs/resilience.md の「演習の記録」表を埋めて、この Issue を閉じる
+on:
+  schedule:
+    - cron: "0 0 1 1,7 *" # 1 月・7 月の 1 日（UTC）
+  workflow_dispatch:
+
+# 最小権限（zizmor: excessive-permissions）。Issue の作成は、ジョブ側にだけ許可する
+permissions:
+  contents: read
+
+jobs:
+  remind:
+    name: 復旧演習の Issue を立てる
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      ISSUE_TITLE_PREFIX: "復旧演習の実施（半年ごと）"
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: 未完了の演習 Issue がなければ、起票する
+        run: |
+          # 前回の Issue が開いたままなら、重複して立てない
+          open_count=$(gh issue list --state open --search "in:title ${ISSUE_TITLE_PREFIX}" --json number --jq 'length')
+          if [ "${open_count}" -gt 0 ]; then
+            echo "未完了の演習 Issue があるため、起票しません。"
+            exit 0
+          fi
+          # 本文（チェックリスト）は .github/resilience-drill-issue.md に置く
+          gh issue create \
+            --title "${ISSUE_TITLE_PREFIX}: $(date -u +%Y-%m)" \
+            --label "documentation" \
+            --body-file .github/resilience-drill-issue.md
