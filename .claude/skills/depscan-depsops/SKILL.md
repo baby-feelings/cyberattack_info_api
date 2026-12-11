@@ -11,8 +11,13 @@ description: DEPSCAN（GitHub全リポジトリの依存ライブラリ脆弱性
 実装は役割ごとに分かれる: `manifests.py`（ロックファイルの収集とパース。`collect_dependencies`）・
 `finding_builder.py`（OSV照合と検知レコードの構築。`FindingBuilder`/`build_findings`）・
 `reachability_scan.py`（到達可能性の付与。判定自体の純粋な解析は`reachability.py`）・
-`repository.py`（`DependencyFindingRepository`: `sync`=Upsert+検知されなくなったものを解決済みに、
-`delete_old_resolved`。`repo_owner_prefix`で他人のリポジトリを解決済みにしない）。
+`repository.py`（`DependencyFindingRepository`: `sync`=Upsert+検知されなくなったものを解決済みに。
+`upsert`・`delete_old_resolved`は基底`app.core.findings.finding_repository.FindingRepository`〈Template Method。
+CODESCANと共有〉にあり、ここは`_key_of_record`・`_find_existing`・`_refresh_open`・`_retention_days`と、
+再発時のフック`_on_reopen`〈`reopened_at`を記録〉だけを書く。`repo_owner_prefix`で他人のリポジトリを解決済みにしない）。
+APIは`router.py`〈一覧・手動実行〉・`stats_router.py`〈統計〉・`asset_context_router.py`〈資産コンテキスト〉・
+`sbom_router.py`〈SBOM〉に分かれ、すべて`main.py`で登録する。新しい`/api/depscan`系のルーターを足したら
+`main.py`と`tests/mcp_server/test_mcp_server.py`の組み立てにも足す（`tests/depscan/test_router_paths.py`がパスを固定）。
 毎日クロールと`user_scan.py`（オンデマンド・ユーザー別。`app.core.runner.user_scan.UserScanJob`の
 サブクラス`DepscanUserScan`）が同じ部品を使う。
 
@@ -218,7 +223,7 @@ OWASP Top 10:2025「ソフトウェアサプライチェーンの失敗」対策
   （`components/depscan/DependenciesPanel.tsx`・`DependenciesSections.tsx`。Dependabot運用状況と同じ作り）
 
 ## DEPSCAN の解決済みレコードは保持期間超過で自動削除する（未解決は対象外）
-`app.depscan.repository.DependencyFindingRepository.delete_old_resolved` が、`resolved_at` が
+基底`FindingRepository.delete_old_resolved`（`DependencyFindingRepository`が使う）が、`resolved_at` が
 `DEPSCAN_RETENTION_DAYS`（既定180日）より古いレコードのみを削除する。**未解決のレコードは
 経過期間に関わらず削除しない**（対応が必要な情報のため履歴として残す）。
 
@@ -377,7 +382,7 @@ Organization全体への一括デフォルト設定が無い）:
   `/auth/github/callback` が数十秒だけ有効な使い捨て交換コードを`?depscan_code=...`で
   フロントエンドへ渡し、フロントエンドが即座に`POST /auth/exchange`でセッションJWTと
   交換、以降`Authorization: Bearer <token>`を`localStorage`経由で使う
-- **`/api/depscan`系の認証**: `_resolve_access`（`app.depscan.router`）が
+- **`/api/depscan`系の認証**: `_resolve_access`（`app.depscan.router`。統計・SBOMの各ルーターも同じ依存を使う）が
   `X-API-KEY`（フルアクセス）または `Authorization: Bearer <セッションJWT>` を検証。
   セッション認証時は`owner`を強制的にログインユーザー名で上書きし、`repo`パラメータで
   他人のリポジトリを直接指定しても403。**検証ロジック自体（`hmac.compare_digest`での

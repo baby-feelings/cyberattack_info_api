@@ -8,6 +8,7 @@ import logging
 from dataclasses import dataclass, field
 from typing import Any
 
+from app.core.config import settings
 from app.core.db_utils import now_utc
 from app.core.findings.finding_repository import FindingRepository
 from app.depscan.models import DependencyFinding
@@ -41,8 +42,10 @@ class DependencyFindingRepository(FindingRepository[DependencyFinding]):
     """`DependencyFinding` の永続化。"""
 
     model = DependencyFinding
-    retention_days_setting = "DEPSCAN_RETENTION_DAYS"
     label = "DEPSCAN"
+
+    def _retention_days(self) -> int:
+        return settings.DEPSCAN_RETENTION_DAYS
 
     def sync(
         self, records: list[dict[str, Any]], repo_owner_prefix: str | None = None,

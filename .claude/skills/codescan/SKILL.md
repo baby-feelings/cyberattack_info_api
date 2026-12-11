@@ -19,7 +19,7 @@ DEPSCANと完全に同じ（`GITHUB_USERNAME`配下、fork・archived除外）�
 `archive.py`（`RepoArchive`=tarballの展開と一時ディレクトリの削除）・`scanners/`（1ツール1ファイル: base・semgrep・gitleaks・zizmor・infra。`Scanner`の
 Strategy: `SemgrepScanner`/`GitleaksScanner`。`run`=ツール実行、`parse`=レコード化、`scan`=その連結。
 ツールを足すときは`Scanner`を継承して`default_scanners`に加える）・`repository.py`
-（`CodeFindingRepository`: `sync`=Upsert+検知されなくなったものを解決済みに、`delete_old_resolved`）。
+（`CodeFindingRepository`: `sync`=Upsert+検知されなくなったものを解決済みに。`upsert`・`delete_old_resolved`は基底`FindingRepository`〈DEPSCANと共有〉）。
 `SCAN_ERRORS`（1リポジトリの検査で起こりうる例外の組）は`crawler.py`の毎日実行と`user_scan.py`（`UserScanJob`のサブクラス`CodescanUserScan`）が共有する。
 
 ## ソースコード取得は tarball 方式（ファイル単位APIではない）
