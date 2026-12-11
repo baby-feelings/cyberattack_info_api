@@ -22,7 +22,10 @@ updates:
   # 固定した Docker イメージの更新提案。Dockerfile（Python ベース）は docker、
   # compose ファイル（Caddy・Prometheus・node-exporter・Grafana・ZAP）は docker-compose
   - package-ecosystem: "docker"
-    directory: "/"
+    # ルートの Dockerfile と、ZAP スキャン用の API イメージ（deploy/zap/Dockerfile.api）
+    directories:
+      - "/"
+      - "/deploy/zap"
     schedule:
       interval: "weekly"
     # 公開直後の版を取り込まない（供給網攻撃で差し替えられた版の回避。セキュリティ更新は対象外）

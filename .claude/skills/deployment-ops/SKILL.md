@@ -309,8 +309,14 @@ DDL 競合や権限不足で失敗してもサービスを止めないよう `tr
   `pip-compile`が作るロック（`==`で全て固定。直接も間接も）**。Dockerfile・CI・pip-audit・OSV-Scannerが読むのはロック。
   開発のロックは`-c requirements.txt`で、本番と同じ版に揃う。Dependabotは`.in`とロックの組を更新する（ヘッダーで判定するため、`--no-header`にしない）。
 - **再生成はLinuxのPython 3.13で行う**（Windowsで作ると`uvloop`等の環境依存が欠ける）。Docker Desktopのマウントが失敗する
-  ことがあるので、`docker create`→`docker cp`で入れて、`pip-compile --strip-extras --annotation-style=line -o requirements.txt requirements.in`
+  ことがあるので、`docker create`→`docker cp`で入れて、`pip-compile --generate-hashes --strip-extras --annotation-style=line -o requirements.txt requirements.in`
   （開発は`--allow-unsafe`も付ける。無いと`pip`がロックから外れ、OSV-Scannerが`pip-api`の要求から最古の`pip 9.0.3`と推定して失敗する）を実行し、`docker cp`で戻す。`pip-tools`は`pip<26`が要る（pip 26で`allow_editables`のエラー）。
+- **ハッシュ検証とダイジェスト固定（Issue #668）**: ロックは`--generate-hashes`で、全パッケージに`--hash=sha256:`が付く
+  （ヘッダーのコマンドに残るので、Dependabotも同じ指定で再生成する。**初回のDependabot PRで、ハッシュが更新されるか確認する**）。
+  `Dockerfile`・`deploy/zap/Dockerfile.api`は`pip install --require-hashes`で入れ、`FROM`は`python:3.13.18-slim@sha256:…`
+  （マルチアーキのindexダイジェスト。OCIのarm64・CIのamd64の両方で同じ）。`tests/test_supply_chain_pins.py`が、
+  ハッシュ欠落・ダイジェスト無しの`FROM`・`--require-hashes`の欠落をCIで落とす。`semgrep-cli.txt`・`zizmor-cli.txt`は
+  範囲指定（`>=`・`~=`）の入力で、ロックではないため、ハッシュ固定の対象外（ロック化は別の判断）。
 - `uvloop`は`.in`で`sys_platform != "win32"`を明示している（ロックに環境条件が残り、Windowsの手元でも`pip install -r`が通る）。
 - 間接依存の「セキュリティピン留め」は、ロックが版を固定するので、**下限の役目は終わった**。ただし`.in`に残している（理由コメントつき）。
   脆弱性を直すときは、`.in`の下限を上げてから再生成する。
