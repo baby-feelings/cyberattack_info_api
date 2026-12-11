@@ -74,7 +74,7 @@
 
 ## 5. 関連
 
-- 死活監視・Issue 起票: pi-watcher（`docs/claude-watch-spec.md` の対象表）
+- 死活監視・Issue 起票: pi-watcher（そのリポジトリの `docs/claude-watch-spec.md` の対象表）
 - ロールバック・デプロイ: `docs/deployment.md`
 - 防御の対応状況（Neon のバックアップ）: `docs/security-hardening.md`
 - 攻撃試行の記録: Caddy のアクセスログ（`.claude/skills/deployment-ops/SKILL.md`、Issue #588）
