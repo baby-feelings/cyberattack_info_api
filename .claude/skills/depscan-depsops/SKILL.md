@@ -237,8 +237,8 @@ OWASP Top 10:2025「ソフトウェアサプライチェーンの失敗」対策
 
 ## DEPSCAN/DEPSOPSの重複実行防止（Issue #239、`app.core.runner.crawler_runner.already_succeeded_recently`）
 `fetch_and_scan_dependencies`・`run_dependabot_ops`は`CrawlJob`のサブクラス
-（`_DepscanJob`/`_DepsopsJob`）で、`CrawlJob.run`が`already_succeeded_recently`を呼び、直近12時間
-（UTC日付の区切りではない）に成功実行済みなら`(0, 0, 0)`を返してスキップする（他のクローラーも同じ判定を
+（`_DepscanJob`/`_DepsopsJob`）で、`CrawlJob.run`が`already_succeeded_recently`を呼び、直近24時間
+（UTC日付の区切りではない）に成功実行済みなら`(0, 0, 0)`を返してスキップする（APSchedulerの定期実行は`force=True`で必ず動く。他のクローラーも同じ判定を
 共通で行う。詳細は`crawler-internals`スキル参照）。`CrawlCounters`への対応付け: DEPSCANは
 inserted=新規検知・updated=保持期間超過の実削除・deleted=解決済み、DEPSOPSは
 inserted=自動マージ・updated=要確認・deleted=解消済み。

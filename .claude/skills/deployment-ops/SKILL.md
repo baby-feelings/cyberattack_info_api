@@ -94,23 +94,23 @@ Issueを`gh issue create`で立てる（本文は`.github/resilience-drill-issue
 OCIインスタンスのドメイン（インスタンスを作り直した場合はここも更新）。GitHub Secretsに
 `API_KEY`の設定が必要。
 
-**重複実行の防止（Issue #239。直近12時間の成功記録で判定）**: 「二重バックアップ」という設計意図どおり、この
+**重複実行の防止（Issue #239。直近24時間の成功記録で判定）**: 「二重バックアップ」という設計意図どおり、この
 daily-crawl.ymlは無条件に毎日発火する。OCI移行後はAPSchedulerが確実に動作するため、
 実質的にバックアップではなく常に二重実行（1日2回）になっていた。KEV/OSV/DEPSCAN/
 CODESCANはUpsertのため二重実行の実害は薄いが、DEPSOPSは実行ごとに1PRにつき1行追記する
 ログ設計のため件数が二重に膨れ上がっていた（本番で総件数2388件中約半数が重複）。
 `app.core.runner.crawler_runner.already_succeeded_recently`（全クローラーが共通の
-`CrawlJob.run`/`run_crawler`経由で呼ぶ）が、直近12時間
-（UTC日付の区切りではない）に成功実行済みなら2回目の実行を自動的にスキップする。動作確認等で
+`CrawlJob.run`/`run_crawler`経由で呼ぶ）が、直近24時間
+（UTC日付の区切りではない）に成功実行済みなら2回目の実行を自動的にスキップする（定期実行のAPSchedulerは対象外で、必ず動く）。動作確認等で
 明示的に再実行したい場合は、各`/admin/*`エンドポイントに`?force=true`を付与する
-（GitHub Actions・APSchedulerの自動トリガーは常に`force`無し=Falseで呼ぶ）。判定を「UTCの同じ日」に
-すると、Actionsの補完cronが数時間遅れて翌日の未明に動いた場合に、その日の定期実行（KEV〜DEPSOPS）が
-丸ごとスキップされ、最新化が約2日止まったため、直近12時間（`DUPLICATE_RUN_WINDOW`）にした。
+（GitHub Actionsの自動トリガーは`force`無し、手動実行`workflow_dispatch`とAPSchedulerの定期実行は`force=True`で呼ぶ）。
+判定を「UTCの同じ日」にすると、Actionsの補完cronが遅れて翌日の未明に動いた場合に定期実行が丸ごとスキップされ、
+最新化が約2日止まった。さらにActionsが12時間を超えて遅れる（実測: 最大約16.5時間）と、12時間の窓でも翌日のAPSchedulerが
+飛ばされたため、窓は24時間（`DUPLICATE_RUN_WINDOW`）にし、APSchedulerは必ず動かす（Issue対応: #684）。
 
 **GitHub Actions の cron は大きく遅れる（2026-11〜12 の実測: JST 0:05 の設定で、実際の開始は JST 07:00〜09:00 ごろ、
-最大 14:42 JST）**。遅れて動いた Actions が成功すると、その後12時間以内の APScheduler の定期実行はスキップされる。
-そのため、KEV〜DEPSOPS の更新時刻は、Actions が実際に動いた時刻になる。手動で再実行するときは、
-`gh workflow run daily-crawl.yml` は `force` を付けないため、成功直後は何も起きない。`/admin/*?force=true` を使う。
+最大 16:34 JST）**。以前は、遅れて動いた Actions の成功後12時間以内のAPSchedulerが飛ばされ、更新時刻がActionsの時刻になっていた
+（#684で修正。APSchedulerは必ず動く）。手動の`gh workflow run daily-crawl.yml`は`force=True`で動く（成功直後も実行される）。
 
 ## OCI本番デプロイ手順（手動、都度実行）
 1. **SCP転送**: `deploy/deploy_to_oci.ps1`相当の手順、または変更範囲に応じて個別に
@@ -175,6 +175,8 @@ bindマウントしたファイルの変更ではcaddyを再作成しないた�
 **稼働先**: OCIのComputeインスタンス（Ampere A1、Ubuntu、aarch64）。接続情報（IP・ユーザー・鍵の場所・
 作業ディレクトリ）は、公開リポジトリに書かない。`deploy/deploy.local.ps1`（`.gitignore`済み。
 `deploy.local.ps1.example`を写して作る）か、環境変数`OCI_USER`・`OCI_HOST`・`OCI_SSH_KEY`で渡す。
+ssh・scpはホスト鍵を確認する（`StrictHostKeyChecking=yes`。#685。なりすましのサーバーへ本番の設定を送らないため）。
+鍵が未登録・変更のときは失敗する。手で一度`ssh`接続して鍵を確かめ、`known_hosts`に登録する。理由が不明な変更なら接続しない。
 
 ### アプリの運用状態を変える（運用停止↔再開）
 `.env.production`の`INACTIVE_REPOS`（運用停止中のリポジトリ。`owner/name`のカンマ区切り）を編集してデプロイする。
