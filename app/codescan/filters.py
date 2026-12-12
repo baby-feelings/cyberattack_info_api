@@ -6,8 +6,8 @@ from sqlalchemy.orm import Query as SaQuery
 
 from app.codescan.models import CodeFinding
 from app.core.findings.operating_status import OperatingQuery
-from app.finding_exceptions.filters import ExceptableFindingFilter, include_excepted_query
-from app.finding_exceptions.models import KIND_CODE
+from app.posture.finding_exceptions.filters import ExceptableFindingFilter, include_excepted_query
+from app.posture.finding_exceptions.models import KIND_CODE
 
 
 class CodescanListFilter(ExceptableFindingFilter):

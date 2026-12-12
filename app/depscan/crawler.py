@@ -28,8 +28,8 @@ from app.depscan.manifests import collect_dependencies
 from app.depscan.notifier import notify_dependency_findings
 from app.depscan.reachability_scan import apply_reachability
 from app.depscan.repository import DependencyFindingRepository
-from app.finding_exceptions.matching import drop_excepted
-from app.finding_exceptions.models import KIND_DEPENDENCY
+from app.posture.finding_exceptions.matching import drop_excepted
+from app.posture.finding_exceptions.models import KIND_DEPENDENCY
 
 logger = logging.getLogger(__name__)
 

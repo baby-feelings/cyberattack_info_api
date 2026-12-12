@@ -172,7 +172,7 @@ class TestListDepscanExcepted:
     def _setup(self, db_session):
         from datetime import timedelta
 
-        from app.finding_exceptions.models import FindingException
+        from app.posture.finding_exceptions.models import FindingException
 
         repo = "baby-feelings/repo-a"
         make_finding(db_session, repo_full_name=repo, osv_id="GHSA-a")
@@ -201,7 +201,7 @@ class TestListDepscanOpenTotal:
     def _setup(self, db_session):
         from datetime import timedelta
 
-        from app.finding_exceptions.models import FindingException
+        from app.posture.finding_exceptions.models import FindingException
 
         repo = "baby-feelings/repo-a"
         make_finding(db_session, repo_full_name=repo, osv_id="GHSA-open")

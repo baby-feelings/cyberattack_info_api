@@ -5,7 +5,7 @@ from pydantic import BaseModel, Field, computed_field
 
 from app.core.osv_client import is_malicious_advisory
 from app.core.schemas import OrmDatetimeModel, SeverityStat
-from app.finding_exceptions.schemas import FindingExceptionSummary
+from app.posture.finding_exceptions.schemas import FindingExceptionSummary
 
 
 class RepoAssetContextOut(OrmDatetimeModel):

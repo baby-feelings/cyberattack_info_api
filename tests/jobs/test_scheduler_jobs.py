@@ -5,15 +5,10 @@
 """
 from unittest.mock import MagicMock
 
-from app.access_probe.scanner import scan_access_log
 from app.codescan.crawler import fetch_and_scan_code
-from app.commit_watch.crawler import fetch_and_watch_commits
 from app.core.config import Settings, settings
 from app.depscan.crawler import fetch_and_scan_dependencies
 from app.depsops.runner import run_dependabot_ops
-from app.external_monitor.crawler import fetch_and_monitor_sites
-from app.finding_exceptions.lifecycle import run_exception_lifecycle
-from app.github_alerts.crawler import fetch_and_store_github_alerts
 from app.jobs.repo_cleanup import run_repo_cleanup
 from app.jobs.scheduler_jobs import ScheduledJob, build_scheduled_jobs, register_jobs
 from app.jobs.secret_expiry import run_secret_expiry_notice
@@ -22,10 +17,15 @@ from app.kev.crawler import fetch_and_store_kev
 from app.mcp_server.mcp_token_expiry import run_mcp_token_expiry_notices
 from app.mcp_server.oauth.cleanup import run_oauth_cleanup
 from app.osv.crawler import fetch_and_store_osv
-from app.project_sync.crawler import sync_project_items
-from app.repo_audit.crawler import fetch_and_audit_repos
+from app.posture.access_probe.scanner import scan_access_log
+from app.posture.commit_watch.crawler import fetch_and_watch_commits
+from app.posture.external_monitor.crawler import fetch_and_monitor_sites
+from app.posture.finding_exceptions.lifecycle import run_exception_lifecycle
+from app.posture.github_alerts.crawler import fetch_and_store_github_alerts
+from app.posture.project_sync.crawler import sync_project_items
+from app.posture.repo_audit.crawler import fetch_and_audit_repos
+from app.posture.sla.digest import run_sla_digest
 from app.runtimes.crawler import fetch_and_scan_runtimes
-from app.sla.digest import run_sla_digest
 
 
 class TestBuildScheduledJobs:

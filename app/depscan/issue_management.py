@@ -20,8 +20,8 @@ from app.core.findings.finding_format import (
 from app.core.findings.issue_filing import IssueReporter
 from app.core.notifications.dashboard_links import DEPS_SCAN
 from app.depscan.models import DependencyFinding
-from app.finding_exceptions.matching import not_excepted
-from app.finding_exceptions.models import KIND_DEPENDENCY
+from app.posture.finding_exceptions.matching import not_excepted
+from app.posture.finding_exceptions.models import KIND_DEPENDENCY
 
 # GitHub Issue自動起票時のタイトル（Open Issue検索の一致キーも兼ねる）
 ISSUE_TITLE = "🚨 依存ライブラリの脆弱性が検出されました (DEPSCAN)"

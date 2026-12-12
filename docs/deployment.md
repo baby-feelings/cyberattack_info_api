@@ -58,7 +58,7 @@ SCPでコード一式を転送し、OCI上で `docker compose up -d --build` を
 bind マウントの変更では caddy が再作成されない）。
 Caddy のアクセスログは `/var/log/caddy/access.log`（JSON・ローテーションあり。クエリとヘッダーは記録しない）。
 API（非 root）が読めるよう、既存のファイルが `600` なら `chmod 644` が要る（新しいファイルは `mode 0644` で作られる）。
-集計は `app/access_probe/`（毎時。管理者のみ。詳細は `docs/api-reference.md`）。
+集計は `app/posture/access_probe/`（毎時。管理者のみ。詳細は `docs/api-reference.md`）。
 探りパス（`/.env*`・`/.git/*`・WordPress 系など。無差別スキャンの定型）は、Caddy が、アプリに渡さず 404 で返す
 （`@probes`。Issue #629）。404 のため、ログと集計は変わらない。新しい定型が集計に出たら、`@probes` に足す。
 `/.well-known/`（証明書の更新）は、塞がない。検査は `tests/test_caddyfile.py`。

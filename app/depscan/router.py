@@ -32,9 +32,9 @@ from app.depscan.schemas import (
     DependencyFindingListResponse,
     DependencyFindingOut,
 )
-from app.finding_exceptions.matching import exception_map, key_of_finding
-from app.finding_exceptions.models import KIND_DEPENDENCY
-from app.finding_exceptions.schemas import FindingExceptionSummary
+from app.posture.finding_exceptions.matching import exception_map, key_of_finding
+from app.posture.finding_exceptions.models import KIND_DEPENDENCY
+from app.posture.finding_exceptions.schemas import FindingExceptionSummary
 
 logger = logging.getLogger(__name__)
 

@@ -16,9 +16,9 @@ from app.core.database import get_db
 from app.core.findings.owner_scope import is_owned_by
 from app.depscan.models import DependencyFinding, RepoDependency
 from app.depscan.sbom import build_cyclonedx_sbom, build_spdx_sbom
-from app.finding_exceptions.matching import exception_map
-from app.finding_exceptions.models import KIND_DEPENDENCY
-from app.finding_exceptions.vex import analysis_by_finding
+from app.posture.finding_exceptions.matching import exception_map
+from app.posture.finding_exceptions.models import KIND_DEPENDENCY
+from app.posture.finding_exceptions.vex import analysis_by_finding
 
 logger = logging.getLogger(__name__)
 

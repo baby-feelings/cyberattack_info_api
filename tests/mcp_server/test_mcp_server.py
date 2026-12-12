@@ -31,9 +31,6 @@ from app.depscan.models import DependencyFinding  # noqa: E402
 from app.depscan.router import router as depscan_router  # noqa: E402
 from app.depscan.sbom_router import router as depscan_sbom_router  # noqa: E402
 from app.depscan.stats_router import router as depscan_stats_router  # noqa: E402
-from app.external_monitor.router import router as site_monitor_router  # noqa: E402
-from app.finding_exceptions.router import router as exceptions_router  # noqa: E402
-from app.github_alerts.router import router as github_alerts_router  # noqa: E402
 from app.kev.models import Vulnerability  # noqa: E402
 from app.kev.router import router as kev_router  # noqa: E402
 from app.mcp_server.gateway import MAX_PER_PAGE  # noqa: E402
@@ -41,9 +38,12 @@ from app.mcp_server.mcp_token import create_mcp_token  # noqa: E402
 from app.mcp_server.mcp_token_store import issue_token, revoke_token  # noqa: E402
 from app.mcp_server.server import McpServer  # noqa: E402
 from app.osv.router import router as osv_router  # noqa: E402
-from app.repo_audit.router import router as repo_audit_router  # noqa: E402
+from app.posture.external_monitor.router import router as site_monitor_router  # noqa: E402
+from app.posture.finding_exceptions.router import router as exceptions_router  # noqa: E402
+from app.posture.github_alerts.router import router as github_alerts_router  # noqa: E402
+from app.posture.repo_audit.router import router as repo_audit_router  # noqa: E402
+from app.posture.sla.router import router as sla_router  # noqa: E402
 from app.runtimes.router import router as runtimes_router  # noqa: E402
-from app.sla.router import router as sla_router  # noqa: E402
 from tests.conftest import TestSessionLocal  # noqa: E402
 
 _NOW = datetime(2026, 10, 1, tzinfo=UTC)

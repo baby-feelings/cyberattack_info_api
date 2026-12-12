@@ -172,7 +172,7 @@ datetime 型の属性だけ自動変換する。`OsvVulnerabilityOut`/
 `RepoFindingFilter`（DEPSCAN/CODESCAN。repo/owner/severity/resolved。`restrict_to_owner`が
 セッション認証時のowner強制と他人リポジトリ指定の403ガードを担う。DEPSCANは`ecosystem`、CODESCANは
 `min_cvss`を追加）。DEPSCAN/CODESCAN共通の`include_excepted`（例外の検知を含めるか）は、`core/`が例外の
-ドメインを知らないよう、中間クラス`ExceptableFindingFilter`（`app/finding_exceptions/filters.py`。
+ドメインを知らないよう、中間クラス`ExceptableFindingFilter`（`app/posture/finding_exceptions/filters.py`。
 サブクラスが例外の種別`kind`を宣言。`include_excepted_query()`で説明・既定値をそろえる）に置く。KEVは`KevListFilter`単独。サブクラスのコンストラクタに`Query(...)`既定値を
 書く必要があるため、**テストでは全引数を明示して生成する**。
 

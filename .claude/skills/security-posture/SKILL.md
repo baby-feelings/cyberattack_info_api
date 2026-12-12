@@ -2,7 +2,7 @@
 
 name: security-posture
 
-description: 各アプリのセキュリティ態勢を保つ機能の内部設計。検知の例外（受容・誤検知・影響なし。理由・期限・VEX。app/finding_exceptions/）・GitHubのセキュリティアラートの取り込み（secret scanning・Dependabot・code scanning。app/github_alerts/）・リポジトリ設定の監査とスコア化（app/repo_audit/）を扱う。これらの変更・拡張時に読む。
+description: 各アプリのセキュリティ態勢を保つ機能の内部設計。検知の例外（受容・誤検知・影響なし。理由・期限・VEX。app/posture/finding_exceptions/）・GitHubのセキュリティアラートの取り込み（secret scanning・Dependabot・code scanning。app/posture/github_alerts/）・リポジトリ設定の監査とスコア化（app/posture/repo_audit/）を扱う。これらの変更・拡張時に読む。
 
 ---
 
@@ -16,7 +16,7 @@ DEPSCAN/CODESCANの検知を補い、運用を回すための機能。検知そ�
 
 
 
-## 検知の例外（受容・誤検知・影響なし。Issue #403。`app/finding_exceptions/`）
+## 検知の例外（受容・誤検知・影響なし。Issue #403。`app/posture/finding_exceptions/`）
 
 
 
@@ -66,7 +66,7 @@ DEPSCAN（`dependency`）とCODESCAN（`code`）の両方が対象。
 
 
 
-## GitHubのセキュリティアラートの取り込み（Issue #402。`app/github_alerts/`）
+## GitHubのセキュリティアラートの取り込み（Issue #402。`app/posture/github_alerts/`）
 
 
 
@@ -102,7 +102,7 @@ tarball方式のCODESCANは現在のツリーしか見えないため、GitHub�
 
 
 
-## リポジトリの設定の監査（Issue #398。`app/repo_audit/`）
+## リポジトリの設定の監査（Issue #398。`app/posture/repo_audit/`）
 
 
 
@@ -132,7 +132,7 @@ tarball方式のCODESCANは現在のツリーしか見えないため、GitHub�
 
 
 
-## 公開サイトの外形監視（Issue #401。`app/external_monitor/`）
+## 公開サイトの外形監視（Issue #401。`app/posture/external_monitor/`）
 
 
 
@@ -170,7 +170,7 @@ tarball方式のCODESCANは現在のツリーしか見えないため、GitHub�
 
 
 
-## コミットの監視（Issue #405。`app/commit_watch/`）
+## コミットの監視（Issue #405。`app/posture/commit_watch/`）
 
 
 
@@ -214,7 +214,7 @@ tarball方式のCODESCANは現在のツリーしか見えないため、GitHub�
 
 
 
-## 本アプリ自身の防御（Issue #406。`app/core/net/rate_limit.py`・`app/audit/`・`docs/security-hardening.md`）
+## 本アプリ自身の防御（Issue #406。`app/core/net/rate_limit.py`・`app/posture/audit/`・`docs/security-hardening.md`）
 
 
 
@@ -242,7 +242,7 @@ tarball方式のCODESCANは現在のツリーしか見えないため、GitHub�
 
   管理者のSlackへ（鍵の値は扱わない）。毎日UTC 16:50に、保持期間を過ぎた監査ログの掃除も行う
 
-## GitHub Projects への自動追加（PROJSYNC。`app/project_sync/`）
+## GitHub Projects への自動追加（PROJSYNC。`app/posture/project_sync/`）
 
 全対象リポジトリのOpenのIssue・PRのうち、Projectにまだ無いものを毎日UTC 16:40に追加する（Projectの組み込みAuto-addは、リポジトリごとの画面設定が要るため、本アプリが同期する）。
 `PROJSYNC_NUMBER`（`GITHUB_USERNAME`所有のProject番号。0=無効）。Projectの操作はGraphQLのみで、Issue・PRのノードID（RESTの`node_id`）で追加する。

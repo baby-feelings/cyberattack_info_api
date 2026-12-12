@@ -16,7 +16,6 @@ from fastapi import APIRouter, BackgroundTasks, Body, Depends, HTTPException, st
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
-from app.audit.recorder import record_audit
 from app.auth.account_store import get_webhook_for_user
 from app.auth.dependencies import get_current_username
 from app.core.database import get_db
@@ -32,6 +31,7 @@ from app.mcp_server.mcp_token_store import (
 from app.mcp_server.models import McpToken
 from app.mcp_server.notifier import notify_mcp_token_issued
 from app.mcp_server.oauth.connections import disconnect, list_connections
+from app.posture.audit.recorder import record_audit
 
 logger = logging.getLogger(__name__)
 

@@ -35,9 +35,9 @@ from app.core.findings.operating_status import OperatingQuery, apply_operating_s
 from app.core.pagination import DEFAULT_PER_PAGE, MAX_PER_PAGE, paginate
 from app.core.runner.background import run_in_background
 from app.core.schemas import SeverityStat
-from app.finding_exceptions.matching import exception_map, key_of_finding, not_excepted
-from app.finding_exceptions.models import KIND_CODE
-from app.finding_exceptions.schemas import FindingExceptionSummary
+from app.posture.finding_exceptions.matching import exception_map, key_of_finding, not_excepted
+from app.posture.finding_exceptions.models import KIND_CODE
+from app.posture.finding_exceptions.schemas import FindingExceptionSummary
 
 logger = logging.getLogger(__name__)
 

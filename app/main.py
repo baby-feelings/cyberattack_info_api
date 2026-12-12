@@ -14,15 +14,10 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
-from app.access_probe.router import admin_router as access_probe_admin_router
-from app.access_probe.router import router as access_probe_router
-from app.audit.recorder import AuditMiddleware
-from app.audit.router import router as audit_router
 from app.auth.api_key import API_KEY_HEADER
 from app.auth.router import router as auth_router
 from app.codescan.router import admin_router as codescan_admin_router
 from app.codescan.router import router as codescan_router
-from app.commit_watch.router import admin_router as commit_watch_admin_router
 from app.core.config import settings
 from app.core.database import Base, engine, get_db
 from app.core.metrics import router as metrics_router
@@ -41,12 +36,6 @@ from app.depscan.sbom_router import router as depscan_sbom_router
 from app.depscan.stats_router import router as depscan_stats_router
 from app.depsops.router import admin_router as depsops_admin_router
 from app.depsops.router import router as depsops_router
-from app.external_monitor.router import admin_router as site_monitor_admin_router
-from app.external_monitor.router import router as site_monitor_router
-from app.finding_exceptions.router import admin_router as exceptions_admin_router
-from app.finding_exceptions.router import router as exceptions_router
-from app.github_alerts.router import admin_router as github_alerts_admin_router
-from app.github_alerts.router import router as github_alerts_router
 from app.jobs.domain_metrics import register_domain_metrics
 from app.jobs.repo_cleanup_router import admin_router as repo_cleanup_admin_router
 from app.jobs.scheduler_jobs import build_scheduled_jobs, register_jobs
@@ -58,13 +47,24 @@ from app.mcp_server.oauth.routes import mount_oauth_routes
 from app.mcp_server.server import McpServer
 from app.osv.router import admin_router as osv_admin_router
 from app.osv.router import router as osv_router
-from app.project_sync.router import admin_router as project_sync_admin_router
-from app.repo_audit.router import admin_router as repo_audit_admin_router
-from app.repo_audit.router import router as repo_audit_router
+from app.posture.access_probe.router import admin_router as access_probe_admin_router
+from app.posture.access_probe.router import router as access_probe_router
+from app.posture.audit.recorder import AuditMiddleware
+from app.posture.audit.router import router as audit_router
+from app.posture.commit_watch.router import admin_router as commit_watch_admin_router
+from app.posture.external_monitor.router import admin_router as site_monitor_admin_router
+from app.posture.external_monitor.router import router as site_monitor_router
+from app.posture.finding_exceptions.router import admin_router as exceptions_admin_router
+from app.posture.finding_exceptions.router import router as exceptions_router
+from app.posture.github_alerts.router import admin_router as github_alerts_admin_router
+from app.posture.github_alerts.router import router as github_alerts_router
+from app.posture.project_sync.router import admin_router as project_sync_admin_router
+from app.posture.repo_audit.router import admin_router as repo_audit_admin_router
+from app.posture.repo_audit.router import router as repo_audit_router
+from app.posture.sla.router import admin_router as sla_admin_router
+from app.posture.sla.router import router as sla_router
 from app.runtimes.router import admin_router as runtimes_admin_router
 from app.runtimes.router import router as runtimes_router
-from app.sla.router import admin_router as sla_admin_router
-from app.sla.router import router as sla_router
 from app.taxii.router import taxii_router
 
 # ──────────────────────────────────────────────

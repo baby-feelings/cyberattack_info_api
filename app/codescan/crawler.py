@@ -34,8 +34,8 @@ from app.core.config import settings
 from app.core.github.accounts import list_target_repos
 from app.core.github.repo import GitHubRepo
 from app.core.runner.crawler_runner import CrawlCounters, CrawlJob
-from app.finding_exceptions.matching import drop_excepted
-from app.finding_exceptions.models import KIND_CODE
+from app.posture.finding_exceptions.matching import drop_excepted
+from app.posture.finding_exceptions.models import KIND_CODE
 
 logger = logging.getLogger(__name__)
 

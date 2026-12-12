@@ -135,7 +135,7 @@ class TestListCodescanExcepted:
     def _setup(self, db_session):
         from datetime import timedelta
 
-        from app.finding_exceptions.models import FindingException
+        from app.posture.finding_exceptions.models import FindingException
 
         _make_finding(db_session, file_path="a.py", rule_id="rule.a")
         _make_finding(db_session, file_path="b.py", rule_id="rule.b")
@@ -165,7 +165,7 @@ class TestListCodescanOpenTotal:
     def _setup(self, db_session):
         from datetime import timedelta
 
-        from app.finding_exceptions.models import FindingException
+        from app.posture.finding_exceptions.models import FindingException
 
         _make_finding(db_session, file_path="a.py", rule_id="rule.a")
         _make_finding(db_session, file_path="b.py", rule_id="rule.b")  # 例外
@@ -219,7 +219,7 @@ class TestCodescanStats:
         例外だけのリポジトリも一覧に残す（画面の一覧と食い違わないようにするため）。"""
         from datetime import timedelta
 
-        from app.finding_exceptions.models import FindingException
+        from app.posture.finding_exceptions.models import FindingException
 
         # baby_grow: 対応が必要1件＋例外1件／other: 例外のみ1件
         _make_finding(db_session, file_path="a.py", rule_id="rule.a")

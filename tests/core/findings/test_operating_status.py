@@ -21,7 +21,7 @@ from app.core.findings.operating_status import (  # noqa: E402
 )
 from app.depscan.models import DependencyFinding  # noqa: E402
 from app.depsops.models import DependabotPrLog  # noqa: E402
-from app.external_monitor.models import SiteCheck  # noqa: E402
+from app.posture.external_monitor.models import SiteCheck  # noqa: E402
 
 _NOW = datetime.now(UTC)
 _HEADERS = {"X-API-KEY": "test-api-key-for-pytest"}
