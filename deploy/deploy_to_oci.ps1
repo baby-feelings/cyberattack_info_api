@@ -27,8 +27,11 @@ if (-not (Test-Path $SshKey)) { throw "SSH の鍵が見つかりません: $SshK
 if (-not $RemoteDir) { $RemoteDir = "/home/$OciUser/cyberattack_info_api" }
 
 # 以前設定したOpenSSHのパス環境を引き継ぎ、パスフレーズ入力を回避してスムーズに実行します
-$SshCmd = "ssh -i $SshKey -o StrictHostKeyChecking=no"
-$ScpCmd = "scp -i $SshKey -o StrictHostKeyChecking=no"
+# ホスト鍵は必ず確認する（確認を切ると、なりすましのサーバーへ本番のコードや設定を送るおそれがある）。
+# 初回や、サーバーを作り直して鍵が変わったときは、失敗する。その場合は、手で一度 ssh 接続して鍵を確かめ、
+# known_hosts に登録する（鍵が変わった理由が分からないときは、接続しない）。
+$SshCmd = "ssh -i $SshKey -o StrictHostKeyChecking=yes"
+$ScpCmd = "scp -i $SshKey -o StrictHostKeyChecking=yes"
 
 # --- Fail Fast: 失敗したコマンドの後ろを実行しない ---
 # 以前は終了コードを見ておらず、docker compose が失敗しても「デプロイ完了」と表示していた。
