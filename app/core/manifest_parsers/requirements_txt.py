@@ -5,6 +5,7 @@
 """
 import re
 
+from app.core.ecosystem import Ecosystem
 from app.core.manifest_parsers.base import DependencyRef
 
 _PIN_RE = re.compile(
@@ -22,5 +23,5 @@ def parse_requirements_txt(content: str) -> list[DependencyRef]:
         line = line.split(";", 1)[0].strip()
         match = _PIN_RE.match(line)
         if match:
-            refs.append(DependencyRef("PyPI", match.group(1), match.group(2)))
+            refs.append(DependencyRef(Ecosystem.PYPI, match.group(1), match.group(2)))
     return refs

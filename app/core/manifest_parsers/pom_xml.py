@@ -6,6 +6,7 @@ Maven はロックファイルを持たないため pom.xml を直接パース�
 """
 from defusedxml import ElementTree as ET
 
+from app.core.ecosystem import Ecosystem
 from app.core.manifest_parsers.base import DependencyRef
 
 
@@ -32,7 +33,7 @@ def _dependency_ref(dependency: object) -> DependencyRef | None:
     # 未解決の変数参照（${...}）はスキップ
     if version.startswith("${"):
         return None
-    return DependencyRef("Maven", f"{group_id}:{artifact_id}", version)
+    return DependencyRef(Ecosystem.MAVEN, f"{group_id}:{artifact_id}", version)
 
 
 def parse_pom_xml(content: str) -> list[DependencyRef]:

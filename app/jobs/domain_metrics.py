@@ -28,6 +28,7 @@ from sqlalchemy.orm import Session
 
 from app.core.database import SessionLocal
 from app.crawler_logs.models import CrawlerLog
+from app.crawler_logs.status import CrawlStatus
 from app.jobs.secret_expiry import secret_days_left
 
 logger = logging.getLogger(__name__)
@@ -58,7 +59,7 @@ def _crawler_families(db: Session) -> list[GaugeMetricFamily]:
         family(
             "crawler_last_run_success",
             "直近のクローラー実行が成功したか（1=success, 0=error）",
-            lambda r: 1 if r.status == "success" else 0,
+            lambda r: 1 if r.status == CrawlStatus.SUCCESS else 0,
         ),
         family(
             "crawler_last_run_timestamp_seconds",

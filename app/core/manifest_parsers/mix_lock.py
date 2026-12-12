@@ -5,6 +5,7 @@ Elixir の term 構文（JSON でも YAML でもない）のため正規表現�
 """
 import re
 
+from app.core.ecosystem import Ecosystem
 from app.core.manifest_parsers.base import DependencyRef
 
 _HEX_ENTRY_RE = re.compile(
@@ -14,6 +15,6 @@ _HEX_ENTRY_RE = re.compile(
 
 def parse_mix_lock(content: str) -> list[DependencyRef]:
     return [
-        DependencyRef("Hex", name, version)
+        DependencyRef(Ecosystem.HEX, name, version)
         for name, version in _HEX_ENTRY_RE.findall(content)
     ]

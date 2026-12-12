@@ -4,6 +4,7 @@ TOML 形式。標準ライブラリ tomllib（Python 3.11+）で読む。
 """
 import tomllib
 
+from app.core.ecosystem import Ecosystem
 from app.core.manifest_parsers.base import DependencyRef
 
 
@@ -20,5 +21,5 @@ def parse_cargo_lock(content: str) -> list[DependencyRef]:
         name = package.get("name")
         version = package.get("version")
         if name and version:
-            refs.append(DependencyRef("crates.io", name, version))
+            refs.append(DependencyRef(Ecosystem.CRATES_IO, name, version))
     return refs

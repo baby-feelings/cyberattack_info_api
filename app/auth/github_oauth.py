@@ -7,7 +7,7 @@ app.depscan.github_client（サービスレベル PAT を使うロックファ�
 """
 import httpx
 
-from app.core.github.api import GITHUB_API_BASE
+from app.core.github.api import GITHUB_ACCEPT, GITHUB_API_BASE
 
 _GITHUB_AUTHORIZE_URL = "https://github.com/login/oauth/authorize"
 # S105: 変数名に TOKEN を含むだけの公開 URL であり、秘密情報ではない
@@ -67,7 +67,7 @@ def get_authenticated_user_login(access_token: str) -> str:
             f"{GITHUB_API_BASE}/user",
             headers={
                 "Authorization": f"Bearer {access_token}",
-                "Accept": "application/vnd.github+json",
+                "Accept": GITHUB_ACCEPT,
             },
         )
         resp.raise_for_status()

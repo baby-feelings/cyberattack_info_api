@@ -17,6 +17,7 @@ import httpx
 from mcp.server.fastmcp import Context
 from mcp.server.fastmcp.exceptions import ToolError
 
+from app.auth.api_key import API_KEY_HEADER
 from app.auth.session import create_session_token
 from app.core.config import settings
 from app.mcp_server.auth import Principal
@@ -48,9 +49,9 @@ def credentials_for(principal: Principal, *, private: bool) -> dict[str, str]:
     """REST をプロセス内で呼ぶときの認証ヘッダーを、権限に応じて決める。"""
     if not private:
         # 公開情報の読み取り。ツールは GET の許可リストのみなので、内部では API_KEY を使う
-        return {"X-API-KEY": settings.API_KEY}
+        return {API_KEY_HEADER: settings.API_KEY}
     if principal.kind == "admin":
-        return {"X-API-KEY": settings.API_KEY}
+        return {API_KEY_HEADER: settings.API_KEY}
     if principal.kind == "user" and principal.username:
         # REST 側が本人所有リポジトリのみに絞る。短命のセッショントークンを内部で発行して渡す
         return {"Authorization": f"Bearer {create_session_token(principal.username)}"}

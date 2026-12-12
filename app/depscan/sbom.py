@@ -14,21 +14,22 @@ from typing import Any
 from uuid import uuid4
 
 from app.core.db_utils import now_utc
+from app.core.ecosystem import Ecosystem
 from app.core.osv_client import osv_vulnerability_url
 from app.depscan.models import DependencyFinding, RepoDependency
 
 # エコシステム名 → purl type のマッピング（package-url/purl-spec の既知タイプに準拠）
-_ECOSYSTEM_TO_PURL_TYPE = {
-    "PyPI": "pypi",
-    "npm": "npm",
-    "Go": "golang",
-    "Maven": "maven",
-    "RubyGems": "gem",
-    "NuGet": "nuget",
-    "crates.io": "cargo",
-    "Packagist": "composer",
-    "Hex": "hex",
-    "Pub": "pub",
+_ECOSYSTEM_TO_PURL_TYPE: dict[str, str] = {
+    Ecosystem.PYPI: "pypi",
+    Ecosystem.NPM: "npm",
+    Ecosystem.GO: "golang",
+    Ecosystem.MAVEN: "maven",
+    Ecosystem.RUBYGEMS: "gem",
+    Ecosystem.NUGET: "nuget",
+    Ecosystem.CRATES_IO: "cargo",
+    Ecosystem.PACKAGIST: "composer",
+    Ecosystem.HEX: "hex",
+    Ecosystem.PUB: "pub",
 }
 
 
@@ -44,13 +45,13 @@ def build_purl(ecosystem: str, package_name: str, version: str) -> str:
     namespace: str | None = None
     name = package_name
 
-    if ecosystem == "Maven" and ":" in package_name:
+    if ecosystem == Ecosystem.MAVEN and ":" in package_name:
         namespace, name = package_name.split(":", 1)
-    elif ecosystem == "Packagist" and "/" in package_name:
+    elif ecosystem == Ecosystem.PACKAGIST and "/" in package_name:
         namespace, name = package_name.split("/", 1)
-    elif ecosystem == "npm" and package_name.startswith("@") and "/" in package_name:
+    elif ecosystem == Ecosystem.NPM and package_name.startswith("@") and "/" in package_name:
         namespace, name = package_name[1:].split("/", 1)
-    elif ecosystem == "PyPI":
+    elif ecosystem == Ecosystem.PYPI:
         # PyPI正規化ルール（PEP 503）: 大文字小文字・区切り文字（_ . -）の違いを無視する
         name = package_name.lower().replace("_", "-").replace(".", "-")
 

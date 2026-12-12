@@ -1,6 +1,7 @@
 """composer.lock（PHP / Packagist）パーサー。"""
 import json
 
+from app.core.ecosystem import Ecosystem
 from app.core.manifest_parsers.base import DependencyRef
 
 
@@ -18,5 +19,5 @@ def parse_composer_lock(content: str) -> list[DependencyRef]:
             name = pkg.get("name")
             version = (pkg.get("version") or "").lstrip("v")
             if name and version:
-                refs.append(DependencyRef("Packagist", name, version))
+                refs.append(DependencyRef(Ecosystem.PACKAGIST, name, version))
     return refs

@@ -6,6 +6,7 @@ from statistics import fmean
 from sqlalchemy.orm import Session
 
 from app.core.db_utils import as_utc, now_utc
+from app.core.findings.finding_format import severity_rank
 from app.core.osv_client import is_malicious_advisory
 from app.depscan.filters import DepscanListFilter
 from app.depscan.models import DependencyFinding
@@ -23,8 +24,7 @@ from app.sla.schemas import (
     SlaSummary,
 )
 
-# 重要度の並び順（深刻な順）。ここに無い値（不明）は最後にまとめる
-_SEVERITY_ORDER = ("CRITICAL", "HIGH", "MEDIUM", "LOW")
+# 重要度の並び順（深刻な順）は SEVERITY_ORDER。ここに無い値（不明）は最後にまとめる
 _UNKNOWN_SEVERITY = "N/A"
 
 
@@ -111,7 +111,7 @@ def _severity_stats(
     """重要度別（深刻な順）の件数と MTTR。"""
     severities = sorted(
         {item.severity for item in items},
-        key=lambda s: _SEVERITY_ORDER.index(s) if s in _SEVERITY_ORDER else len(_SEVERITY_ORDER),
+        key=severity_rank,
     )
     stats = []
     for severity in severities:

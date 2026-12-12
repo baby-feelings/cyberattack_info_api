@@ -6,15 +6,14 @@ GitHub Issue 自動起票（app.depscan.issue_management）の両方から、同
 """
 from typing import Any
 
+from app.core.findings.severity import UNKNOWN_RANK, Severity
 from app.core.osv_client import is_malicious_advisory
-
-# 重大度の表示順（数値が小さいほど深刻。未知の値は最後に回す）
-_SEVERITY_ORDER: dict[str, int] = {"CRITICAL": 0, "HIGH": 1, "MEDIUM": 2, "LOW": 3}
 
 
 def severity_rank(severity: str | None) -> int:
-    """重大度文字列を表示順のランクに変換する（数値が小さいほど深刻）。"""
-    return _SEVERITY_ORDER.get((severity or "UNKNOWN").upper(), len(_SEVERITY_ORDER))
+    """重大度文字列を表示順のランクに変換する（数値が小さいほど深刻。未知の値は最後に回す）。"""
+    parsed = Severity.parse(severity)
+    return parsed.rank if parsed else UNKNOWN_RANK
 
 
 # 悪意あるパッケージを検知したときの対応手順（Slack通知とGitHub Issueの両方に載せる）

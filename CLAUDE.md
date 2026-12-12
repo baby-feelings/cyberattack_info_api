@@ -76,8 +76,8 @@ app/
 ├── main.py       # FastAPI アプリ・lifespan・ルーター include（定期ジョブは jobs/scheduler_jobs）
 ├── auth/         # GitHubログイン・ユーザーアカウント（UserAccount/account_store。router.pyは
 │                 #   github_router/account_routerを束ね、認証の依存関数はdependencies.py。mcp_serverを知らない）
-├── core/         # 横断的インフラ（個別のドメインを知らない）: config/database/crypto/db_utils/osv_client/pagination/stix/schemas/manifest_parsers〈ロックファイルのパーサー。DEPSCAN・DEPSOPS が共有〉/
-│                 #   net/〈retry・http_metrics・rate_limit・security_headers〉/findings/〈finding_format・list_filters・owner_scope・operating_status・issue_filing・finding_repository〈DEPSCAN/CODESCANの保存の共通の骨格〉〉/
+├── core/         # 横断的インフラ（個別のドメインを知らない）: config/database/crypto/db_utils/osv_client/pagination/stix/schemas/ecosystem〈エコシステム名のStrEnum〉/manifest_parsers〈ロックファイルのパーサー。DEPSCAN・DEPSOPS が共有〉/
+│                 #   net/〈retry・http_metrics・rate_limit・security_headers〉/findings/〈finding_format・list_filters・owner_scope・operating_status・issue_filing・finding_repository〈DEPSCAN/CODESCANの保存の共通の骨格〉・severity〈重大度のStrEnum〉〉/
 │                 #   runner/〈crawler_runner・user_scan・background〉/notifications/〈slack・recipients・base・共通crawler。固有の通知は各ドメインのnotifier.py〉/
 │                 #   github/（`GitHubApi`・`GitHubRepo`〈1リポジトリへの共通操作〉・`list_target_repos`）。
 │                 #   Template Method: `CrawlJob`・`UserScanJob`・`IssueReporter`・`Notifier`

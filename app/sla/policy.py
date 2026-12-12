@@ -2,6 +2,7 @@
 from dataclasses import dataclass
 
 from app.core.config import settings
+from app.core.findings.severity import Severity
 
 
 @dataclass(frozen=True)
@@ -30,11 +31,14 @@ class SlaPolicy:
 
     def days_for_severity(self, severity: str | None) -> int | None:
         """重要度に応じた対応期限（日）。期限が無い重要度（LOW・不明）は None。"""
+        parsed = Severity.parse(severity)
+        if parsed is None:
+            return None
         return {
-            "CRITICAL": self.critical_days,
-            "HIGH": self.high_days,
-            "MEDIUM": self.medium_days,
-        }.get((severity or "").upper())
+            Severity.CRITICAL: self.critical_days,
+            Severity.HIGH: self.high_days,
+            Severity.MEDIUM: self.medium_days,
+        }.get(parsed)
 
     def deadline_days(self, severity: str | None, *, is_kev: bool = False) -> int | None:
         """検知から解決までの目標日数。KEV 掲載済みは、重要度の期限より短い場合に短縮する。
