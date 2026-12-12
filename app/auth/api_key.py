@@ -15,8 +15,11 @@ from app.core.config import settings
 
 logger = logging.getLogger(__name__)
 
-# X-API-KEY ヘッダーを読み取る Security スキーム
-_api_key_header = APIKeyHeader(name="X-API-KEY", auto_error=False)
+# API キーを運ぶヘッダー名（CORS の許可・内部呼び出しでも使う）
+API_KEY_HEADER = "X-API-KEY"
+
+# API_KEY_HEADER を読み取る Security スキーム
+_api_key_header = APIKeyHeader(name=API_KEY_HEADER, auto_error=False)
 
 
 def require_api_key(api_key: str = Security(_api_key_header)) -> str:

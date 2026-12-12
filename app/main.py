@@ -18,6 +18,7 @@ from app.access_probe.router import admin_router as access_probe_admin_router
 from app.access_probe.router import router as access_probe_router
 from app.audit.recorder import AuditMiddleware
 from app.audit.router import router as audit_router
+from app.auth.api_key import API_KEY_HEADER
 from app.auth.router import router as auth_router
 from app.codescan.router import admin_router as codescan_admin_router
 from app.codescan.router import router as codescan_router
@@ -153,7 +154,7 @@ app.add_middleware(
     allow_origins=_cors_origins,
     # PUT/DELETE: /auth/notification-settings（Issue #227、Slack Webhook登録・解除）用
     allow_methods=["GET", "POST", "PUT", "DELETE"],
-    allow_headers=["X-API-KEY", "Authorization", "Content-Type"],
+    allow_headers=[API_KEY_HEADER, "Authorization", "Content-Type"],
 )
 # セキュリティヘッダー（nosniff 等）を全レスポンスへ付与（OWASP ZAP の指摘対応）
 app.add_middleware(SecurityHeadersMiddleware)

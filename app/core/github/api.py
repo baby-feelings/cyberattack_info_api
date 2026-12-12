@@ -16,6 +16,8 @@ from app.core.net.retry import request_with_retry
 logger = logging.getLogger(__name__)
 
 GITHUB_API_BASE = "https://api.github.com"
+# GitHub REST API の Accept ヘッダー（認証つき呼び出しの共通値）
+GITHUB_ACCEPT = "application/vnd.github+json"
 # 呼び出しの既定のタイムアウト（秒）と、一覧 API の1ページの件数（GitHub の上限）
 DEFAULT_TIMEOUT = 30.0
 MAX_PER_PAGE = 100
@@ -25,7 +27,7 @@ def github_headers(token: str) -> dict[str, str]:
     """GitHub REST API 呼び出し用の認証ヘッダーを組み立てる。"""
     return {
         "Authorization": f"Bearer {token}",
-        "Accept": "application/vnd.github+json",
+        "Accept": GITHUB_ACCEPT,
         "X-GitHub-Api-Version": "2022-11-28",
     }
 
