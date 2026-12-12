@@ -9,6 +9,7 @@ from typing import Any
 
 import httpx
 
+from app.core.findings.severity import Severity
 from app.core.net.retry import HTTP_BULK_TIMEOUT_SECONDS, HTTP_TIMEOUT_SECONDS, request_with_retry
 
 # OSV REST API ベース URL
@@ -57,8 +58,8 @@ def parse_severity(vuln: dict[str, Any]) -> tuple[str | None, float | None]:
     db_specific = vuln.get("database_specific", {}) or {}
 
     # 1. database_specific.severity（CRITICAL/HIGH/MEDIUM/LOW 文字列）
-    sev_str = (db_specific.get("severity") or "").upper()
-    if sev_str in ("CRITICAL", "HIGH", "MEDIUM", "LOW"):
+    parsed_severity = Severity.parse(db_specific.get("severity"))
+    if parsed_severity is not None:
         cvss_score: float | None = None
         try:
             raw = (db_specific.get("cvss") or {}).get("score")
@@ -66,20 +67,20 @@ def parse_severity(vuln: dict[str, Any]) -> tuple[str | None, float | None]:
                 cvss_score = float(raw)
         except (TypeError, ValueError):
             pass
-        return sev_str, cvss_score
+        return parsed_severity.value, cvss_score
 
     # 2. severity 配列に数値スコアが直接格納されている場合
     for sev in vuln.get("severity", []):
         try:
             score = float(sev.get("score", ""))
             if score >= _CVSS_CRITICAL_MIN:
-                return "CRITICAL", score
+                return Severity.CRITICAL.value, score
             elif score >= _CVSS_HIGH_MIN:
-                return "HIGH", score
+                return Severity.HIGH.value, score
             elif score >= _CVSS_MEDIUM_MIN:
-                return "MEDIUM", score
+                return Severity.MEDIUM.value, score
             else:
-                return "LOW", score
+                return Severity.LOW.value, score
         except (TypeError, ValueError):
             pass
 
