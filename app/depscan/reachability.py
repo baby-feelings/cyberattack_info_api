@@ -23,6 +23,8 @@ import re
 from collections.abc import Callable
 from dataclasses import dataclass
 
+from app.core.ecosystem import Ecosystem
+
 # PyPI: パッケージ名とimport名が大きく異なる著名なケースのみ個別対応する
 # （汎用的な解決は不可能なため、既知の主要パッケージに限定した補助的な措置）
 _PYPI_IMPORT_OVERRIDES: dict[str, list[str]] = {
@@ -146,16 +148,16 @@ class EcosystemRule:
 
 # 新しいエコシステムは、ここに1件足すだけにする（開放閉鎖の原則）
 _RULES: dict[str, EcosystemRule] = {
-    "PyPI": EcosystemRule((".py",), _pypi_pattern, _pypi_candidates),
-    "npm": EcosystemRule((".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs"), _npm_pattern),
-    "NuGet": EcosystemRule((".cs",), _nuget_pattern),
-    "Pub": EcosystemRule((".dart",), _pub_pattern),
-    "Go": EcosystemRule((".go",), _go_pattern),
-    "Maven": EcosystemRule((".java", ".kt"), _maven_pattern, _maven_candidates),
-    "RubyGems": EcosystemRule((".rb",), _rubygems_pattern, _rubygems_candidates),
-    "crates.io": EcosystemRule((".rs",), _crates_pattern, _crates_candidates),
-    "Packagist": EcosystemRule((".php",), _packagist_pattern, _packagist_candidates),
-    "Hex": EcosystemRule((".ex", ".exs"), _hex_pattern, _hex_candidates),
+    Ecosystem.PYPI: EcosystemRule((".py",), _pypi_pattern, _pypi_candidates),
+    Ecosystem.NPM: EcosystemRule((".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs"), _npm_pattern),
+    Ecosystem.NUGET: EcosystemRule((".cs",), _nuget_pattern),
+    Ecosystem.PUB: EcosystemRule((".dart",), _pub_pattern),
+    Ecosystem.GO: EcosystemRule((".go",), _go_pattern),
+    Ecosystem.MAVEN: EcosystemRule((".java", ".kt"), _maven_pattern, _maven_candidates),
+    Ecosystem.RUBYGEMS: EcosystemRule((".rb",), _rubygems_pattern, _rubygems_candidates),
+    Ecosystem.CRATES_IO: EcosystemRule((".rs",), _crates_pattern, _crates_candidates),
+    Ecosystem.PACKAGIST: EcosystemRule((".php",), _packagist_pattern, _packagist_candidates),
+    Ecosystem.HEX: EcosystemRule((".ex", ".exs"), _hex_pattern, _hex_candidates),
 }
 
 # エコシステムごとの走査対象ファイル拡張子（呼び出し側が、取得するファイルを絞るのに使う）

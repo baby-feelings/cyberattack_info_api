@@ -3,9 +3,10 @@
 クロールロジック（app.osv.crawler）からデータを分離し、監視対象パッケージの
 追加・削除をロジック変更なしで行えるようにする。
 """
+from app.core.ecosystem import Ecosystem
 
 POPULAR_PACKAGES: dict[str, list[str]] = {
-    "PyPI": [
+    Ecosystem.PYPI: [
         "django", "flask", "fastapi", "requests", "cryptography",
         "pillow", "numpy", "pandas", "sqlalchemy", "aiohttp",
         "paramiko", "pyyaml", "urllib3", "certifi", "setuptools",
@@ -19,7 +20,7 @@ POPULAR_PACKAGES: dict[str, list[str]] = {
         "pyarrow", "scipy", "matplotlib", "jupyter", "notebook",
         "virtualenv", "poetry", "pipenv", "tox", "coverage",
     ],
-    "npm": [
+    Ecosystem.NPM: [
         "express", "lodash", "moment", "axios", "react",
         "webpack", "jquery", "typescript", "eslint", "prettier",
         "next", "gatsby", "angular", "vue", "nuxt",
@@ -32,7 +33,7 @@ POPULAR_PACKAGES: dict[str, list[str]] = {
         "tar", "minimatch", "glob", "semver", "debug",
         "chalk", "commander", "yargs", "inquirer", "ora",
     ],
-    "Go": [
+    Ecosystem.GO: [
         "github.com/gin-gonic/gin",
         "github.com/gorilla/mux",
         "github.com/labstack/echo/v4",
@@ -54,7 +55,7 @@ POPULAR_PACKAGES: dict[str, list[str]] = {
         "google.golang.org/grpc",
         "github.com/prometheus/client_golang",
     ],
-    "Maven": [
+    Ecosystem.MAVEN: [
         "org.springframework:spring-core",
         "org.springframework.boot:spring-boot",
         "com.fasterxml.jackson.core:jackson-databind",
@@ -76,14 +77,14 @@ POPULAR_PACKAGES: dict[str, list[str]] = {
         "org.xerial:sqlite-jdbc",
         "commons-collections:commons-collections",
     ],
-    "RubyGems": [
+    Ecosystem.RUBYGEMS: [
         "rails", "activesupport", "activerecord", "actionpack",
         "devise", "nokogiri", "rack", "sinatra",
         "bundler", "puma", "unicorn", "sidekiq",
         "redis", "jwt", "bcrypt", "faraday",
         "rest-client", "httparty", "carrierwave", "paperclip",
     ],
-    "NuGet": [
+    Ecosystem.NUGET: [
         "Newtonsoft.Json", "Microsoft.AspNetCore",
         "Microsoft.EntityFrameworkCore", "AutoMapper",
         "log4net", "NLog", "Serilog",
@@ -93,14 +94,14 @@ POPULAR_PACKAGES: dict[str, list[str]] = {
         "System.Text.Json", "Microsoft.Data.SqlClient",
         "Npgsql", "MySql.Data", "MongoDB.Driver",
     ],
-    "crates.io": [
+    Ecosystem.CRATES_IO: [
         "serde", "tokio", "reqwest", "actix-web",
         "hyper", "axum", "warp", "rocket",
         "diesel", "sqlx", "redis", "openssl",
         "ring", "rustls", "crossbeam", "rayon",
         "clap", "log", "tracing", "anyhow",
     ],
-    "Packagist": [
+    Ecosystem.PACKAGIST: [
         "laravel/framework", "symfony/symfony",
         "guzzlehttp/guzzle", "monolog/monolog",
         "doctrine/orm", "twig/twig",
@@ -110,14 +111,14 @@ POPULAR_PACKAGES: dict[str, list[str]] = {
         "intervention/image", "spatie/laravel-permission",
         "typo3/cms-core", "drupal/core",
     ],
-    "Hex": [
+    Ecosystem.HEX: [
         "phoenix", "ecto", "plug", "cowboy",
         "ex_aws", "jason", "poison", "httpoison",
         "guardian", "comeonin", "bcrypt_elixir",
         "telemetry", "oban", "broadway",
     ],
     # Dart / Flutter パッケージ（pub.dev）
-    "Pub": [
+    Ecosystem.PUB: [
         # HTTP / ネットワーク
         "dio", "http", "retrofit", "chopper", "graphql",
         # 状態管理

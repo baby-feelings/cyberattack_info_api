@@ -5,6 +5,7 @@
 """
 import json
 
+from app.core.ecosystem import Ecosystem
 from app.core.manifest_parsers.base import DependencyRef
 
 
@@ -32,5 +33,5 @@ def parse_packages_lock_json(content: str) -> list[DependencyRef]:
             key = (name, resolved)
             if key not in seen:
                 seen.add(key)
-                refs.append(DependencyRef("NuGet", name, resolved))
+                refs.append(DependencyRef(Ecosystem.NUGET, name, resolved))
     return refs

@@ -13,6 +13,7 @@ nokogiri 等のネイティブ拡張gemは "name (version-platform)"（例: "nok
 """
 import re
 
+from app.core.ecosystem import Ecosystem
 from app.core.manifest_parsers.base import DependencyRef
 
 _SPEC_LINE_RE = re.compile(r"^ {4}([A-Za-z0-9_.\-]+) \(([\d][\w.]*)(?:-[\w.\-]+)?\)\s*$")
@@ -23,5 +24,5 @@ def parse_gemfile_lock(content: str) -> list[DependencyRef]:
     for line in content.splitlines():
         match = _SPEC_LINE_RE.match(line)
         if match:
-            refs.append(DependencyRef("RubyGems", match.group(1), match.group(2)))
+            refs.append(DependencyRef(Ecosystem.RUBYGEMS, match.group(1), match.group(2)))
     return refs

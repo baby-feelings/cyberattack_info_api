@@ -1,6 +1,7 @@
 """pubspec.lock（Dart / Flutter）パーサー。"""
 import yaml
 
+from app.core.ecosystem import Ecosystem
 from app.core.manifest_parsers.base import DependencyRef
 
 
@@ -23,5 +24,5 @@ def parse_pubspec_lock(content: str) -> list[DependencyRef]:
             continue
         version = info.get("version")
         if version:
-            refs.append(DependencyRef("Pub", name, str(version)))
+            refs.append(DependencyRef(Ecosystem.PUB, name, str(version)))
     return refs

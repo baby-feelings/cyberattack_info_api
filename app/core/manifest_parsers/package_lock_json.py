@@ -4,6 +4,7 @@ npm v7+ の lockfileVersion 2/3 形式（"packages" オブジェクト）に対�
 """
 import json
 
+from app.core.ecosystem import Ecosystem
 from app.core.manifest_parsers.base import DependencyRef
 
 
@@ -26,7 +27,7 @@ def parse_package_lock_json(content: str) -> list[DependencyRef]:
             idx = path.rfind("node_modules/")
             name = path[idx + len("node_modules/"):] if idx != -1 else path
             if name:
-                refs.append(DependencyRef("npm", name, version))
+                refs.append(DependencyRef(Ecosystem.NPM, name, version))
         return refs
 
     # lockfileVersion 1（"dependencies" ネスト構造）への簡易フォールバック
@@ -34,6 +35,6 @@ def parse_package_lock_json(content: str) -> list[DependencyRef]:
     if isinstance(dependencies, dict):
         for name, info in dependencies.items():
             if isinstance(info, dict) and info.get("version"):
-                refs.append(DependencyRef("npm", name, info["version"]))
+                refs.append(DependencyRef(Ecosystem.NPM, name, info["version"]))
 
     return refs

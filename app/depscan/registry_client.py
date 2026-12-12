@@ -17,6 +17,7 @@ from urllib.parse import quote
 
 import httpx
 
+from app.core.ecosystem import Ecosystem
 from app.core.net.retry import request_with_retry
 
 logger = logging.getLogger(__name__)
@@ -34,24 +35,24 @@ _NUMERIC_VERSION = re.compile(r"^\d+(\.\d+)*$")
 # エコシステム別: (URL, レスポンスJSONから最新版を取り出す関数)
 _Resolver = Callable[[str], tuple[str, Callable[[dict[str, Any]], Any]]]
 _RESOLVERS: dict[str, _Resolver] = {
-    "PyPI": lambda name: (
+    Ecosystem.PYPI: lambda name: (
         f"https://pypi.org/pypi/{quote(name, safe='')}/json",
         lambda d: d["info"]["version"],
     ),
     # スコープ付き（@scope/name）はスラッシュのみURLエンコードが必要
-    "npm": lambda name: (
+    Ecosystem.NPM: lambda name: (
         f"https://registry.npmjs.org/{quote(name, safe='@')}/latest",
         lambda d: d["version"],
     ),
-    "RubyGems": lambda name: (
+    Ecosystem.RUBYGEMS: lambda name: (
         f"https://rubygems.org/api/v1/gems/{quote(name, safe='')}.json",
         lambda d: d["version"],
     ),
-    "crates.io": lambda name: (
+    Ecosystem.CRATES_IO: lambda name: (
         f"https://crates.io/api/v1/crates/{quote(name, safe='')}",
         lambda d: d["crate"]["max_stable_version"],
     ),
-    "Pub": lambda name: (
+    Ecosystem.PUB: lambda name: (
         f"https://pub.dev/api/packages/{quote(name, safe='')}",
         lambda d: d["latest"]["version"],
     ),

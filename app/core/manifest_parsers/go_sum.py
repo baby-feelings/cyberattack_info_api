@@ -3,6 +3,7 @@
 各行は "module version hash" または "module version/go.mod hash" の形式。
 同一 module/version の重複行（本体 + go.mod）は1件に統合する。
 """
+from app.core.ecosystem import Ecosystem
 from app.core.manifest_parsers.base import DependencyRef
 
 # 1行に最低限必要な項目数（モジュール名・バージョン。3つ目はハッシュ）
@@ -21,5 +22,5 @@ def parse_go_sum(content: str) -> list[DependencyRef]:
         key = (module, version)
         if module and version and key not in seen:
             seen.add(key)
-            refs.append(DependencyRef("Go", module, version))
+            refs.append(DependencyRef(Ecosystem.GO, module, version))
     return refs
