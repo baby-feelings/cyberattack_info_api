@@ -3,26 +3,26 @@ from logging.config import fileConfig
 from sqlalchemy import engine_from_config, pool
 
 from alembic import context
-
-# 全ドメインの models モジュールを import し、Base.metadata に登録させる
-# （autogenerate がテーブル定義を検出できるようにするため）
-from app.audit import models as _audit_models  # noqa: F401
 from app.auth import models as _auth_models  # noqa: F401
 from app.codescan import models as _codescan_models  # noqa: F401
-from app.commit_watch import models as _commit_watch_models  # noqa: F401
-from app.access_probe import models as _access_probe_models  # noqa: F401
 from app.core.config import settings
 from app.core.database import Base
 from app.crawler_logs import models as _crawler_logs_models  # noqa: F401
 from app.depscan import models as _depscan_models  # noqa: F401
 from app.depsops import models as _depsops_models  # noqa: F401
-from app.finding_exceptions import models as _finding_exceptions_models  # noqa: F401
-from app.github_alerts import models as _github_alerts_models  # noqa: F401
-from app.external_monitor import models as _external_monitor_models  # noqa: F401
-from app.repo_audit import models as _repo_audit_models  # noqa: F401
 from app.kev import models as _kev_models  # noqa: F401
 from app.mcp_server import models as _mcp_models  # noqa: F401
 from app.osv import models as _osv_models  # noqa: F401
+from app.posture.access_probe import models as _access_probe_models  # noqa: F401
+
+# 全ドメインの models モジュールを import し、Base.metadata に登録させる
+# （autogenerate がテーブル定義を検出できるようにするため）
+from app.posture.audit import models as _audit_models  # noqa: F401
+from app.posture.commit_watch import models as _commit_watch_models  # noqa: F401
+from app.posture.external_monitor import models as _external_monitor_models  # noqa: F401
+from app.posture.finding_exceptions import models as _finding_exceptions_models  # noqa: F401
+from app.posture.github_alerts import models as _github_alerts_models  # noqa: F401
+from app.posture.repo_audit import models as _repo_audit_models  # noqa: F401
 from app.runtimes import models as _runtimes_models  # noqa: F401
 
 # this is the Alembic Config object, which provides

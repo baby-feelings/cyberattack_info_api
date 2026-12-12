@@ -14,11 +14,11 @@ os.environ.setdefault("ENVIRONMENT", "development")
 import pytest  # noqa: E402
 
 from app.depscan.models import DependencyFinding  # noqa: E402
-from app.external_monitor.models import SiteCheck  # noqa: E402
-from app.finding_exceptions.models import FindingException  # noqa: E402
-from app.github_alerts.models import GithubAlert  # noqa: E402
 from app.mcp_server import gateway  # noqa: E402
-from app.repo_audit.models import RepoAudit  # noqa: E402
+from app.posture.external_monitor.models import SiteCheck  # noqa: E402
+from app.posture.finding_exceptions.models import FindingException  # noqa: E402
+from app.posture.github_alerts.models import GithubAlert  # noqa: E402
+from app.posture.repo_audit.models import RepoAudit  # noqa: E402
 from tests.mcp_server.test_mcp_server import (  # noqa: E402
     _ADMIN,
     _PUBLIC_KEY,

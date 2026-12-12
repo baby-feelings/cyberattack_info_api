@@ -101,7 +101,7 @@ class TestRunCodescanBody:
         """例外（受容など）のある検知は、再発しても、Issue 起票・通知の対象にしない（#403）。"""
         from datetime import timedelta
 
-        from app.finding_exceptions.models import FindingException
+        from app.posture.finding_exceptions.models import FindingException
 
         db_session.add(FindingException(
             kind="code", repo_full_name="owner/repo", finding_key="a.py|rule.x",

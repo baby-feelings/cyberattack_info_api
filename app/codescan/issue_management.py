@@ -17,8 +17,8 @@ from sqlalchemy.orm import Session
 from app.codescan.models import CodeFinding
 from app.core.findings.issue_filing import IssueReporter
 from app.core.notifications.dashboard_links import CODE_SCAN
-from app.finding_exceptions.matching import not_excepted
-from app.finding_exceptions.models import KIND_CODE
+from app.posture.finding_exceptions.matching import not_excepted
+from app.posture.finding_exceptions.models import KIND_CODE
 
 # GitHub Issue自動起票時のタイトル（Open Issue検索の一致キーも兼ねる）。
 # DEPSCANのIssueタイトル（"依存ライブラリの脆弱性が検出されました (DEPSCAN)"）と

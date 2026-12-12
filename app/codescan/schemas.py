@@ -2,7 +2,7 @@
 from pydantic import BaseModel, Field
 
 from app.core.schemas import OrmDatetimeModel, SeverityStat
-from app.finding_exceptions.schemas import FindingExceptionSummary
+from app.posture.finding_exceptions.schemas import FindingExceptionSummary
 
 
 class CodeFindingOut(OrmDatetimeModel):

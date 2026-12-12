@@ -2,9 +2,9 @@
 import logging
 from datetime import date
 
-from app.audit.recorder import delete_old_audit_logs
 from app.core.config import settings
 from app.jobs.secret_expiry_notifier import ExpiringSecret, SecretExpiryNotifier
+from app.posture.audit.recorder import delete_old_audit_logs
 
 logger = logging.getLogger(__name__)
 

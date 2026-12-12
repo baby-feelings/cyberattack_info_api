@@ -1,6 +1,6 @@
 import type { SiteCheckOut, SiteFindingOut } from '../../../api/client'
 
-// 問題として数える重要度（重い順）。API（`app/external_monitor/probes.py`）の値と同じ。INFO は問題に含めない
+// 問題として数える重要度（重い順）。API（`app/posture/external_monitor/probes.py`）の値と同じ。INFO は問題に含めない
 export type SiteSeverity = 'ERROR' | 'WARNING'
 const SEVERITY_ORDER: readonly SiteSeverity[] = ['ERROR', 'WARNING']
 

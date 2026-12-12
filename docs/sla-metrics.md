@@ -1,7 +1,7 @@
 # 脆弱性対応の指標（対応状況）
 
 `GET /api/sla` と、ダッシュボードの「依存ライブラリ → 対応状況」で見られる指標の定義。
-対象は DEPSCAN の検知（`dependency_findings`）。実装は `app/sla/`（計算は `metrics.py`・`report.py`）。
+対象は DEPSCAN の検知（`dependency_findings`）。実装は `app/posture/sla/`（計算は `metrics.py`・`report.py`）。
 
 ## 共通の定義
 

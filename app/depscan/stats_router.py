@@ -17,8 +17,8 @@ from app.core.findings.operating_status import OperatingQuery, apply_operating_s
 from app.core.schemas import SeverityStat
 from app.depscan.models import DependencyFinding
 from app.depscan.schemas import DependencyFindingStatsResponse, RepoStat
-from app.finding_exceptions.matching import not_excepted
-from app.finding_exceptions.models import KIND_DEPENDENCY
+from app.posture.finding_exceptions.matching import not_excepted
+from app.posture.finding_exceptions.models import KIND_DEPENDENCY
 
 logger = logging.getLogger(__name__)
 

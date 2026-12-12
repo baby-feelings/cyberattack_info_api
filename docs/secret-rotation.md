@@ -70,7 +70,7 @@ python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().d
 
 ## 影響の確認（使われた形跡）
 
-- 本アプリの管理 API: 監査ログ（`app/audit/`。誰が・いつ・何を）と、Caddy のアクセスログ（`/var/log/caddy/access.log`。クエリ・ヘッダーは記録しない）。
+- 本アプリの管理 API: 監査ログ（`app/posture/audit/`。誰が・いつ・何を）と、Caddy のアクセスログ（`/var/log/caddy/access.log`。クエリ・ヘッダーは記録しない）。
 - GitHub: アカウントの Security log（トークンの使用・作成）と、リポジトリの Audit。
 - Neon: コンソールの接続・クエリの履歴。
 - 不審な利用があれば、被害の範囲（読み取りのみか、書き込みか）を記録し、必要なら DB を復元する（`docs/resilience.md`）。

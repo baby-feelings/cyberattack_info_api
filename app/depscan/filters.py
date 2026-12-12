@@ -6,8 +6,8 @@ from sqlalchemy.orm import Query as SaQuery
 
 from app.core.findings.operating_status import OperatingQuery
 from app.depscan.models import DependencyFinding
-from app.finding_exceptions.filters import ExceptableFindingFilter, include_excepted_query
-from app.finding_exceptions.models import KIND_DEPENDENCY
+from app.posture.finding_exceptions.filters import ExceptableFindingFilter, include_excepted_query
+from app.posture.finding_exceptions.models import KIND_DEPENDENCY
 
 
 class DepscanListFilter(ExceptableFindingFilter):
