@@ -12,13 +12,14 @@ from sqlalchemy.orm import Session
 from app.core.database import SessionLocal
 from app.core.types import CrawlerType
 from app.crawler_logs.models import CrawlerLog
+from app.crawler_logs.status import CrawlStatus
 
 logger = logging.getLogger(__name__)
 
 
 def write_crawler_log(
     crawler_type: CrawlerType,
-    status: str,
+    status: CrawlStatus,
     started_at: datetime,
     finished_at: datetime,
     inserted: int = 0,
@@ -33,7 +34,7 @@ def write_crawler_log(
 
     Args:
         crawler_type:  "KEV" / "OSV" / "DEPSCAN"
-        status:        "success" または "error"
+        status:        CrawlStatus（"success" または "error"）
         started_at:    クローラー開始日時（UTC）
         finished_at:   クローラー終了日時（UTC）
         inserted:      新規挿入件数
@@ -46,7 +47,7 @@ def write_crawler_log(
     try:
         log = CrawlerLog(
             crawler_type=crawler_type,
-            status=status,
+            status=str(status),
             started_at=started_at,
             finished_at=finished_at,
             duration_seconds=duration,

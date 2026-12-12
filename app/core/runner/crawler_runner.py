@@ -27,6 +27,7 @@ from app.core.db_utils import now_utc
 from app.core.notifications.crawler import notify_error, notify_success
 from app.core.types import CrawlerType
 from app.crawler_logs.models import CrawlerLog
+from app.crawler_logs.status import CrawlStatus
 from app.crawler_logs.writer import write_crawler_log
 
 logger = logging.getLogger(__name__)
@@ -62,7 +63,7 @@ def already_succeeded_recently(crawler_type: CrawlerType) -> bool:
             db.query(CrawlerLog)
             .filter(
                 CrawlerLog.crawler_type == crawler_type,
-                CrawlerLog.status == "success",
+                CrawlerLog.status == CrawlStatus.SUCCESS,
                 CrawlerLog.started_at >= window_start,
             )
             .first()
@@ -143,7 +144,7 @@ class CrawlJob(ABC):
             )
             write_crawler_log(
                 crawler_type=crawler_type,
-                status="success",
+                status=CrawlStatus.SUCCESS,
                 started_at=started_at,
                 finished_at=now_utc(),
                 inserted=counters.inserted,
@@ -154,7 +155,7 @@ class CrawlJob(ABC):
             logger.error("%s crawler failed: %s", crawler_type, exc, exc_info=True)
             write_crawler_log(
                 crawler_type=crawler_type,
-                status="error",
+                status=CrawlStatus.ERROR,
                 started_at=started_at,
                 finished_at=now_utc(),
                 inserted=counters.inserted,
