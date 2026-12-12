@@ -83,7 +83,11 @@ PyPI流の名前正規化）の`last_affected`を集め、`app.depscan.registry_
 偽陽性の主因は到達不能コードの検知）。`app.depscan.reachability`が、脆弱なパッケージが
 リポジトリのソースコード内で実際に**import/require/useされているか**（importレベルのみ。
 関数呼び出しレベルの解析はスコープ外）を判定する。エコシステムごとの規則（拡張子・候補名・import の正規表現）は
-`EcosystemRule`に1件ずつまとめてあり、エコシステムの追加はここに足すだけ。判定結果を`DependencyFinding.reachability`
+`EcosystemRule`に1件ずつまとめてあり、エコシステムの追加はここに足すだけ。名前は`Ecosystem`
+（`app/core/ecosystem.py`。StrEnum。値はOSVの表記）で、到達可能性・purl（`sbom.py`）・OSVの人気パッケージ
+（`osv/packages.py`）の表のキーに使う。表は束ねず、足し忘れは`tests/core/test_ecosystem.py`が検出する
+（最新版を引くレジストリ`registry_client.py`は5件のみの部分集合）。重大度は`Severity`
+（`app/core/findings/severity.py`。CRITICAL〜LOW。並び順・SLAの期限に使う）。判定結果を`DependencyFinding.reachability`
 （`"reachable"`/`"unreachable"`/`"unknown"`）へ格納する。対応は全10エコシステム。
 パッケージ名からソース内識別子への変換精度はエコシステムにより差が大きく、Maven・
 Packagist・Hexは最も精度が低いbest-effort。`get_source_files`が対象リポジトリの

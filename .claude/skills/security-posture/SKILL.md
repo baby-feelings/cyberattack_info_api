@@ -14,6 +14,11 @@ description: 各アプリのセキュリティ態勢を保つ機能の内部設�
 
 DEPSCAN/CODESCANの検知を補い、運用を回すための機能。検知そのものの設計は`depscan-depsops`・`codescan`スキル。
 
+**配置**: 態勢管理の9パッケージ（sla・finding_exceptions・github_alerts・repo_audit・external_monitor・
+commit_watch・access_probe・audit・project_sync）は`app/posture/`の下にある（Issue調査→#682。移動のみで挙動は同じ）。
+テストも`tests/posture/`に同じ構成で置く。取り込みは`app.posture.<名前>`。`tests/test_posture_layout.py`が配置と
+旧パスの残りを検査する。新しい態勢管理のパッケージも、ここに置く。
+
 
 
 ## 検知の例外（受容・誤検知・影響なし。Issue #403。`app/posture/finding_exceptions/`）
