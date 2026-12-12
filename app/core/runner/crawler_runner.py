@@ -33,11 +33,11 @@ from app.crawler_logs.writer import write_crawler_log
 logger = logging.getLogger(__name__)
 
 
-# 重複実行とみなす期間。2つの起動経路（APScheduler と GitHub Actions の補完 cron）は同じ日の
-# 数時間以内に発火するが、GitHub Actions の cron は数時間遅れて動くことがあるため、
-# 「UTC の同じ日」ではなく「直近の一定時間」で見る（日付境界をまたぐ遅延で、翌日の定期実行が
-# 飛ばされないようにする）。1日1回の実行の間隔（24時間）より短く、遅延（数時間）より長くする。
-DUPLICATE_RUN_WINDOW = timedelta(hours=12)
+# 重複実行とみなす期間（補完の起動経路、つまり GitHub Actions の cron だけが、この窓で飛ばされる）。
+# アプリ内の定期実行は、この窓に関係なく必ず動く（force=True。scheduler_jobs）。
+# GitHub Actions の cron は十数時間遅れることがある（直近は最大で約 16.5 時間）。
+# アプリ側の実行から遅れて来た補完 cron が二重に動かないよう、窓は 1 日（24 時間）にする。
+DUPLICATE_RUN_WINDOW = timedelta(hours=24)
 
 
 def already_succeeded_recently(crawler_type: CrawlerType) -> bool:
@@ -128,7 +128,7 @@ class CrawlJob(ABC):
         crawler_type = self.crawler_type
         if not force and already_succeeded_recently(crawler_type):
             logger.info(
-                "%s crawler already succeeded within the last 12h, skipping duplicate run",
+                "%s crawler already succeeded within the last 24h, skipping duplicate run",
                 crawler_type,
             )
             return self.skipped_result()

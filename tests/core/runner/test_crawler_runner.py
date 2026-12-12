@@ -210,3 +210,14 @@ class TestCrawlJob:
         assert mock_log.call_count == 1
         assert mock_log.call_args.kwargs["status"] == "success"
         mock_notify_error.assert_not_called()
+
+
+class TestDuplicateRunWindowCoversGithubDelay:
+    def test_window_is_24_hours(self):
+        """GitHub Actions の cron は十数時間遅れることがあるため、窓は 1 日（24 時間）にする。"""
+        assert timedelta(hours=24) == DUPLICATE_RUN_WINDOW
+
+    def test_success_20_hours_ago_is_still_a_duplicate(self, db_session):
+        """アプリ側が成功してから 20 時間後に補完 cron が遅れて来ても、重複として飛ばす。"""
+        _make_log(db_session, "KEV", "success", datetime.now(UTC) - timedelta(hours=20))
+        assert already_succeeded_recently("KEV") is True

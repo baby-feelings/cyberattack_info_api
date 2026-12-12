@@ -78,9 +78,9 @@
 
 クロール系の`/admin/*`（`*-crawl`・`dependabot-ops`）はバックグラウンド実行で即座に202を
 返す（結果は`/api/crawler-logs`で確認）。KEV/OSV/DEPSCAN/CODESCAN/DEPSOPSは
-`?force=true`を付けると、直近12時間に成功実行済みでもスキップせず強制的に再実行する
-（Issue #239。動作確認等の明示的な手動再実行用。GitHub Actions・APSchedulerの
-自動トリガーは常に`force`無しで呼ぶため二重実行にはならない）。
+`?force=true`を付けると、直近24時間に成功実行済みでもスキップせず強制的に再実行する
+（Issue #239。手動再実行用。GitHub Actionsの手動実行は`force=true`、定期実行（schedule）は`force`無しで呼ぶ。
+APSchedulerの定期実行は、アプリ内で`force=True`として呼ぶ）。
 `PUT /admin/depscan/assets/{owner}/{repo}`は同期的なUpsertのため200を即時返す
 （バックグラウンド実行ではない）。
 

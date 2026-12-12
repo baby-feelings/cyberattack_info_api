@@ -10,6 +10,7 @@
 import logging
 from collections.abc import Callable
 from dataclasses import dataclass
+from functools import partial
 from typing import Any
 
 from apscheduler.schedulers.background import BackgroundScheduler
@@ -50,6 +51,10 @@ class ScheduledJob:
     minute: int = 0
     # 曜日（"mon" など）。None なら毎日。週次ジョブだけ指定する
     day_of_week: str | None = None
+    # True なら、直近に成功していても必ず実行する（force=True で呼ぶ）。
+    # 重複を飛ばす処理（CrawlJob）を持つ収集ジョブに付ける。
+    # 遅れて動いた補完 cron の直後でも、毎日 0 時の定期実行を飛ばさないため
+    force: bool = False
 
 
 def _collection_jobs() -> list[ScheduledJob]:
@@ -59,30 +64,36 @@ def _collection_jobs() -> list[ScheduledJob]:
         ScheduledJob(
             "cisa_kev_crawler", "KEV", fetch_and_store_kev,
             settings.CRON_HOUR_UTC, settings.CRON_MINUTE_UTC,
+            force=True,
         ),
         ScheduledJob(
             "osv_crawler", "OSV", fetch_and_store_osv,
             settings.OSV_CRON_HOUR_UTC, settings.OSV_CRON_MINUTE_UTC,
+            force=True,
         ),
         # 依存ライブラリ脆弱性スキャナー（DEPSCAN）
         ScheduledJob(
             "depscan_crawler", "DEPSCAN", fetch_and_scan_dependencies,
             settings.DEPSCAN_CRON_HOUR_UTC, settings.DEPSCAN_CRON_MINUTE_UTC,
+            force=True,
         ),
         # 自アプリコード脆弱性診断（CODESCAN）: DEPSCAN の後段に配置
         ScheduledJob(
             "codescan_crawler", "CODESCAN", fetch_and_scan_code,
             settings.CODESCAN_CRON_HOUR_UTC, settings.CODESCAN_CRON_MINUTE_UTC,
+            force=True,
         ),
         # 言語・実行環境のバージョン監視（RUNTIME）: CODESCAN の後段に配置
         ScheduledJob(
             "runtime_crawler", "RUNTIME", fetch_and_scan_runtimes,
             settings.RUNTIME_CRON_HOUR_UTC, settings.RUNTIME_CRON_MINUTE_UTC,
+            force=True,
         ),
         # Dependabot PR 自動運用（DEPSOPS）
         ScheduledJob(
             "dependabot_ops", "DEPSOPS", run_dependabot_ops,
             settings.DEPSOPS_CRON_HOUR_UTC, settings.DEPSOPS_CRON_MINUTE_UTC,
+            force=True,
         ),
     ]
 
@@ -94,21 +105,25 @@ def _posture_jobs() -> list[ScheduledJob]:
         ScheduledJob(
             "github_alerts", "GHALERT", fetch_and_store_github_alerts,
             settings.GHALERT_CRON_HOUR_UTC, settings.GHALERT_CRON_MINUTE_UTC,
+            force=True,
         ),
         # リポジトリの設定の監査（Issue #398）
         ScheduledJob(
             "repo_audit", "REPOAUDIT", fetch_and_audit_repos,
             settings.REPOAUDIT_CRON_HOUR_UTC, settings.REPOAUDIT_CRON_MINUTE_UTC,
+            force=True,
         ),
         # 公開サイトの外形監視（Issue #401）
         ScheduledJob(
             "site_monitor", "EXTMON", fetch_and_monitor_sites,
             settings.EXTMON_CRON_HOUR_UTC, settings.EXTMON_CRON_MINUTE_UTC,
+            force=True,
         ),
         # コミットの監視（Issue #405）
         ScheduledJob(
             "commit_watch", "COMMITWATCH", fetch_and_watch_commits,
             settings.COMMITWATCH_CRON_HOUR_UTC, settings.COMMITWATCH_CRON_MINUTE_UTC,
+            force=True,
         ),
         # アクセスログの集計と、探り・急増の通知（Issue #588）: 毎時
         ScheduledJob(
@@ -119,6 +134,7 @@ def _posture_jobs() -> list[ScheduledJob]:
         ScheduledJob(
             "project_sync", "PROJSYNC", sync_project_items,
             settings.PROJSYNC_CRON_HOUR_UTC, settings.PROJSYNC_CRON_MINUTE_UTC,
+            force=True,
         ),
         # 例外（受容など）の期限切れ・修正版の公開の確認と通知（Issue #403）: DEPSCAN・CODESCAN の後
         ScheduledJob(
@@ -177,7 +193,7 @@ def register_jobs(job_scheduler: BackgroundScheduler, jobs: list[ScheduledJob]) 
     """ジョブを cron トリガーで登録し、スケジューラを起動する。"""
     for job in jobs:
         job_scheduler.add_job(
-            job.func,
+            partial(job.func, force=True) if job.force else job.func,
             trigger="cron",
             hour=job.hour,
             minute=job.minute,

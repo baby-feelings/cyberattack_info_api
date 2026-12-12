@@ -112,18 +112,19 @@ DEPSCAN・CODESCAN の手動実行（`?force=true`）で、起動とクローラ
 > 毎週月曜 00:00 対応状況（SLA）の週次まとめ。
 > GitHub Actions の単一 cron（KEV〜DEPSOPSのみ）は、ネットワーク障害等で APScheduler が不発火だった
 > 場合の二重バックアップとして維持している（削除済みリポジトリ掃除・登録済み他ユーザー向け実行は
-> APScheduler側のみ）。KEV/OSV/DEPSCAN/CODESCAN/DEPSOPSは直近12時間（UTC日付の区切りではない）に成功実行済みなら
-> 2回目の実行を自動的にスキップするため、この二重トリガー自体は無害（Issue #239）。
+> APScheduler側のみ）。アプリ内の定期実行は、直近に成功していても**必ず動く**（`force=True`。毎日 JST 0:00 の更新を、
+> 遅れた Actions に飛ばされないため）。Actions 側（補完）は、KEV/OSV/DEPSCAN/CODESCAN/DEPSOPSなどが直近24時間
+> （UTC日付の区切りではない）に成功実行済みなら自動的にスキップするため、二重トリガーは無害（Issue #239）。
 >
 > **GitHub Actions の cron は、大きく遅れることがある**（2026-11〜12 の実測: JST 0:05 の設定に対し、実際の開始は
-> JST 07:00〜09:00 ごろ、最大で 14:42 JST）。遅れて動いた Actions が成功すると、その後 12 時間以内の APScheduler の
-> 定期実行（KEV・OSV・DEPSCAN・CODESCAN・DEPSOPS）は、上のスキップ判定で動かない。そのため、これらの更新時刻は、
-> APScheduler の設定時刻ではなく、Actions が実際に動いた時刻になる（ダッシュボードの「最終取得」で確認できる）。
+> JST 07:00〜09:00 ごろ、最大で 16:34 JST）。以前は、遅れて動いた Actions が成功すると、その後 12 時間以内の
+> APScheduler の定期実行がスキップ判定で飛ばされ、更新時刻が Actions の実際の時刻になっていた（2026-12-12 に修正。
+> 定期実行は force にし、Actions 側の窓は 24 時間にした）。手動実行（`workflow_dispatch`）は `force=true` で呼ぶ。
 
 ### CODESCAN などを単独で再スキャンする
 `gh workflow run daily-crawl.yml -f target=codescan`（`target` は kev / osv / depscan / codescan /
-dependabot-ops / all）。直近12時間に成功済みの種別は、既定では2回目がスキップされる（このワークフローは
-`force` を付けないため、成功直後に実行しても、何も起きずに「成功」と表示される）。確実に再実行するには
+dependabot-ops / all）。手動実行は `force=true` で呼ぶため、直近に成功済みでも再実行される。定期実行（schedule）は
+`force` を付けず、直近24時間に成功済みの種別はスキップされる。個別に確実に再実行するなら
 管理API `POST /admin/codescan-crawl?force=true`（`X-API-KEY` 必須）を使う。DEPSCAN・DEPSOPSも同様
 （`/admin/depscan-crawl?force=true`・`/admin/dependabot-ops?force=true`。202で開始し、完了は
 `/api/crawler-logs`で確認する。全リポジトリの走査にDEPSCANは約3分、CODESCANは約4分かかる）。
