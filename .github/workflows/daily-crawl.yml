@@ -53,7 +53,7 @@ jobs:
       - name: Trigger KEV crawl
         run: |
           echo "Triggering CISA KEV crawl..."
-          RESPONSE=$(curl -s -w "\n%{http_code}" --max-time 30 -X POST "$API_BASE_URL/admin/crawl" \
+          RESPONSE=$(curl -s -w "\n%{http_code}" --max-time 30 -X POST "$API_BASE_URL/admin/crawl?force=${{ github.event_name == 'workflow_dispatch' }}" \
             -H "X-API-KEY: ${{ secrets.API_KEY }}")
           HTTP_STATUS=$(echo "$RESPONSE" | tail -1)
           BODY=$(echo "$RESPONSE" | head -n -1)
@@ -80,7 +80,7 @@ jobs:
       - name: Trigger OSV crawl
         run: |
           echo "Triggering OSV crawl..."
-          RESPONSE=$(curl -s -w "\n%{http_code}" --max-time 30 -X POST "$API_BASE_URL/admin/osv-crawl" \
+          RESPONSE=$(curl -s -w "\n%{http_code}" --max-time 30 -X POST "$API_BASE_URL/admin/osv-crawl?force=${{ github.event_name == 'workflow_dispatch' }}" \
             -H "X-API-KEY: ${{ secrets.API_KEY }}")
           HTTP_STATUS=$(echo "$RESPONSE" | tail -1)
           BODY=$(echo "$RESPONSE" | head -n -1)
@@ -107,7 +107,7 @@ jobs:
       - name: Trigger dependency vulnerability scan
         run: |
           echo "Triggering dependency vulnerability scan..."
-          RESPONSE=$(curl -s -w "\n%{http_code}" --max-time 30 -X POST "$API_BASE_URL/admin/depscan-crawl" \
+          RESPONSE=$(curl -s -w "\n%{http_code}" --max-time 30 -X POST "$API_BASE_URL/admin/depscan-crawl?force=${{ github.event_name == 'workflow_dispatch' }}" \
             -H "X-API-KEY: ${{ secrets.API_KEY }}")
           HTTP_STATUS=$(echo "$RESPONSE" | tail -1)
           BODY=$(echo "$RESPONSE" | head -n -1)
@@ -138,7 +138,7 @@ jobs:
         timeout-minutes: 20
         run: |
           echo "Triggering code vulnerability scan..."
-          RESPONSE=$(curl -s -w "\n%{http_code}" --max-time 30 -X POST "$API_BASE_URL/admin/codescan-crawl" \
+          RESPONSE=$(curl -s -w "\n%{http_code}" --max-time 30 -X POST "$API_BASE_URL/admin/codescan-crawl?force=${{ github.event_name == 'workflow_dispatch' }}" \
             -H "X-API-KEY: ${{ secrets.API_KEY }}")
           HTTP_STATUS=$(echo "$RESPONSE" | tail -1)
           BODY=$(echo "$RESPONSE" | head -n -1)
@@ -165,7 +165,7 @@ jobs:
       - name: Trigger Dependabot PR operations
         run: |
           echo "Triggering Dependabot PR operations..."
-          RESPONSE=$(curl -s -w "\n%{http_code}" --max-time 30 -X POST "$API_BASE_URL/admin/dependabot-ops" \
+          RESPONSE=$(curl -s -w "\n%{http_code}" --max-time 30 -X POST "$API_BASE_URL/admin/dependabot-ops?force=${{ github.event_name == 'workflow_dispatch' }}" \
             -H "X-API-KEY: ${{ secrets.API_KEY }}")
           HTTP_STATUS=$(echo "$RESPONSE" | tail -1)
           BODY=$(echo "$RESPONSE" | head -n -1)

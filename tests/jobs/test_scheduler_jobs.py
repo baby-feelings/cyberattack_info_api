@@ -171,3 +171,36 @@ class TestRegisterJobs:
         register_jobs(scheduler, jobs)
 
         assert order == ["add", "add", "start"]
+
+
+class TestScheduledRunsAreNeverSkipped:
+    """アプリ内の定期実行は、直近に成功していても必ず動かす（遅れた補完 cron に、飛ばされない）。"""
+
+    def _registered_callable(self, job):
+        scheduler = MagicMock()
+        register_jobs(scheduler, [job])
+        return scheduler.add_job.call_args.args[0]
+
+    def test_force_job_is_called_with_force_true(self):
+        func = MagicMock()
+        registered = self._registered_callable(ScheduledJob("k", "K", func, 15, force=True))
+
+        registered()
+
+        func.assert_called_once_with(force=True)
+
+    def test_job_without_force_is_called_as_is(self):
+        func = MagicMock()
+        registered = self._registered_callable(ScheduledJob("p", "P", func, 15))
+
+        registered()
+
+        func.assert_called_once_with()
+
+    def test_collection_jobs_that_skip_duplicates_are_all_forced(self):
+        """重複を飛ばす処理（CrawlJob）を持つ収集ジョブは、すべて force にする。"""
+        forced = {j.label for j in build_scheduled_jobs() if j.force}
+        assert {
+            "KEV", "OSV", "DEPSCAN", "CODESCAN", "RUNTIME", "DEPSOPS",
+            "GHALERT", "REPOAUDIT", "EXTMON", "COMMITWATCH", "PROJSYNC",
+        } <= forced
