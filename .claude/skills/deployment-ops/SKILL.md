@@ -51,6 +51,10 @@ artifactに保存し、Medium以上を`python -m app.zapscan`でIssue起票（�
 FastAPIのOpenAPIに載らない`/mcp`・OAuth 2.1のルートは、ZAP専用の起動ファイル`deploy/zap/zap_app.py`が
 `app/zapscan/openapi_extras.py`の定義を足して診断対象に含める（ZAPのコンテナだけOAuthを有効化）。
 
+**`resilience-drill-reminder.yml`**: 復旧演習を忘れないよう、毎年1月・7月の1日に、チェックリスト付きの
+Issueを`gh issue create`で立てる（本文は`.github/resilience-drill-issue.md`。未完了の同名Issueがあれば
+立てない。権限は`issues: write`のみ）。演習の手順と記録は`docs/resilience.md`。
+
 **注意（dashboardの依存追加）:** Windowsで`npm install <pkg>`すると、Linux向けの
 `@emnapi/*`・`tslib`（wasm系optional依存）が`package-lock.json`から欠落し、CIの`npm ci`が
 `Missing: ... from lock file`で失敗する（Playwright追加時に実際に発生）。mainのロックを

@@ -27,6 +27,7 @@ Grafanaダッシュボードの「外部API呼び出しのリトライ発生回�
 **取得の失敗を「成功」にしない**: 取得に失敗して空の結果を返すと、0件の成功として記録され、失敗通知も
 ダッシュボードの失敗表示も出ない（MyJVNの503で10/20から新着が止まったのに気づけなかった）。
 クローラーは失敗を例外で伝え、`run_crawler`が`status=error`の記録とSlack通知を行う。
+結果の値は`CrawlStatus`（`app/crawler_logs/status.py`。StrEnum。DBの列は文字列のまま）。
 一部のページ・リポジトリの失敗を許す場合も、**1件も取れなかったら**例外にする。
 
 **新規リソース作成（POST）にはリトライを適用しない**: `create_issue`・
@@ -117,7 +118,7 @@ counters の値を crawler_logs に反映する**（OSV はエコシステム単
 （静的解析で「呼び出し元なし」と誤検知されやすい）。削除しないこと。
 
 **重複実行の防止（Issue #239）**: `run_crawler`は本体処理の前に
-`already_succeeded_recently(crawler_type)`を確認し、直近12時間（`DUPLICATE_RUN_WINDOW`。UTC日付の区切りではない。Actionsが遅れて動いても翌日の定期実行を飛ばさないため）に`status="success"`の
+`already_succeeded_recently(crawler_type)`を確認し、直近12時間（`DUPLICATE_RUN_WINDOW`。UTC日付の区切りではない。Actionsが遅れて動いても翌日の定期実行を飛ばさないため）に`CrawlStatus.SUCCESS`（`"success"`）の
 `crawler_logs`レコードがあれば`body`を呼ばずに`(0, 0, 0)`を返す。APSchedulerとGitHub
 Actions（daily-crawl.yml、「バックアップ」目的で無条件に毎日発火）の二重トリガーにより、
 全クローラーが実質1日2回実行されていた対策。`force: bool`引数（各`fetch_and_store_*`・
