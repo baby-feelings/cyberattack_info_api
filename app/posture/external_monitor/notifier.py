@@ -7,7 +7,7 @@
 from typing import Any
 
 from app.core.notifications import recipients as recipient_resolver
-from app.core.notifications.base import Notifier
+from app.core.notifications.base import Notifier, overflow_lines
 from app.core.notifications.dashboard_links import OPS_SITES
 from app.core.notifications.slack import escape_mrkdwn, truncate_for_slack
 
@@ -44,7 +44,6 @@ class SiteAlertNotifier(Notifier):
         for item in ordered[:_MAX_ITEMS]:
             icon = _ICONS.get(item["severity"], ":information_source:")
             lines.append(f"{icon} `{escape_mrkdwn(item['url'])}` {escape_mrkdwn(item['message'])}")
-        if len(ordered) > _MAX_ITEMS:
-            lines.append(f"…ほか {len(ordered) - _MAX_ITEMS}件")
+        lines += overflow_lines(len(ordered), _MAX_ITEMS)
         lines += ["", f">一覧: {OPS_SITES.url()}"]
         return truncate_for_slack("\n".join(lines))

@@ -8,7 +8,7 @@
 from typing import Any
 
 from app.core.notifications import recipients as recipient_resolver
-from app.core.notifications.base import Notifier
+from app.core.notifications.base import Notifier, overflow_lines
 from app.core.notifications.dashboard_links import DEPS_SLA
 from app.core.notifications.slack import truncate_for_slack
 
@@ -68,8 +68,7 @@ class SlaDigestNotifier(Notifier):
                     f"{item['installed_version']}（{item['severity'] or '不明'}）"
                     f" — {item['overdue_days']}日超過（期限{item['deadline_days']}日）",
                 )
-            if len(overdue) > _MAX_OVERDUE_ITEMS:
-                lines.append(f"…ほか {len(overdue) - _MAX_OVERDUE_ITEMS}件")
+            lines += overflow_lines(len(overdue), _MAX_OVERDUE_ITEMS)
 
             repos = [r for r in report["by_repo"] if r["overdue"]][:_MAX_REPOS]
             lines += ["", "*リポジトリ別の期限超過*"]

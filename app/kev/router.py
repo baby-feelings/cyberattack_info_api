@@ -29,6 +29,8 @@ logger = logging.getLogger(__name__)
 
 # 月別の追加件数（統計）の集計期間（直近 12 ヶ月）
 MONTHLY_TREND_WINDOW = timedelta(days=365)
+# 統計に出すベンダー別件数の上位の数
+TOP_VENDORS_LIMIT = 10
 
 router = APIRouter(
     prefix="/api/vulnerabilities",
@@ -152,7 +154,7 @@ def get_stats(
         db.query(Vulnerability.vendor_project, func.count(Vulnerability.id).label("cnt"))
         .group_by(Vulnerability.vendor_project)
         .order_by(func.count(Vulnerability.id).desc())
-        .limit(10)
+        .limit(TOP_VENDORS_LIMIT)
         .all()
     )
     top_vendors = [VendorStat(vendor_project=r[0], count=r[1]) for r in vendor_rows]

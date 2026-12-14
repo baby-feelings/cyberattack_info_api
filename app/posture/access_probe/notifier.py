@@ -5,7 +5,7 @@
 from typing import Any
 
 from app.core.notifications import recipients as recipient_resolver
-from app.core.notifications.base import Notifier
+from app.core.notifications.base import Notifier, overflow_lines
 from app.core.notifications.slack import DASHBOARD_URL, escape_mrkdwn, truncate_for_slack
 
 _MAX_ITEMS = 10
@@ -48,8 +48,7 @@ class AccessProbeNotifier(Notifier):
                     f"• `{escape_mrkdwn(hit['path'])}` 接続元: `{escape_mrkdwn(hit['ip'])}`"
                     f"（{escape_mrkdwn(hit['ts'])}）",
                 )
-            if len(self._ok_hits) > _MAX_ITEMS:
-                lines.append(f"…ほか {len(self._ok_hits) - _MAX_ITEMS}件")
+            lines += overflow_lines(len(self._ok_hits), _MAX_ITEMS)
             lines.append("")
         if self._anomalies:
             lines.append(

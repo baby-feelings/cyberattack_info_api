@@ -18,11 +18,10 @@ from app.core.db_utils import now_utc
 from app.mcp_server.mcp_token_store import as_utc, revoke_oauth_tokens
 from app.mcp_server.models import McpToken, OAuthClient, OAuthRefreshToken
 from app.mcp_server.oauth import refresh as oauth_refresh
+from app.mcp_server.oauth.clients import MAX_CLIENT_NAME_CHARS
 
 # クライアント名が無い（自己申告されなかった）ときの表示
 _NO_NAME = "（名前なし）"
-# 画面に出すクライアント名の最大長（自己申告のため切り詰める）
-_MAX_NAME_CHARS = 80
 
 
 def _client_name(db: Session, client_id: str) -> str:
@@ -34,7 +33,7 @@ def _client_name(db: Session, client_id: str) -> str:
         name = json.loads(row.client_info_json).get("client_name")
     except ValueError:
         name = None
-    return str(name)[:_MAX_NAME_CHARS] if name else _NO_NAME
+    return str(name)[:MAX_CLIENT_NAME_CHARS] if name else _NO_NAME
 
 
 def _iso(dt: datetime | None) -> str | None:

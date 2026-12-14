@@ -12,10 +12,11 @@ import os
 import sys
 from pathlib import Path
 
+from app.core.project import PROJECT_REPO
 from app.zapscan.issue_management import RISK_LABELS, file_github_issues, parse_alerts
 
 # GitHub Actions 以外で --repo を省略した場合の既定リポジトリ
-_DEFAULT_REPO = "baby-feelings/cyberattack_info_api"
+_DEFAULT_REPO = PROJECT_REPO
 
 
 def main(argv: list[str] | None = None) -> int:

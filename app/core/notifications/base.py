@@ -19,6 +19,14 @@ CRAWLER_LABELS: dict[str, tuple[str, str]] = {
 }
 
 
+def overflow_lines(total: int, shown: int) -> list[str]:
+    """表示しきれなかった件数の行（`…ほか N件`）。全件を表示した（total <= shown）ときは空。
+
+    通知は、先頭の数件だけを載せて、残りを件数で示す。各ドメインの通知が、同じ書式で使う。
+    """
+    return [f"…ほか {total - shown}件"] if total > shown else []
+
+
 class Notifier(ABC):
     """Slack 通知の共通フロー（Template Method）。
 

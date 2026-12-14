@@ -26,9 +26,6 @@ from app.osv.packages import POPULAR_PACKAGES
 
 logger = logging.getLogger(__name__)
 
-# 後方互換: GCS ベースのクローラーと同じエコシステム名リスト
-TARGET_ECOSYSTEMS = list(POPULAR_PACKAGES.keys())
-
 
 def _parse_osv_datetime(value: Any) -> datetime | None:
     """OSV の ISO8601 日時文字列（末尾 `Z` 可）をパースする。未設定・不正な値は None。"""
@@ -134,7 +131,7 @@ def _commit_or_rollback(db: Session) -> None:
 
 
 def _upsert_one(db: Session, rec: dict[str, Any]) -> str | None:
-    """1 件を Upsert する。戻り値は、追加した（"inserted"）・更新した（"updated"）・変更なし（None）。"""
+    """1 件を Upsert する。戻り値は、"inserted"（追加）・"updated"（更新）・None（変更なし）。"""
     existing = (
         db.query(OsvVulnerability)
         .filter(
