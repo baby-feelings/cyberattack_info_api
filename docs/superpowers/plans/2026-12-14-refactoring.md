@@ -4,8 +4,8 @@
 
 | PR | 内容 | 状態 |
 |---|---|---|
-| A+B | 重複した定数・通知の「…ほか N件」・名前のない数値と URL を 1 か所に集める。未使用の 3 件を削除 | この PR |
-| E | 60 行台の関数 4 件を分ける | 予定 |
+| A+B | 重複した定数・通知の「…ほか N件」・名前のない数値と URL を 1 か所に集める。未使用の 3 件を削除 | 完了（#689） |
+| E | 60 行台の関数 4 件を分ける | この PR |
 | D | `Settings`（`core/config.py`）をドメイン別に分ける。環境変数名は変えない | 予定 |
 | C | `app/depscan/` の 21 ファイルをサブパッケージに分ける（移動のみ） | 予定 |
 
@@ -19,3 +19,7 @@
 
 ## 確認
 pytest（新規 13 件を含む）・ruff・mypy が通ること。既存のテストが、動きが変わっていないことの根拠。
+
+## E の判断
+- 分けた関数: `osv/crawler._upsert_osv_records`（重複除去・1 件の Upsert・コミットの 3 つ）、`depscan/sbom.build_cyclonedx_sbom`（vulnerability の組み立て）、`depsops/pr_log_repository.record`（行の作成・直近の行の取得・「要確認」の記録・履歴の削除）、`depsops/runner._process_repo`（PR の判定を `_judge_prs` に）。
+- 戻り値・例外・ログ・DB の書き込み順は、変えない（既存のテストが根拠）。`_process_repo` の戻り値は、呼び出し元が使う 4 つ組のまま。
