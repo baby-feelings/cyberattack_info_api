@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
-import { render, screen, waitFor, fireEvent } from '@testing-library/react'
+import { render, screen, waitFor, fireEvent, within } from '@testing-library/react'
 import { HealthStatus } from './HealthStatus'
 import { fetchDbHealth, fetchHealth } from '../api/client'
 
@@ -14,6 +14,9 @@ const mockedFetchDbHealth = vi.mocked(fetchDbHealth)
 // /health は DB に触れない浅いチェックなので、db_connected は null（#687）
 const okHealth = { status: 'ok' as const, environment: 'production', db_connected: null }
 
+// 「API」「DB 接続」の行（role=group・名前つき）。同じ文字（正常・エラー）が 2 行に出るため、行ごとに探す
+const row = (name: string) => within(screen.getByRole('group', { name }))
+
 describe('HealthStatus', () => {
   afterEach(() => {
     vi.resetAllMocks()
@@ -25,8 +28,9 @@ describe('HealthStatus', () => {
     render(<HealthStatus />)
 
     expect(screen.getByText('サーバー稼働状況')).toBeInTheDocument()
-    await waitFor(() => expect(screen.getByText('OK')).toBeInTheDocument())
-    await waitFor(() => expect(screen.getByText('正常')).toBeInTheDocument())
+    await waitFor(() => expect(row('API').getByText('正常')).toBeInTheDocument())
+    await waitFor(() => expect(row('DB 接続').getByText('正常')).toBeInTheDocument())
+    expect(screen.queryByText('OK')).not.toBeInTheDocument()
     expect(screen.getByText('API')).toBeInTheDocument()
     expect(screen.getByText('DB 接続')).toBeInTheDocument()
     // 実行環境の行は表示しない（本番では常に同じ値で、情報にならないため）
@@ -34,31 +38,32 @@ describe('HealthStatus', () => {
     expect(screen.queryByText('本番環境')).not.toBeInTheDocument()
   })
 
-  it('shows API OK and DB error independently when only the DB is down', async () => {
+  it('shows API normal and DB error independently when only the DB is down', async () => {
     mockedFetchHealth.mockResolvedValueOnce(okHealth)
     mockedFetchDbHealth.mockResolvedValueOnce({ db_connected: false })
     render(<HealthStatus />)
 
-    await waitFor(() => expect(screen.getByText('OK')).toBeInTheDocument())
-    await waitFor(() => expect(screen.getByText('エラー')).toBeInTheDocument())
+    await waitFor(() => expect(row('API').getByText('正常')).toBeInTheDocument())
+    await waitFor(() => expect(row('DB 接続').getByText('エラー')).toBeInTheDocument())
   })
 
-  it('shows the DB error when the DB check itself fails, while the API stays OK', async () => {
+  it('shows the DB error when the DB check itself fails, while the API stays normal', async () => {
     mockedFetchHealth.mockResolvedValueOnce(okHealth)
     mockedFetchDbHealth.mockRejectedValueOnce(new Error('API error 403: /health/db'))
     render(<HealthStatus />)
 
-    await waitFor(() => expect(screen.getByText('OK')).toBeInTheDocument())
-    await waitFor(() => expect(screen.getByText('エラー')).toBeInTheDocument())
+    await waitFor(() => expect(row('API').getByText('正常')).toBeInTheDocument())
+    await waitFor(() => expect(row('DB 接続').getByText('エラー')).toBeInTheDocument())
   })
 
-  it('shows UNREACHABLE when the health check fails', async () => {
+  it('shows an error on the API row when the health check fails', async () => {
     mockedFetchHealth.mockRejectedValueOnce(new Error('network error'))
     mockedFetchDbHealth.mockRejectedValueOnce(new Error('network error'))
     render(<HealthStatus />)
 
-    await waitFor(() => expect(screen.getByText('UNREACHABLE')).toBeInTheDocument())
-    await waitFor(() => expect(screen.getByText('エラー')).toBeInTheDocument())
+    await waitFor(() => expect(row('API').getByText('エラー')).toBeInTheDocument())
+    await waitFor(() => expect(row('DB 接続').getByText('エラー')).toBeInTheDocument())
+    expect(screen.queryByText('UNREACHABLE')).not.toBeInTheDocument()
   })
 
   it('re-fetches both checks when the refresh button is clicked', async () => {
@@ -73,7 +78,7 @@ describe('HealthStatus', () => {
     await waitFor(() => expect(mockedFetchDbHealth).toHaveBeenCalledTimes(2))
   })
 
-  it('shows a degraded status as its raw uppercased value, not UNREACHABLE', async () => {
+  it('shows a degraded status as its raw uppercased value, not an error', async () => {
     mockedFetchHealth.mockResolvedValueOnce({
       status: 'degraded', environment: 'production', db_connected: null,
     })

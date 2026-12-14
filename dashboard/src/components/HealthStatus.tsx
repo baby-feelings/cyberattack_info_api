@@ -11,7 +11,12 @@ function StatusRow({ icon, label, loading, ok, text }: {
   text: string
 }) {
   return (
-    <div className="flex items-center justify-between rounded-xl bg-slate-800/60 px-3 py-2.5">
+    // role=group と名前（label）で、行を 1 つのまとまりとして読み上げられる（テストでも行ごとに探せる）
+    <div
+      role="group"
+      aria-label={label}
+      className="flex items-center justify-between rounded-xl bg-slate-800/60 px-3 py-2.5"
+    >
       <div className="flex items-center gap-2">
         {icon}
         <span className="text-sm text-slate-400">{label}</span>
@@ -30,6 +35,14 @@ function StatusRow({ icon, label, loading, ok, text }: {
       </div>
     </div>
   )
+}
+
+// 「API」の行の文言。「DB 接続」の行と同じ「正常」／「エラー」にそろえる。
+// それ以外（degraded など）は、サーバーが返した値を、そのまま大文字で出す
+function apiStatusText(error: boolean, data: HealthResponse | null): string {
+  if (error) return 'エラー'
+  if (data?.status === 'ok') return '正常'
+  return data?.status.toUpperCase() ?? ''
 }
 
 export function HealthStatus() {
@@ -88,7 +101,7 @@ export function HealthStatus() {
           label="API"
           loading={loading}
           ok={isOk}
-          text={error ? 'UNREACHABLE' : (data?.status.toUpperCase() ?? '')}
+          text={apiStatusText(error, data)}
         />
         <StatusRow
           icon={<Database size={14} className="text-slate-500" />}

@@ -203,8 +203,9 @@ http(s)のみリンクにする（`javascript:`等を弾くXSS対策）。
 - **基準時刻**: 履歴を取得した時点で更新する（画面を開いた時刻のままだと、経過時間を短く表示する）。履歴は10分ごとに取り直す
 
 ## サーバー稼働状況（HealthStatus.tsx）
-「API」と「DB 接続」を、行を分けて表示する（#687）。「API」は `/health`（OK／DEGRADED／UNREACHABLE。DB に触れない）、
-「DB 接続」は `/health/db`（正常／エラー。鍵が必要）。2 つは `Promise.allSettled` で別々に取るため、片方が失敗しても
+「API」と「DB 接続」を、行を分けて表示する（#687）。「API」は `/health`（正常／エラー。DEGRADED などは値をそのまま出す。DB に触れない）、
+「DB 接続」は `/health/db`（正常／エラー。鍵が必要）。文言は、2 行とも「正常」「エラー」でそろえる。
+同じ文字が 2 行に出るため、各行は `role="group"`＋名前（label）で、テストは行ごとに探す。2 つは `Promise.allSettled` で別々に取るため、片方が失敗しても
 もう片方は表示する（DB の確認が失敗したら「DB 接続」だけエラー）。`/health/db` は Neon を起こすため、画面を開いたときと
 「再確認」を押したときだけ呼び、定期の再取得はしない。**「実行環境」の行は表示しない**
 （本番では常に「本番環境」で情報にならず、常に緑のチェックが付いて稼働の判定と紛らわしかったため削除）。
@@ -259,7 +260,7 @@ GitHub のセキュリティアラート（`/api/github-alerts`）・リポジ�
   （CORSプリフライトなし・本番API/キー不要）。クエリ（検索・フィルター・ページ）に実際に反応する。
   上書きは`api.override(method, path, handler)`、リクエスト検証は`api.requestsTo`/`lastQuery`。
 - **`api`フィクスチャは`{ auto: true }`必須**。テストが引数に取らないとモックが有効化されず、
-  実サーバーのSPAフォールバックHTMLを`res.json()`して`UNREACHABLE`になる（実際にハマった）。
+  実サーバーのSPAフォールバックHTMLを`res.json()`して「API」の行が「エラー」になる（実際にハマった）。
 - **ESLint**: `npm run lint`をCIで実行する（`--max-warnings 22`）。`react-hooks/set-state-in-effect`と
   `react-refresh/only-export-components`は既存コードに多数あり、バグ検出ではないため警告に下げて件数を
   固定した（歯止め。減らしたら上限も下げる）。`coverage/`等の生成物は対象外。
