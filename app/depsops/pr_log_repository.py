@@ -21,6 +21,67 @@ class PrLogRepository:
     def __init__(self, db: Session) -> None:
         self._db = db
 
+    @staticmethod
+    def _new_row(
+        item: dict[str, Any], action: str, reason: str | None, processed_at: datetime,
+    ) -> DependabotPrLog:
+        """判定結果（1 件）から、履歴の 1 行を作る。"""
+        return DependabotPrLog(
+            repo_full_name=item["repo_full_name"],
+            pr_number=item["pr_number"],
+            title=item["title"],
+            action=action,
+            reason=reason,
+            is_security_update=item.get("is_security_update"),
+            compatibility_badge_url=item.get("compatibility_badge_url"),
+            repo_visibility=item.get("repo_visibility"),
+            processed_at=processed_at,
+        )
+
+    def _latest_row(self, item: dict[str, Any]) -> DependabotPrLog | None:
+        """同じ PR の、直近の履歴の行（無ければ None）。"""
+        return (
+            self._db.query(DependabotPrLog)
+            .filter(
+                DependabotPrLog.repo_full_name == item["repo_full_name"],
+                DependabotPrLog.pr_number == item["pr_number"],
+            )
+            .order_by(DependabotPrLog.processed_at.desc(), DependabotPrLog.id.desc())
+            .first()
+        )
+
+    def _record_flagged(self, item: dict[str, Any], processed_at: datetime) -> None:
+        """「要確認」の PR を記録する。
+
+        同じ理由で「要確認」のまま続く PR は毎日行を追記せず、既存行の判定日時を更新する
+        （理由・セキュリティ判定が変わった場合のみ新しい行として履歴に残す）。
+        """
+        latest = self._latest_row(item)
+        if (
+            latest is not None
+            and latest.action == "flagged"
+            and latest.reason == item.get("reason")
+            and latest.is_security_update == item.get("is_security_update")
+        ):
+            latest.title = item["title"]
+            latest.compatibility_badge_url = item.get("compatibility_badge_url")
+            latest.repo_visibility = item.get("repo_visibility")
+            latest.processed_at = processed_at
+            return
+        self._db.add(self._new_row(item, "flagged", item.get("reason"), processed_at))
+
+    def _delete_history(self, item: dict[str, Any]) -> None:
+        """解決済みの PR の、履歴の全行を削除する。
+
+        DEPSOPS 外の要因で解消した PR は履歴を残さない。「未解決」件数は最新状態が"flagged"の
+        PR のみを数えるため集計は変わらず、毎日追記される"flagged"行の肥大化も解消できる
+        （自動マージ"merged"の記録は残す）。
+        """
+        self._db.query(DependabotPrLog).filter(
+            DependabotPrLog.repo_full_name == item["repo_full_name"],
+            DependabotPrLog.pr_number == item["pr_number"],
+        ).delete(synchronize_session=False)
+
     def record(
         self,
         merged: list[dict[str, Any]],
@@ -34,59 +95,11 @@ class PrLogRepository:
         履歴テーブル。Slack 通知（実行時点のスナップショットのみ）とは別に保持する。
         """
         for item in merged:
-            self._db.add(DependabotPrLog(
-                repo_full_name=item["repo_full_name"],
-                pr_number=item["pr_number"],
-                title=item["title"],
-                action="merged",
-                reason=None,
-                is_security_update=item.get("is_security_update"),
-                compatibility_badge_url=item.get("compatibility_badge_url"),
-                repo_visibility=item.get("repo_visibility"),
-                processed_at=processed_at,
-            ))
+            self._db.add(self._new_row(item, "merged", None, processed_at))
         for item in flagged:
-            # 同じ理由で「要確認」のまま続くPRは毎日行を追記せず、既存行の判定日時を更新する
-            # （理由・セキュリティ判定が変わった場合のみ新しい行として履歴に残す）
-            latest = (
-                self._db.query(DependabotPrLog)
-                .filter(
-                    DependabotPrLog.repo_full_name == item["repo_full_name"],
-                    DependabotPrLog.pr_number == item["pr_number"],
-                )
-                .order_by(DependabotPrLog.processed_at.desc(), DependabotPrLog.id.desc())
-                .first()
-            )
-            if (
-                latest is not None
-                and latest.action == "flagged"
-                and latest.reason == item.get("reason")
-                and latest.is_security_update == item.get("is_security_update")
-            ):
-                latest.title = item["title"]
-                latest.compatibility_badge_url = item.get("compatibility_badge_url")
-                latest.repo_visibility = item.get("repo_visibility")
-                latest.processed_at = processed_at
-                continue
-            self._db.add(DependabotPrLog(
-                repo_full_name=item["repo_full_name"],
-                pr_number=item["pr_number"],
-                title=item["title"],
-                action="flagged",
-                reason=item.get("reason"),
-                is_security_update=item.get("is_security_update"),
-                compatibility_badge_url=item.get("compatibility_badge_url"),
-                repo_visibility=item.get("repo_visibility"),
-                processed_at=processed_at,
-            ))
-        # 解決済み（DEPSOPS外の要因で解消）のPRは履歴を残さず、そのPRの全行を削除する。
-        # 「未解決」件数は最新状態が"flagged"のPRのみを数えるため集計は変わらず、
-        # 毎日追記される"flagged"行の肥大化も解消できる（自動マージ"merged"の記録は残す）
+            self._record_flagged(item, processed_at)
         for item in resolved or []:
-            self._db.query(DependabotPrLog).filter(
-                DependabotPrLog.repo_full_name == item["repo_full_name"],
-                DependabotPrLog.pr_number == item["pr_number"],
-            ).delete(synchronize_session=False)
+            self._delete_history(item)
         self._db.commit()
 
     def find_resolved_flagged(

@@ -81,6 +81,35 @@ def _add_component(
     return components[key]["bom-ref"]
 
 
+def _build_vulnerability(
+    finding: DependencyFinding, bom_ref: str, analysis: dict[str, Any] | None,
+) -> dict[str, Any]:
+    """1 件の検知を、CycloneDX の vulnerability（affects で component の bom-ref を参照）にする。"""
+    vuln: dict[str, Any] = {
+        "id": finding.osv_id,
+        "source": {"name": "OSV", "url": osv_vulnerability_url(finding.osv_id)},
+        "description": finding.summary,
+        "affects": [{"ref": bom_ref}],
+    }
+    if finding.cve_ids:
+        vuln["references"] = [
+            {"id": cve_id, "source": {"name": "NVD"}} for cve_id in finding.cve_ids
+        ]
+    if finding.severity or finding.cvss_score is not None:
+        rating: dict[str, Any] = {}
+        if finding.severity:
+            rating["severity"] = finding.severity.lower()
+        if finding.cvss_score is not None:
+            rating["score"] = finding.cvss_score
+            rating["method"] = "CVSSv3"
+        vuln["ratings"] = [rating]
+    if finding.fixed_versions:
+        vuln["recommendation"] = f"Upgrade to {', '.join(finding.fixed_versions)}"
+    if analysis:
+        vuln["analysis"] = analysis
+    return vuln
+
+
 def build_cyclonedx_sbom(
     repo_full_name: str, findings: list[DependencyFinding],
     inventory: Sequence[RepoDependency] | None = None,
@@ -109,33 +138,10 @@ def build_cyclonedx_sbom(
         bom_ref = _add_component(
             components, finding.ecosystem, finding.package_name, finding.installed_version,
         )
-
-        vuln: dict[str, Any] = {
-            "id": finding.osv_id,
-            "source": {"name": "OSV", "url": osv_vulnerability_url(finding.osv_id)},
-            "description": finding.summary,
-            "affects": [{"ref": bom_ref}],
-        }
-        if finding.cve_ids:
-            vuln["references"] = [
-                {"id": cve_id, "source": {"name": "NVD"}} for cve_id in finding.cve_ids
-            ]
-        if finding.severity or finding.cvss_score is not None:
-            rating: dict[str, Any] = {}
-            if finding.severity:
-                rating["severity"] = finding.severity.lower()
-            if finding.cvss_score is not None:
-                rating["score"] = finding.cvss_score
-                rating["method"] = "CVSSv3"
-            vuln["ratings"] = [rating]
-        if finding.fixed_versions:
-            vuln["recommendation"] = f"Upgrade to {', '.join(finding.fixed_versions)}"
         analysis = (analysis_by_finding or {}).get(
             (finding.ecosystem, finding.package_name, finding.osv_id),
         )
-        if analysis:
-            vuln["analysis"] = analysis
-        vulnerabilities.append(vuln)
+        vulnerabilities.append(_build_vulnerability(finding, bom_ref, analysis))
 
     return {
         "bomFormat": "CycloneDX",

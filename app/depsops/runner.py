@@ -52,6 +52,33 @@ def _open_alert_package_names(repo: GitHubRepo, full_name: str) -> set[str] | No
     return {a["dependency"]["package"]["name"] for a in alerts}
 
 
+def _judge_prs(
+    judge: PrJudge, prs: list[dict[str, Any]], full_name: str,
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]], int]:
+    """各 PR を判定する。戻り値は (自動マージした PR, 要確認の PR, 処理に失敗した PR の数)。
+
+    個別の PR の HTTPError はその PR だけ握りつぶし、件数として数える（残りの PR は続ける）。
+    """
+    merged: list[dict[str, Any]] = []
+    flagged: list[dict[str, Any]] = []
+    error_count = 0
+    for pr in prs:
+        try:
+            action, item = judge.judge(pr)
+        except httpx.HTTPError as exc:
+            logger.warning(
+                "DEPSOPS: failed to process %s#%d: %s", full_name, pr["number"], exc,
+            )
+            error_count += 1
+            continue
+
+        if action == "merged" and item is not None:
+            merged.append(item)
+        elif action == "flagged" and item is not None:
+            flagged.append(item)
+    return merged, flagged, error_count
+
+
 def _process_repo(
     db: Session, full_name: str, token: str | None = None,
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]], int]:
@@ -101,22 +128,8 @@ def _process_repo(
     judge = PrJudge(
         repo, has_ci=has_ci, alert_package_names=_open_alert_package_names(repo, full_name),
     )
-    for pr in prs:
-        try:
-            action, item = judge.judge(pr)
-        except httpx.HTTPError as exc:
-            logger.warning(
-                "DEPSOPS: failed to process %s#%d: %s", full_name, pr["number"], exc,
-            )
-            error_count += 1
-            continue
-
-        if action == "merged" and item is not None:
-            merged.append(item)
-        elif action == "flagged" and item is not None:
-            flagged.append(item)
-
-    return merged, flagged, resolved, error_count
+    judged_merged, judged_flagged, judge_errors = _judge_prs(judge, prs, full_name)
+    return judged_merged, judged_flagged, resolved, error_count + judge_errors
 
 
 def scan_target_repos(
