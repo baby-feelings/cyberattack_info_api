@@ -5,7 +5,8 @@
 import json
 
 from app.core.ecosystem import Ecosystem
-from app.depscan import reachability, registry_client, sbom
+from app.depscan.export import sbom
+from app.depscan.scan import reachability, registry_client
 from app.osv.packages import POPULAR_PACKAGES
 
 

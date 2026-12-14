@@ -1,6 +1,6 @@
 """検知結果を対象リポジトリ自身の GitHub Issue へ自動起票する共通処理。
 
-DEPSCAN（`app.depscan.issue_management`）と CODESCAN（`app.codescan.issue_management`）は
+DEPSCAN（`app.depscan.issues.issue_management`）と CODESCAN（`app.codescan.issue_management`）は
 「新規検知をリポジトリ単位でグルーピングし、同名の Open Issue があればコメント追記、
 無ければ新規作成する」という同一の手順を踏むが、Issueタイトル・本文の整形方法・
 ログ接頭辞（"DEPSCAN"/"CODESCAN"）のみが異なる。この共通の手順のみをここに切り出し、

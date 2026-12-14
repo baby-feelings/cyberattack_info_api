@@ -3,7 +3,7 @@ import logging
 
 from app.core.config import settings
 from app.core.database import SessionLocal
-from app.depscan.filters import DepscanListFilter
+from app.depscan.api.filters import DepscanListFilter
 from app.posture.sla.notifier import SlaDigestNotifier
 from app.posture.sla.policy import SlaPolicy
 from app.posture.sla.report import build_report

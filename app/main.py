@@ -28,13 +28,13 @@ from app.core.net.rate_limit import RateLimitMiddleware
 from app.core.net.security_headers import SecurityHeadersMiddleware
 from app.core.schemas import DbHealthResponse, HealthResponse
 from app.crawler_logs.router import router as crawler_logs_router
-from app.depscan.asset_context_router import admin_router as depscan_asset_admin_router
-from app.depscan.asset_context_router import router as depscan_asset_router
+from app.depscan.api.asset_context_router import admin_router as depscan_asset_admin_router
+from app.depscan.api.asset_context_router import router as depscan_asset_router
+from app.depscan.api.router import admin_router as depscan_admin_router
+from app.depscan.api.router import router as depscan_router
+from app.depscan.api.stats_router import router as depscan_stats_router
+from app.depscan.export.sbom_router import router as depscan_sbom_router
 from app.depscan.inventory.router import router as depscan_inventory_router
-from app.depscan.router import admin_router as depscan_admin_router
-from app.depscan.router import router as depscan_router
-from app.depscan.sbom_router import router as depscan_sbom_router
-from app.depscan.stats_router import router as depscan_stats_router
 from app.depsops.router import admin_router as depsops_admin_router
 from app.depsops.router import router as depsops_router
 from app.jobs.domain_metrics import register_domain_metrics

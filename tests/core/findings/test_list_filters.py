@@ -12,7 +12,7 @@ from fastapi import HTTPException
 from app.codescan.filters import CodescanListFilter
 from app.codescan.models import CodeFinding
 from app.core.findings.list_filters import RepoFindingFilter
-from app.depscan.filters import DepscanListFilter
+from app.depscan.api.filters import DepscanListFilter
 from app.depscan.models import DependencyFinding
 from app.kev.filters import KevListFilter
 from app.kev.models import Vulnerability

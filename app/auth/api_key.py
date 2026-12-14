@@ -78,7 +78,7 @@ def require_api_key_or_session(
     """`X-API-KEY`（フルアクセス）または `Authorization: Bearer <セッションJWT>`
     （GitHub ログイン済みの任意のユーザー）のいずれかを要求する共通認証依存関数。
 
-    元々 DEPSCAN（`app.depscan.router._resolve_access`）にのみ実装されていた
+    元々 DEPSCAN（`app.depscan.api.router._resolve_access`）にのみ実装されていた
     「X-API-KEY または セッション JWT を検証する」というコアロジックをここに
     切り出したもの（DRY原則）。DEPSCAN はこの関数をそのまま `_resolve_access`
     として使い、戻り値（セッション認証時はログインユーザー名）を本人所有

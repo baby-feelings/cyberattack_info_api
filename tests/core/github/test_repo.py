@@ -166,7 +166,7 @@ class TestCreateAndCommentAndClose:
 
 
 # ──────────────────────────────────────────────────────────────
-# app.depscan.crawler
+# app.depscan.scan.crawler
 # ──────────────────────────────────────────────────────────────
 
 

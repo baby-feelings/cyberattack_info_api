@@ -6,7 +6,7 @@ os.environ.setdefault("API_KEY", "test-api-key-for-pytest")
 os.environ.setdefault("ENVIRONMENT", "development")
 
 from app.codescan.filters import CodescanListFilter  # noqa: E402
-from app.depscan.filters import DepscanListFilter  # noqa: E402
+from app.depscan.api.filters import DepscanListFilter  # noqa: E402
 from app.posture.finding_exceptions.filters import ExceptableFindingFilter  # noqa: E402
 from app.posture.finding_exceptions.models import KIND_CODE, KIND_DEPENDENCY  # noqa: E402
 

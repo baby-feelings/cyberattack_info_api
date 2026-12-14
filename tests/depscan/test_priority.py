@@ -1,6 +1,6 @@
-"""app.depscan.priority（DEPSCANの説明可能な優先度推薦、Issue #135）のテスト。
+"""app.depscan.api.priority（DEPSCANの説明可能な優先度推薦、Issue #135）のテスト。
 
-app.depscan.router から切り出したモジュール。元は tests/depscan/test_depscan.py の
+app.depscan.api.router から切り出したモジュール。元は tests/depscan/test_depscan.py の
 TestFetchKevMap・TestComputePriorityReasonsとしてテストされていたものを、
 モジュール分割に合わせて移動した（アサーション内容は変更していない）。
 GET /api/depscan 経由の統合テスト（priority_reasons フィールド）は
@@ -13,8 +13,8 @@ os.environ.setdefault("DATABASE_URL", "sqlite:///./test.db")
 os.environ.setdefault("API_KEY", "test-api-key-for-pytest")
 os.environ.setdefault("ENVIRONMENT", "development")
 
+from app.depscan.api.priority import compute_priority_reasons, fetch_kev_map  # noqa: E402
 from app.depscan.models import DependencyFinding  # noqa: E402
-from app.depscan.priority import compute_priority_reasons, fetch_kev_map  # noqa: E402
 from app.depscan.schemas import RepoAssetContextOut  # noqa: E402
 from app.kev.models import Vulnerability  # noqa: E402
 

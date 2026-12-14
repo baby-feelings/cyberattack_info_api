@@ -1,6 +1,6 @@
 """GitHub ログイン経由のオンデマンド DEPSCAN スキャンモジュール。
 
-`app.depscan.crawler` の毎日の定期実行（`GITHUB_USERNAME` 専用）とは独立した経路。
+`app.depscan.scan.crawler` の毎日の定期実行（`GITHUB_USERNAME` 専用）とは独立した経路。
 DEPSCAN ダッシュボードにログインした任意の GitHub アカウント自身のリポジトリを
 その場でスキャンし、進捗を `UserScan` テーブルに記録する。crawler_logs への記録は
 （baby-feelings 向けの毎日クロールとは異なる経路のため）一切行わない。
@@ -21,13 +21,13 @@ from app.auth.account_store import get_webhook_for_user
 from app.core.database import SessionLocal
 from app.core.db_utils import now_utc
 from app.core.runner.user_scan import UserScanJob
-from app.depscan.finding_builder import build_findings
 from app.depscan.inventory import RepoDependencyRepository
-from app.depscan.issue_management import file_github_issues
-from app.depscan.manifests import collect_dependencies
+from app.depscan.issues.issue_management import file_github_issues
+from app.depscan.issues.notifier import notify_dependency_findings
 from app.depscan.models import UserScan
-from app.depscan.notifier import notify_dependency_findings
 from app.depscan.repository import DependencyFindingRepository
+from app.depscan.scan.finding_builder import build_findings
+from app.depscan.scan.manifests import collect_dependencies
 
 logger = logging.getLogger(__name__)
 

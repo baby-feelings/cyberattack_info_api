@@ -45,7 +45,7 @@ class TestRecorder:
 
 class TestMiddleware:
     def test_state_changing_admin_calls_are_recorded_with_the_path_only(self, client, db_session):
-        with patch("app.depscan.router.run_in_background"):
+        with patch("app.depscan.api.router.run_in_background"):
             client.post("/admin/depscan-crawl?force=true", headers=HEADERS)
 
         [row] = db_session.query(AuditLog).all()

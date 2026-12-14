@@ -7,6 +7,12 @@ description: DEPSCAN（GitHub全リポジトリの依存ライブラリ脆弱性
 
 
 ## 構成（役割ごとのモジュール）
+`app/depscan/`は、共通の土台（`models.py`・`schemas.py`・`repository.py`・`inventory/`）を直下に置き、
+残りは役割ごとのサブパッケージに分かれる（移動のみ。importは`app.depscan.scan.crawler`の形）。
+`scan/`〈crawler・user_scan・manifests・finding_builder・reachability・reachability_scan・registry_client・
+source_files〉・`issues/`〈issue_management・notifier〉・`export/`〈sbom・sbom_router〉・
+`api/`〈router・stats_router・asset_context_router・filters・priority〉。`tests/depscan/test_package_layout.py`が配置を固定する。
+以下のファイル名は、この配置の中のモジュール名で読む。
 `crawler.py`はジョブの組み立てだけ（`_DepscanJob`=`CrawlJob`のTemplate Method・`fetch_and_scan_dependencies`）。
 実装は役割ごとに分かれる: `manifests.py`（ロックファイルの収集とパース。`collect_dependencies`）・
 `finding_builder.py`（OSV照合と検知レコードの構築。`FindingBuilder`/`build_findings`）・
@@ -47,7 +53,7 @@ OSVは影響範囲の上限（`last_affected`）しか載せない脆弱性が�
 PYSEC-2026-3804は「〜1.14.0」）、`fixed`イベントだけを見ると`fixed_versions`が空になって
 「修正版なし」と誤表示される（実際はPyPIの1.15.0へ上げれば解消した）。`build_findings`は
 `fixed`が空のときだけ`_infer_fixed_versions`で補う: 対象パッケージ（エコシステム一致・
-PyPI流の名前正規化）の`last_affected`を集め、`app.depscan.registry_client.fetch_latest_version`
+PyPI流の名前正規化）の`last_affected`を集め、`app.depscan.scan.registry_client.fetch_latest_version`
 （PyPI・npm・RubyGems・crates.io・Pub）で最新版を引き、**全ての`last_affected`より新しい
 場合のみ**それを`fixed_versions`にする。版の大小は数値のみの表記（1.2.3）に限って比較し、
 プレリリース等は補わない（誤って「修正版」と示すより安全）。最新版は「影響を受けない版の目安」で
@@ -57,7 +63,7 @@ PyPI流の名前正規化）の`last_affected`を集め、`app.depscan.registry_
 反映する（一時的に引けなかった回に空で上書きして既知の修正版を消さないため）。
 
 ## DEPSCAN の新規検知は GitHub Issue としても自動起票する（issue_management.py）
-`app.depscan.issue_management.file_github_issues`（実体は`DepscanIssueReporter`。共通の手順は
+`app.depscan.issues.issue_management.file_github_issues`（実体は`DepscanIssueReporter`。共通の手順は
 `app.core.findings.issue_filing.IssueReporter`の Template Method）が、新規検知を検知された
 リポジトリ自身に Issue として起票する（Slack通知と同じ `new_snapshots` を使用）。「リポジトリ単位でグルーピング
 → タイトル固定文字列でOpen Issueを検索 → あれば `add_issue_comment` で追記、無ければ
@@ -66,7 +72,7 @@ PyPI流の名前正規化）の`last_affected`を集め、`app.depscan.registry_
 （`app.codescan.issue_management`）と完全に同一のため、`app.core.findings.issue_filing
 .file_or_update_repo_issues` に共通化してある。各ドメインは Issue タイトル・本文整形関数
 （クロージャ）・ログ接頭辞のみを渡す（DRY原則。差分はここに集約する）。本文の整形ロジック
-（`format_package_lines`）自体は Slack 通知（`app.depscan.notifier`）と共有するため
+（`format_package_lines`）自体は Slack 通知（`app.depscan.issues.notifier`）と共有するため
 `app.core.findings.finding_format` に切り出してある。
 
 `close_resolved_repo_issues` が、DEPSCAN の再スキャンで「そのリポジトリの未解決 finding が
@@ -80,7 +86,7 @@ PyPI流の名前正規化）の`last_affected`を集め、`app.depscan.registry_
 
 ## DEPSCAN の到達可能性（reachability）ヒューリスティック判定
 「脆弱な依存が存在すること」と「実際に到達・悪用可能であること」は別問題（依存スキャナの
-偽陽性の主因は到達不能コードの検知）。`app.depscan.reachability`が、脆弱なパッケージが
+偽陽性の主因は到達不能コードの検知）。`app.depscan.scan.reachability`が、脆弱なパッケージが
 リポジトリのソースコード内で実際に**import/require/useされているか**（importレベルのみ。
 関数呼び出しレベルの解析はスコープ外）を判定する。エコシステムごとの規則（拡張子・候補名・import の正規表現）は
 `EcosystemRule`に1件ずつまとめてあり、エコシステムの追加はここに足すだけ。名前は`Ecosystem`
@@ -107,18 +113,18 @@ Packagist・Hexは最も精度が低いbest-effort。`get_source_files`が対象
   `PUT /admin/depscan/assets/{owner}/{repo}`で手動設定（Upsert）。低頻度更新のため
   DB＋管理API方式を採用し、静的設定ファイル方式（変更にデプロイが必要）は見送った
 - `GET /api/depscan`のレスポンスには`repo_visibility`（フラット）・`asset_context`
-  （ネスト、未設定なら`null`）として埋め込む。`app.depscan.priority.fetch_asset_context_map`
+  （ネスト、未設定なら`null`）として埋め込む。`app.depscan.api.priority.fetch_asset_context_map`
   が一覧取得のたびに該当リポジトリ群をまとめて1回で問い合わせる（N+1回避）
 - `GET /api/depscan/assets`で設定済みの資産コンテキストを一覧取得できる（未設定は含まれない）
 
-## DEPSCAN の説明可能な優先度推薦（Issue #135：priority_reasons、app/depscan/priority.py）
+## DEPSCAN の説明可能な優先度推薦（Issue #135：priority_reasons、app/depscan/api/priority.py）
 #131・#127（EPSS）・#132（到達可能性）の実装完了を前提に、「なぜその脆弱性の優先度が
 高いと判断されたか」を機械可読な理由コード配列として提示する。
 
 - `DependencyFinding.cve_ids`（JSON配列）: OSVエントリの`aliases`から`CVE-`始まりの
   IDのみ抽出して保存する（`build_findings`が設定）。OSV ID単独ではKEVテーブルの
   `cve_id`と直接対応しないため、突合用に別途保持する
-- `GET /api/depscan`のレスポンスの`priority_reasons`は`app.depscan.priority
+- `GET /api/depscan`のレスポンスの`priority_reasons`は`app.depscan.api.priority
   .compute_priority_reasons`が判定する（複数該当可）:
   - `kev_listed`: `cve_ids`のいずれかがCISA KEVに掲載されている
   - `epss_high`: KEV側マッチレコードの`epss_score`が`_EPSS_HIGH_THRESHOLD`（0.5）以上
@@ -163,7 +169,7 @@ OpenSSF malicious-packages 由来の勧告は、**脆弱性ではなくマルウ
   （`SlaDigestNotifier`。期限超過が0件でも送る）。登録済み他ユーザー向けは対象外
 - ダッシュボードは、「依存ライブラリ」タブの小タブ「対応状況」（`SlaPanel`）。E2EはDEP-27
 
-## DEPSCAN のSBOMエクスポート（Issue #133：CycloneDX/SPDX、app/depscan/sbom.py）
+## DEPSCAN のSBOMエクスポート（Issue #133：CycloneDX/SPDX、app/depscan/export/sbom.py）
 OWASP Top 10:2025「ソフトウェアサプライチェーンの失敗」対策。**対応範囲はエクスポート
 （読み取り専用）のみ**で、外部SBOMの入力受け付け・VEX拡張はスコープ外。
 
@@ -386,7 +392,7 @@ Organization全体への一括デフォルト設定が無い）:
   `/auth/github/callback` が数十秒だけ有効な使い捨て交換コードを`?depscan_code=...`で
   フロントエンドへ渡し、フロントエンドが即座に`POST /auth/exchange`でセッションJWTと
   交換、以降`Authorization: Bearer <token>`を`localStorage`経由で使う
-- **`/api/depscan`系の認証**: `_resolve_access`（`app.depscan.router`。統計・SBOMの各ルーターも同じ依存を使う）が
+- **`/api/depscan`系の認証**: `_resolve_access`（`app.depscan.api.router`。統計・SBOMの各ルーターも同じ依存を使う）が
   `X-API-KEY`（フルアクセス）または `Authorization: Bearer <セッションJWT>` を検証。
   セッション認証時は`owner`を強制的にログインユーザー名で上書きし、`repo`パラメータで
   他人のリポジトリを直接指定しても403。**検証ロジック自体（`hmac.compare_digest`での
@@ -441,7 +447,7 @@ DEPSCANのGitHubログインを土台に、任意のユーザーが自分専用�
   無いままDEPSOPSの自動マージのようなリポジトリ変更操作を行うのは想定外の驚きになる
   ため、Webhook登録をopt-inのゲートとして使う）。`USER_CRAWL_CRON_HOUR_UTC`/
   `MINUTE_UTC`で毎日実行、`POST /admin/user-crawl`で手動実行も可能
-- **Issue起票・PRマージの権限分離**: `app.depscan.issue_management.file_github_issues`・
+- **Issue起票・PRマージの権限分離**: `app.depscan.issues.issue_management.file_github_issues`・
   `app.codescan.issue_management.file_github_issues`・`app.depsops.runner._process_repo`（判定は`PrJudge`）
   にいずれも`token`引数（省略時`settings.GITHUB_TOKEN`）を追加した。`GITHUB_TOKEN`
   （baby-feelings専用PAT）には他ユーザーのプライベートリポジトリへの書き込み権限が

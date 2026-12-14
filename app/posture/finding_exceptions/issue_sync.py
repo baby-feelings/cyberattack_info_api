@@ -12,8 +12,8 @@ from app.codescan.issue_management import close_resolved_repo_issues as close_co
 from app.codescan.issue_management import file_github_issues as file_code_issues
 from app.core.config import settings
 from app.core.database import SessionLocal
-from app.depscan.issue_management import close_resolved_repo_issues
-from app.depscan.issue_management import file_github_issues as file_dependency_issues
+from app.depscan.issues.issue_management import close_resolved_repo_issues
+from app.depscan.issues.issue_management import file_github_issues as file_dependency_issues
 from app.posture.finding_exceptions.matching import findings_for, snapshot_of
 from app.posture.finding_exceptions.models import KIND_DEPENDENCY, FindingException
 

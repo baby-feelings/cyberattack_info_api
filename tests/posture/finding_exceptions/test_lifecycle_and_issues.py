@@ -8,7 +8,7 @@ os.environ.setdefault("API_KEY", "test-api-key-for-pytest")
 os.environ.setdefault("ENVIRONMENT", "development")
 
 from app.core.database import SessionLocal  # noqa: E402
-from app.depscan.issue_management import close_resolved_repo_issues  # noqa: E402
+from app.depscan.issues.issue_management import close_resolved_repo_issues  # noqa: E402
 from app.depscan.models import DependencyFinding  # noqa: E402
 from app.posture.finding_exceptions.issue_sync import (  # noqa: E402
     is_admin_repo,
@@ -273,7 +273,7 @@ class TestCloseResolvedRepoIssuesIgnoresExceptions:
 
 class TestCrawlersSkipExceptedNewFindings:
     def test_dependency_crawler_does_not_notify_an_excepted_recurrence(self, db_session):
-        from app.depscan.crawler import _DepscanJob as DepscanCrawlJob
+        from app.depscan.scan.crawler import _DepscanJob as DepscanCrawlJob
 
         db_session.add(FindingException(
             kind="dependency", repo_full_name="u/app", finding_key="npm|lodash|GHSA-1",
@@ -293,12 +293,12 @@ class TestCrawlersSkipExceptedNewFindings:
         ]
         job = DepscanCrawlJob()
         counters = MagicMock()
-        with patch("app.depscan.crawler.collect_dependencies",
+        with patch("app.depscan.scan.crawler.collect_dependencies",
                    return_value=({}, 1, {"u/app": "private"})), \
-             patch("app.depscan.crawler.RepoDependencyRepository"), \
-             patch("app.depscan.crawler.build_findings", return_value=records), \
-             patch("app.depscan.crawler.apply_reachability"), \
-             patch("app.depscan.crawler.close_resolved_repo_issues"):
+             patch("app.depscan.scan.crawler.RepoDependencyRepository"), \
+             patch("app.depscan.scan.crawler.build_findings", return_value=records), \
+             patch("app.depscan.scan.crawler.apply_reachability"), \
+             patch("app.depscan.scan.crawler.close_resolved_repo_issues"):
             job.execute(db_session, counters)
 
         # DB には2件とも入る（一覧で確認できる）が、通知・起票の対象は、例外のない1件だけ

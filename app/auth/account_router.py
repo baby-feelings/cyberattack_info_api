@@ -15,7 +15,7 @@ from app.auth.dependencies import get_current_username
 from app.core.database import get_db
 from app.core.notifications.slack import SLACK_WEBHOOK_URL_PREFIX, is_valid_slack_webhook_url
 from app.core.notifications.webhook_test import send_test_notification
-from app.depscan.user_scan import get_user_scan_status
+from app.depscan.scan.user_scan import get_user_scan_status
 
 logger = logging.getLogger(__name__)
 

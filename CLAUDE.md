@@ -86,8 +86,8 @@ app/
 ├── taxii/        # STIX/TAXII 2.1 配信（KEV/OSV。router.py）
 ├── kev/          # CISA KEV（models/schemas/crawler/stix/router）
 ├── osv/          # OSV（10エコシステム対応、+packages.py）
-├── depscan/      # 依存ライブラリ脆弱性スキャン（crawler=ジョブ組み立て+manifests/inventory/〈依存の全量の保存・検索・API〉/finding_builder/
-│                 #   reachability_scan/repository+issue_management/priority/sbom/user_scan/source_files/。router=一覧・管理、stats_router・asset_context_router・sbom_router=統計・資産・SBOM）
+├── depscan/      # 依存ライブラリ脆弱性スキャン。土台=models/schemas/repository/inventory/〈依存の全量〉。役割別のサブパッケージ:
+│                 #   scan/〈取得・解析・到達可能性。crawler・user_scan など〉・issues/〈Issue起票・通知〉・export/〈SBOM〉・api/〈ルーター・filters・priority〉
 ├── depsops/      # Dependabot PR 自動運用（runner/pr_judge/pr_log_repository〈記録〉/pr_log_retention〈整理〉/classify/github_client〈PR操作〉/user_scan）
 ├── runtimes/     # 言語・実行環境（Python/Node.js/Flutter/Dart）の使用版の検出と、最新版・サポート期限（EOL）の判定
 ├── posture/      # 態勢管理（移動のみ。importは app.posture.xxx）: sla/ finding_exceptions/ github_alerts/ repo_audit/ external_monitor/ commit_watch/ access_probe/ audit/ project_sync/  # 対応状況/例外(VEX)/GitHubアラート/設定の監査/外形監視/コミット監視/攻撃試行/監査ログ/GitHub Projectsへの自動追加

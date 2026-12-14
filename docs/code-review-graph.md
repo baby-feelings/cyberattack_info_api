@@ -45,7 +45,7 @@ https://github.com/tirth8205/code-review-graph/issues/1236）。2.4.0 のデッ�
   `list_graph_stats_tool` の `_graph.head_matches_build` が `false` なら、更新が必要。
 - `.code-review-graphignore` に、生成物（`dashboard/dist/**`・`playwright-report/**`・`coverage/**` など）を書いて、索引から除く。
 - 再現例（Issue 用）: 原因 1 は `dashboard/src/components/SettingsPanel.tsx` の `handleSave`、原因 2 は
-  `app/depscan/notifier.py` の `build_message`、原因 3 は `dashboard/src/components/depscan/RuntimesPanel.tsx` の `repos.map(r => ...)`。
+  `app/depscan/issues/notifier.py` の `build_message`、原因 3 は `dashboard/src/components/depscan/RuntimesPanel.tsx` の `repos.map(r => ...)`。
 
 ## `.claude/settings.json` は共有しない（公開リポジトリ）
 

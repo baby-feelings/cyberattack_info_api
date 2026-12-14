@@ -1,4 +1,4 @@
-"""app.depscan.source_files（到達可能性解析用のソース収集）のテスト。"""
+"""app.depscan.scan.source_files（到達可能性解析用のソース収集）のテスト。"""
 import os
 from unittest.mock import MagicMock, patch
 
@@ -9,7 +9,7 @@ os.environ.setdefault("ENVIRONMENT", "development")
 import httpx  # noqa: E402
 
 from app.core.github.repo import GitHubRepo  # noqa: E402
-from app.depscan.source_files import collect_source_files  # noqa: E402
+from app.depscan.scan.source_files import collect_source_files  # noqa: E402
 
 
 class TestCollectSourceFiles:

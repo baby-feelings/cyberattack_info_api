@@ -74,7 +74,7 @@ class DependencyFindingOut(OrmDatetimeModel):
     purl: str | None = Field(
         default=None,
         description="パッケージURL（例: pkg:pypi/cryptography@3.4.7）。"
-        "app.depscan.sbom.build_purlによるbest-effort生成",
+        "app.depscan.export.sbom.build_purlによるbest-effort生成",
     )
     # 例外（受容・誤検知・影響なし。Issue #403）。list_depscan が model_copy で付与する
     # 計算フィールド

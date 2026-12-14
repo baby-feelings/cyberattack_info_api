@@ -8,9 +8,9 @@ from sqlalchemy.orm import Session
 from app.core.db_utils import as_utc, now_utc
 from app.core.findings.finding_format import severity_rank
 from app.core.osv_client import is_malicious_advisory
-from app.depscan.filters import DepscanListFilter
+from app.depscan.api.filters import DepscanListFilter
+from app.depscan.api.priority import fetch_kev_map
 from app.depscan.models import DependencyFinding
-from app.depscan.priority import fetch_kev_map
 from app.posture.finding_exceptions.matching import exception_map, key_of_finding
 from app.posture.finding_exceptions.models import KIND_DEPENDENCY
 from app.posture.sla.metrics import build_aging, build_verification, median_days

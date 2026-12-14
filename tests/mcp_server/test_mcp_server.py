@@ -25,12 +25,12 @@ from app.auth.session import create_session_token  # noqa: E402
 from app.codescan.models import CodeFinding  # noqa: E402
 from app.codescan.router import router as codescan_router  # noqa: E402
 from app.core.database import get_db  # noqa: E402
-from app.depscan.asset_context_router import router as depscan_asset_router  # noqa: E402
+from app.depscan.api.asset_context_router import router as depscan_asset_router  # noqa: E402
+from app.depscan.api.router import router as depscan_router  # noqa: E402
+from app.depscan.api.stats_router import router as depscan_stats_router  # noqa: E402
+from app.depscan.export.sbom_router import router as depscan_sbom_router  # noqa: E402
 from app.depscan.inventory.router import router as depscan_inventory_router  # noqa: E402
 from app.depscan.models import DependencyFinding  # noqa: E402
-from app.depscan.router import router as depscan_router  # noqa: E402
-from app.depscan.sbom_router import router as depscan_sbom_router  # noqa: E402
-from app.depscan.stats_router import router as depscan_stats_router  # noqa: E402
 from app.kev.models import Vulnerability  # noqa: E402
 from app.kev.router import router as kev_router  # noqa: E402
 from app.mcp_server.gateway import MAX_PER_PAGE  # noqa: E402

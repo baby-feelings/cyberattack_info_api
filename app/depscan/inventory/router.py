@@ -3,7 +3,7 @@
 GET /api/depscan/dependencies        – 依存パッケージの検索（どのリポジトリが、どの版か）
 GET /api/depscan/dependencies/repos  – リポジトリごとの依存の数（閲覧画面の、リポジトリ一覧用）
 
-DEPSCAN の他のエンドポイント（`app.depscan.router`）と同じ `/api/depscan` の下にあり、認証も
+DEPSCAN の他のエンドポイント（`app.depscan.api.router`）と同じ `/api/depscan` の下にあり、認証も
 同じ（`X-API-KEY` または GitHub ログインのセッション。セッション認証時は本人所有のみに絞る）。
 """
 import logging
@@ -16,9 +16,9 @@ from app.auth.api_key import require_api_key_or_session
 from app.core.database import get_db
 from app.core.findings.operating_status import OperatingQuery
 from app.core.pagination import DEFAULT_PER_PAGE, MAX_PER_PAGE
+from app.depscan.export.sbom import build_purl
 from app.depscan.inventory.filters import DependencyFilter
 from app.depscan.inventory.search import search_dependencies, summarize_repos
-from app.depscan.sbom import build_purl
 from app.depscan.schemas import (
     RepoDependencyListResponse,
     RepoDependencyOut,
