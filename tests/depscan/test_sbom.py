@@ -1,8 +1,8 @@
-"""app.depscan.sbom（CycloneDX/SPDX SBOMエクスポート、Issue #133）のテスト。"""
+"""app.depscan.export.sbom（CycloneDX/SPDX SBOMエクスポート、Issue #133）のテスト。"""
 from datetime import UTC, datetime
 
+from app.depscan.export.sbom import build_cyclonedx_sbom, build_purl, build_spdx_sbom
 from app.depscan.models import DependencyFinding, RepoDependency
-from app.depscan.sbom import build_cyclonedx_sbom, build_purl, build_spdx_sbom
 
 _NOW = datetime.now(UTC)
 

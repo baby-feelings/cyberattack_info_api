@@ -1,6 +1,6 @@
-"""app.depscan.issue_management（DEPSCAN の GitHub Issue 自動起票・自動クローズ）のテスト。
+"""app.depscan.issues.issue_management（DEPSCAN の GitHub Issue 自動起票・自動クローズ）のテスト。
 
-app.depscan.crawler から切り出したモジュール。元は tests/depscan/test_depscan.py の
+app.depscan.scan.crawler から切り出したモジュール。元は tests/depscan/test_depscan.py の
 TestFileGithubIssues・TestCloseResolvedRepoIssues としてテストされていたものを、
 モジュール分割に合わせて移動した（アサーション内容は変更していない）。
 """
@@ -14,7 +14,7 @@ os.environ.setdefault("ENVIRONMENT", "development")
 
 import httpx  # noqa: E402
 
-from app.depscan.issue_management import (  # noqa: E402
+from app.depscan.issues.issue_management import (  # noqa: E402
     close_resolved_repo_issues,
     file_github_issues,
 )
@@ -63,7 +63,7 @@ class TestFileGithubIssues:
 
     # 実際の GitHub API 呼び出し（find_open_issue/create_issue/add_issue_comment）は
     # 共通処理として app.core.findings.issue_filing に切り出されているため、モックはそちら側を
-    # 対象にする（app.depscan.issue_management はドメイン固有のタイトル・本文整形の
+    # 対象にする（app.depscan.issues.issue_management はドメイン固有のタイトル・本文整形の
     # みを担い、呼び出しは file_or_update_repo_issues 経由になったため）
 
     def test_does_nothing_when_no_new_findings(self):

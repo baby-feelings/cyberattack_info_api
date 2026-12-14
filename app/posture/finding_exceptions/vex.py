@@ -10,8 +10,8 @@ from uuid import uuid4
 
 from app.core.db_utils import now_utc
 from app.core.osv_client import osv_vulnerability_url
+from app.depscan.export.sbom import build_purl
 from app.depscan.models import DependencyFinding
-from app.depscan.sbom import build_purl
 from app.posture.finding_exceptions.matching import split_dependency_key
 from app.posture.finding_exceptions.models import (
     STATUS_ACCEPTED,

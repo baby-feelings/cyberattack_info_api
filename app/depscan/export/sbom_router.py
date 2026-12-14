@@ -2,7 +2,7 @@
 
 GET /api/depscan/export  – 検知結果・依存の全量を CycloneDX 1.5 / SPDX 2.3 形式で出力する
 
-認証は一覧（`app.depscan.router`）と同じく、`X-API-KEY` またはセッショントークンを受け付ける。
+認証は一覧（`app.depscan.api.router`）と同じく、`X-API-KEY` またはセッショントークンを受け付ける。
 """
 import json
 import logging
@@ -14,8 +14,8 @@ from sqlalchemy.orm import Session
 from app.auth.api_key import require_api_key_or_session
 from app.core.database import get_db
 from app.core.findings.owner_scope import is_owned_by
+from app.depscan.export.sbom import build_cyclonedx_sbom, build_spdx_sbom
 from app.depscan.models import DependencyFinding, RepoDependency
-from app.depscan.sbom import build_cyclonedx_sbom, build_spdx_sbom
 from app.posture.finding_exceptions.matching import exception_map
 from app.posture.finding_exceptions.models import KIND_DEPENDENCY
 from app.posture.finding_exceptions.vex import analysis_by_finding

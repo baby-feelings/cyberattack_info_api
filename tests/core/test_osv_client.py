@@ -1,7 +1,7 @@
 """app.core.osv_client（OSV REST API 汎用クライアント）のユニットテスト。
 
 OSV エコシステムのクロール（app.osv.crawler）と依存ライブラリ脆弱性スキャン
-（app.depscan.crawler）の両方から利用される共通ロジックを検証する。
+（app.depscan.scan.crawler）の両方から利用される共通ロジックを検証する。
 """
 from unittest.mock import MagicMock, patch
 

@@ -1,8 +1,8 @@
 """DEPSCAN のルーターの URL・メソッド・タグ・operationId を固定するテスト。
 
-`app/depscan/router.py` を、一覧・統計・資産コンテキスト・SBOM のルーターに分けても、外から見える
-API（OpenAPI の定義）が変わらないことを守る。operationId は関数名とパスから決まるため、関数名を
-変えていないことの確認にもなる。
+`app/depscan/api/router.py` を、一覧・統計・資産コンテキスト・SBOM のルーターに分けても、
+外から見える API（OpenAPI の定義）が変わらないことを守る。operationId は関数名とパスから決まるため、
+関数名を変えていないことの確認にもなる。
 """
 import os
 

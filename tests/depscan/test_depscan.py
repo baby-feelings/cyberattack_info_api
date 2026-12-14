@@ -281,7 +281,7 @@ class TestDepscanStats:
 
 class TestAdminDepscanCrawl:
     def test_trigger_depscan_crawl(self, client):
-        with patch("app.depscan.router.fetch_and_scan_dependencies", return_value=(0, 0, 0)):
+        with patch("app.depscan.api.router.fetch_and_scan_dependencies", return_value=(0, 0, 0)):
             res = client.post("/admin/depscan-crawl", headers=HEADERS)
         assert res.status_code == 202
         assert "background" in res.json()["message"].lower()
@@ -293,9 +293,9 @@ class TestAdminDepscanCrawl:
     def test_force_query_param_is_passed_through(self, client):
         """?force=true が fetch_and_scan_dependencies(force=True) に渡ること（Issue #239）。"""
         with patch(
-            "app.depscan.router.run_in_background", side_effect=lambda name, fn: fn(),
+            "app.depscan.api.router.run_in_background", side_effect=lambda name, fn: fn(),
         ), patch(
-            "app.depscan.router.fetch_and_scan_dependencies", return_value=(0, 0, 0),
+            "app.depscan.api.router.fetch_and_scan_dependencies", return_value=(0, 0, 0),
         ) as mock_fetch:
             res = client.post("/admin/depscan-crawl?force=true", headers=HEADERS)
         assert res.status_code == 202
@@ -410,11 +410,11 @@ class TestSetAssetContext:
 
 
 # ──────────────────────────────────────────────────────────────
-# app.depscan.router: 優先度理由（priority_reasons、Issue #135）
+# app.depscan.api.router: 優先度理由（priority_reasons、Issue #135）
 # ──────────────────────────────────────────────────────────────
 
 
-# app.depscan.priority のユニットテスト（_fetch_kev_map・_compute_priority_reasons）は
+# app.depscan.api.priority のユニットテスト（_fetch_kev_map・_compute_priority_reasons）は
 # tests/depscan/test_priority.py に移動済み。GET /api/depscan 経由の統合テストのみ以下に残す。
 
 
@@ -648,7 +648,7 @@ class TestExportDepscanSbomInventory:
 
 
 # ──────────────────────────────────────────────────────────────
-# app.depscan.crawler
+# app.depscan.scan.crawler
 # ──────────────────────────────────────────────────────────────
 
 
@@ -672,12 +672,12 @@ class TestExportDepscanSbomInventory:
 
 
 
-# app.depscan.issue_management のテスト（_file_github_issues・
+# app.depscan.issues.issue_management のテスト（_file_github_issues・
 # _close_resolved_repo_issues）は tests/depscan/test_issue_management.py に移動済み。
 
 
 # ──────────────────────────────────────────────────────────────
-# app.depscan.user_scan.run_depscan_for_user / get_user_scan_status
+# app.depscan.scan.user_scan.run_depscan_for_user / get_user_scan_status
 # ──────────────────────────────────────────────────────────────
 
 

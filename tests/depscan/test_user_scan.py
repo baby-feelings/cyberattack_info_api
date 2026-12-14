@@ -1,4 +1,4 @@
-"""app.depscan.user_scan（オンデマンド・ユーザー別スキャン）のテスト。"""
+"""app.depscan.scan.user_scan（オンデマンド・ユーザー別スキャン）のテスト。"""
 import os
 from datetime import UTC, datetime, timedelta
 from unittest.mock import patch
@@ -17,7 +17,7 @@ HEADERS = {"X-API-KEY": TEST_API_KEY}
 _NOW = datetime.now(UTC)
 _REPO = "app.core.github.repo.GitHubRepo"
 
-from app.depscan.user_scan import (  # noqa: E402
+from app.depscan.scan.user_scan import (  # noqa: E402
     get_user_scan_status,
     run_depscan_for_user,
     should_rescan_for_user,
@@ -27,21 +27,21 @@ from app.depscan.user_scan import (  # noqa: E402
 class TestRunDepscanForUser:
     def test_success_path_records_done_status(self, db_session):
         with patch(
-            "app.depscan.user_scan.collect_dependencies",
+            "app.depscan.scan.user_scan.collect_dependencies",
             return_value=(
                 {("PyPI", "pkg", "1.0.0"): [("octocat/repo", "requirements.txt")]},
                 1,
                 {"octocat/repo": "public"},
             ),
         ), patch(
-            "app.depscan.user_scan.build_findings",
+            "app.depscan.scan.user_scan.build_findings",
             return_value=[{
                 "repo_full_name": "octocat/repo", "ecosystem": "PyPI", "package_name": "pkg",
                 "installed_version": "1.0.0", "osv_id": "GHSA-001", "severity": "HIGH",
                 "cvss_score": 7.5, "summary": "vuln", "fixed_versions": [],
                 "manifest_path": "requirements.txt", "detected_at": _NOW,
             }],
-        ), patch("app.depscan.user_scan.SessionLocal", return_value=db_session):
+        ), patch("app.depscan.scan.user_scan.SessionLocal", return_value=db_session):
             run_depscan_for_user("octocat", "gho_token")
 
         scan = db_session.query(UserScan).filter_by(username="octocat").first()
@@ -58,10 +58,10 @@ class TestRunDepscanForUser:
         make_finding(db_session, repo_full_name="baby-feelings/baby_grow", osv_id="GHSA-untouched")
 
         with patch(
-            "app.depscan.user_scan.collect_dependencies", return_value=({}, 0, {}),
+            "app.depscan.scan.user_scan.collect_dependencies", return_value=({}, 0, {}),
         ), patch(
-            "app.depscan.user_scan.build_findings", return_value=[],
-        ), patch("app.depscan.user_scan.SessionLocal", return_value=db_session):
+            "app.depscan.scan.user_scan.build_findings", return_value=[],
+        ), patch("app.depscan.scan.user_scan.SessionLocal", return_value=db_session):
             run_depscan_for_user("octocat", "gho_token")
 
         untouched = db_session.query(DependencyFinding).filter_by(osv_id="GHSA-untouched").first()
@@ -69,9 +69,9 @@ class TestRunDepscanForUser:
 
     def test_failure_records_error_status(self, db_session):
         with patch(
-            "app.depscan.user_scan.collect_dependencies",
+            "app.depscan.scan.user_scan.collect_dependencies",
             side_effect=RuntimeError("GitHub API down"),
-        ), patch("app.depscan.user_scan.SessionLocal", return_value=db_session):
+        ), patch("app.depscan.scan.user_scan.SessionLocal", return_value=db_session):
             run_depscan_for_user("octocat", "gho_token")  # 例外を送出しないことを確認
 
         scan = db_session.query(UserScan).filter_by(username="octocat").first()
@@ -87,23 +87,23 @@ class TestRunDepscanForUser:
         set_slack_webhook(db_session, "octocat", "https://hooks.slack.com/services/octocat")
 
         with patch(
-            "app.depscan.user_scan.collect_dependencies",
+            "app.depscan.scan.user_scan.collect_dependencies",
             return_value=(
                 {("PyPI", "pkg", "1.0.0"): [("octocat/repo", "requirements.txt")]},
                 1,
                 {"octocat/repo": "public"},
             ),
         ), patch(
-            "app.depscan.user_scan.build_findings",
+            "app.depscan.scan.user_scan.build_findings",
             return_value=[{
                 "repo_full_name": "octocat/repo", "ecosystem": "PyPI", "package_name": "pkg",
                 "installed_version": "1.0.0", "osv_id": "GHSA-001", "severity": "HIGH",
                 "cvss_score": 7.5, "summary": "vuln", "fixed_versions": [],
                 "manifest_path": "requirements.txt", "detected_at": _NOW,
             }],
-        ), patch("app.depscan.user_scan.SessionLocal", return_value=db_session), \
-           patch("app.depscan.user_scan.notify_dependency_findings") as mock_notify, \
-           patch("app.depscan.user_scan.file_github_issues") as mock_file_issues:
+        ), patch("app.depscan.scan.user_scan.SessionLocal", return_value=db_session), \
+           patch("app.depscan.scan.user_scan.notify_dependency_findings") as mock_notify, \
+           patch("app.depscan.scan.user_scan.file_github_issues") as mock_file_issues:
             run_depscan_for_user("octocat", "gho_token")
 
         mock_notify.assert_called_once()
@@ -116,23 +116,23 @@ class TestRunDepscanForUser:
     def test_no_notification_when_webhook_not_registered(self, db_session):
         """Webhook未登録のユーザーには従来通り一切通知しない。"""
         with patch(
-            "app.depscan.user_scan.collect_dependencies",
+            "app.depscan.scan.user_scan.collect_dependencies",
             return_value=(
                 {("PyPI", "pkg", "1.0.0"): [("octocat/repo", "requirements.txt")]},
                 1,
                 {"octocat/repo": "public"},
             ),
         ), patch(
-            "app.depscan.user_scan.build_findings",
+            "app.depscan.scan.user_scan.build_findings",
             return_value=[{
                 "repo_full_name": "octocat/repo", "ecosystem": "PyPI", "package_name": "pkg",
                 "installed_version": "1.0.0", "osv_id": "GHSA-001", "severity": "HIGH",
                 "cvss_score": 7.5, "summary": "vuln", "fixed_versions": [],
                 "manifest_path": "requirements.txt", "detected_at": _NOW,
             }],
-        ), patch("app.depscan.user_scan.SessionLocal", return_value=db_session), \
-           patch("app.depscan.user_scan.notify_dependency_findings") as mock_notify, \
-           patch("app.depscan.user_scan.file_github_issues") as mock_file_issues:
+        ), patch("app.depscan.scan.user_scan.SessionLocal", return_value=db_session), \
+           patch("app.depscan.scan.user_scan.notify_dependency_findings") as mock_notify, \
+           patch("app.depscan.scan.user_scan.file_github_issues") as mock_file_issues:
             run_depscan_for_user("octocat", "gho_token")
 
         mock_notify.assert_not_called()
@@ -140,10 +140,10 @@ class TestRunDepscanForUser:
 
     def test_second_run_updates_existing_status_row(self, db_session):
         with patch(
-            "app.depscan.user_scan.collect_dependencies", return_value=({}, 0, {}),
+            "app.depscan.scan.user_scan.collect_dependencies", return_value=({}, 0, {}),
         ), patch(
-            "app.depscan.user_scan.build_findings", return_value=[],
-        ), patch("app.depscan.user_scan.SessionLocal", return_value=db_session):
+            "app.depscan.scan.user_scan.build_findings", return_value=[],
+        ), patch("app.depscan.scan.user_scan.SessionLocal", return_value=db_session):
             run_depscan_for_user("octocat", "gho_token")
             run_depscan_for_user("octocat", "gho_token")
 
@@ -201,7 +201,7 @@ class TestShouldRescanForUser:
     def test_stale_running_scan_returns_true(self, db_session):
         """デプロイ等でスレッドが強制終了され running のまま取り残されたケース
         （実際に本番で発生）。一定時間を超えたら stale とみなし再スキャンを許可する。"""
-        from app.depscan.user_scan import STALE_RUNNING_THRESHOLD_MINUTES
+        from app.depscan.scan.user_scan import STALE_RUNNING_THRESHOLD_MINUTES
 
         stale = _NOW - timedelta(minutes=STALE_RUNNING_THRESHOLD_MINUTES + 1)
         db_session.add(UserScan(username="octocat", status="running", started_at=stale))
@@ -209,7 +209,7 @@ class TestShouldRescanForUser:
         assert should_rescan_for_user(db_session, "octocat") is True
 
     def test_recently_started_running_scan_returns_false(self, db_session):
-        from app.depscan.user_scan import STALE_RUNNING_THRESHOLD_MINUTES
+        from app.depscan.scan.user_scan import STALE_RUNNING_THRESHOLD_MINUTES
 
         recent = datetime.now(UTC) - timedelta(minutes=STALE_RUNNING_THRESHOLD_MINUTES - 1)
         db_session.add(UserScan(username="octocat", status="running", started_at=recent))
@@ -227,22 +227,22 @@ class TestInventorySaved:
     def test_inventory_is_saved_for_the_users_repos(self, db_session):
         from app.depscan.models import RepoDependency
 
-        with patch("app.depscan.user_scan.collect_dependencies", return_value=self._DEPS), \
-             patch("app.depscan.user_scan.build_findings", return_value=[]), \
-             patch("app.depscan.user_scan.SessionLocal", return_value=db_session):
+        with patch("app.depscan.scan.user_scan.collect_dependencies", return_value=self._DEPS), \
+             patch("app.depscan.scan.user_scan.build_findings", return_value=[]), \
+             patch("app.depscan.scan.user_scan.SessionLocal", return_value=db_session):
             run_depscan_for_user("octocat", "gho_token")
 
         rows = db_session.query(RepoDependency).all()
         assert [(r.repo_full_name, r.package_name) for r in rows] == [("octocat/repo", "pkg")]
 
     def test_inventory_failure_does_not_fail_scan(self, db_session):
-        with patch("app.depscan.user_scan.collect_dependencies", return_value=self._DEPS), \
-             patch("app.depscan.user_scan.build_findings", return_value=[]), \
+        with patch("app.depscan.scan.user_scan.collect_dependencies", return_value=self._DEPS), \
+             patch("app.depscan.scan.user_scan.build_findings", return_value=[]), \
              patch(
-                 "app.depscan.user_scan.RepoDependencyRepository.replace",
+                 "app.depscan.scan.user_scan.RepoDependencyRepository.replace",
                  side_effect=Exception("db error"),
              ), \
-             patch("app.depscan.user_scan.SessionLocal", return_value=db_session):
+             patch("app.depscan.scan.user_scan.SessionLocal", return_value=db_session):
             run_depscan_for_user("octocat", "gho_token")
 
         scan = db_session.query(UserScan).filter_by(username="octocat").first()

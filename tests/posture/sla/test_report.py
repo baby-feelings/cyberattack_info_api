@@ -6,7 +6,7 @@ os.environ.setdefault("DATABASE_URL", "sqlite:///./test.db")
 os.environ.setdefault("API_KEY", "test-api-key-for-pytest")
 os.environ.setdefault("ENVIRONMENT", "development")
 
-from app.depscan.filters import DepscanListFilter  # noqa: E402
+from app.depscan.api.filters import DepscanListFilter  # noqa: E402
 from app.depscan.models import DependencyFinding  # noqa: E402
 from app.kev.models import Vulnerability  # noqa: E402
 from app.posture.finding_exceptions.models import FindingException  # noqa: E402

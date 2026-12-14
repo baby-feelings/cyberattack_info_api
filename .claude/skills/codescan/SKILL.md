@@ -101,7 +101,7 @@ CVSS 7.0以上はダッシュボード（`CodescanRow.tsx`のCvssBadge）で赤�
 
 ## GitHub Issue自動起票はDEPSCANと共通処理を共有、タイトルと本文整形のみ分離
 「リポジトリ単位でグルーピング→Open Issue検索→追記または新規作成→API失敗は
-握りつぶす」という手順自体はDEPSCANの`app.depscan.issue_management`と完全に
+握りつぶす」という手順自体はDEPSCANの`app.depscan.issues.issue_management`と完全に
 同一のため、`app.core.findings.issue_filing`（`IssueReporter`＝起票とクローズの共通の手順。差分は
 `CodescanIssueReporter`のタイトル・本文・未解決の数え方だけ）に共通化されている。
 `app.codescan.issue_management.file_github_issues`はこの共通処理へ、Issueタイトル

@@ -29,7 +29,7 @@ from app.core.github.accounts import is_excluded_repo, list_target_repos
 from app.core.github.repo import GitHubRepo
 from app.crawler_logs.status import CrawlStatus
 from app.crawler_logs.writer import write_crawler_log
-from app.depscan.issue_management import ISSUE_TITLE as DEPSCAN_ISSUE_TITLE
+from app.depscan.issues.issue_management import ISSUE_TITLE as DEPSCAN_ISSUE_TITLE
 from app.depscan.models import DependencyFinding, RepoDependency
 from app.depsops.models import DependabotPrLog
 from app.runtimes.models import RepoRuntime

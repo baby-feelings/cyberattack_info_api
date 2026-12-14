@@ -1,4 +1,4 @@
-"""app.depscan.finding_builder（OSV 照合と検知レコードの構築）のテスト。"""
+"""app.depscan.scan.finding_builder（OSV 照合と検知レコードの構築）のテスト。"""
 import os
 from datetime import UTC, datetime
 from unittest.mock import MagicMock, patch
@@ -14,7 +14,7 @@ HEADERS = {"X-API-KEY": TEST_API_KEY}
 _NOW = datetime.now(UTC)
 _REPO = "app.core.github.repo.GitHubRepo"
 
-from app.depscan.finding_builder import FindingBuilder, build_findings  # noqa: E402
+from app.depscan.scan.finding_builder import FindingBuilder, build_findings  # noqa: E402
 
 
 class TestBuildFindings:
@@ -29,9 +29,9 @@ class TestBuildFindings:
             "database_specific": {"severity": "HIGH"},
         }
         with patch(
-            "app.depscan.finding_builder.query_versions_batch",
+            "app.depscan.scan.finding_builder.query_versions_batch",
             return_value={("PyPI", "cryptography", "3.4.7"): ["GHSA-crypto-001"]},
-        ), patch("app.depscan.finding_builder.fetch_vuln_by_id", return_value=vuln):
+        ), patch("app.depscan.scan.finding_builder.fetch_vuln_by_id", return_value=vuln):
             records = build_findings(dep_to_repos)
 
         assert len(records) == 1
@@ -42,16 +42,16 @@ class TestBuildFindings:
         assert rec["fixed_versions"] == ["3.4.8"]
 
     def test_no_hits_returns_empty(self):
-        with patch("app.depscan.finding_builder.query_versions_batch", return_value={}):
+        with patch("app.depscan.scan.finding_builder.query_versions_batch", return_value={}):
             assert build_findings({("PyPI", "pkg", "1.0.0"): [("u/r", "requirements.txt")]}) == []
 
     def test_vuln_fetch_failure_skipped(self):
         dep_to_repos = {("PyPI", "pkg", "1.0.0"): [("u/r", "requirements.txt")]}
         with patch(
-            "app.depscan.finding_builder.query_versions_batch",
+            "app.depscan.scan.finding_builder.query_versions_batch",
             return_value={("PyPI", "pkg", "1.0.0"): ["GHSA-x"]},
         ), patch(
-            "app.depscan.finding_builder.fetch_vuln_by_id",
+            "app.depscan.scan.finding_builder.fetch_vuln_by_id",
             side_effect=httpx.HTTPStatusError("500", request=MagicMock(), response=MagicMock()),
         ):
             assert build_findings(dep_to_repos) == []
@@ -61,9 +61,9 @@ class TestBuildFindings:
         dep_to_repos = {("PyPI", "cryptography", "3.4.7"): [("u/repo1", "requirements.txt")]}
         vuln = {"id": "GHSA-x", "summary": "vuln", "affected": []}
         with patch(
-            "app.depscan.finding_builder.query_versions_batch",
+            "app.depscan.scan.finding_builder.query_versions_batch",
             return_value={("PyPI", "cryptography", "3.4.7"): ["GHSA-x"]},
-        ), patch("app.depscan.finding_builder.fetch_vuln_by_id", return_value=vuln):
+        ), patch("app.depscan.scan.finding_builder.fetch_vuln_by_id", return_value=vuln):
             records = build_findings(dep_to_repos)
         assert records[0]["reachability"] == "unknown"
 
@@ -72,9 +72,9 @@ class TestBuildFindings:
         dep_to_repos = {("PyPI", "cryptography", "3.4.7"): [("u/repo1", "requirements.txt")]}
         vuln = {"id": "GHSA-x", "summary": "vuln", "affected": []}
         with patch(
-            "app.depscan.finding_builder.query_versions_batch",
+            "app.depscan.scan.finding_builder.query_versions_batch",
             return_value={("PyPI", "cryptography", "3.4.7"): ["GHSA-x"]},
-        ), patch("app.depscan.finding_builder.fetch_vuln_by_id", return_value=vuln):
+        ), patch("app.depscan.scan.finding_builder.fetch_vuln_by_id", return_value=vuln):
             records = build_findings(dep_to_repos, {"u/repo1": "private"})
         assert records[0]["repo_visibility"] == "private"
 
@@ -83,9 +83,9 @@ class TestBuildFindings:
         dep_to_repos = {("PyPI", "cryptography", "3.4.7"): [("u/repo1", "requirements.txt")]}
         vuln = {"id": "GHSA-x", "summary": "vuln", "affected": []}
         with patch(
-            "app.depscan.finding_builder.query_versions_batch",
+            "app.depscan.scan.finding_builder.query_versions_batch",
             return_value={("PyPI", "cryptography", "3.4.7"): ["GHSA-x"]},
-        ), patch("app.depscan.finding_builder.fetch_vuln_by_id", return_value=vuln):
+        ), patch("app.depscan.scan.finding_builder.fetch_vuln_by_id", return_value=vuln):
             records = build_findings(dep_to_repos)
         assert records[0]["repo_visibility"] is None
 
@@ -110,11 +110,13 @@ class TestBuildFindingsInfersFixedVersion:
         dep_to_repos = dep_to_repos or {key: [("u/r", "requirements.txt")]}
         with (
             patch(
-                "app.depscan.finding_builder.query_versions_batch",
+                "app.depscan.scan.finding_builder.query_versions_batch",
                 return_value={key: [vuln["id"]]},
             ),
-            patch("app.depscan.finding_builder.fetch_vuln_by_id", return_value=vuln),
-            patch("app.depscan.finding_builder.fetch_latest_version", return_value=latest) as fetch,
+            patch("app.depscan.scan.finding_builder.fetch_vuln_by_id", return_value=vuln),
+            patch(
+                "app.depscan.scan.finding_builder.fetch_latest_version", return_value=latest,
+            ) as fetch,
         ):
             return build_findings(dep_to_repos), fetch
 
@@ -194,9 +196,9 @@ class TestFindingBuilder:
 
     def test_expands_one_record_per_repo_with_shared_fields_and_cve_ids(self):
         dep_to_repos = {self.KEY: [("u/a", "requirements.txt"), ("u/b", "sub/requirements.txt")]}
-        with patch("app.depscan.finding_builder.query_versions_batch",
+        with patch("app.depscan.scan.finding_builder.query_versions_batch",
                    return_value={self.KEY: ["GHSA-1"]}), \
-             patch("app.depscan.finding_builder.fetch_vuln_by_id", return_value=self._vuln()):
+             patch("app.depscan.scan.finding_builder.fetch_vuln_by_id", return_value=self._vuln()):
             records = FindingBuilder({"u/a": "public"}).build(dep_to_repos)
 
         assert [r["repo_full_name"] for r in records] == ["u/a", "u/b"]
@@ -213,9 +215,9 @@ class TestFindingBuilder:
 
         k2 = ("PyPI", "other", "2.0.0")
         dep_to_repos = {self.KEY: [("u/a", "r.txt")], k2: [("u/a", "r.txt")]}
-        with patch("app.depscan.finding_builder.query_versions_batch",
+        with patch("app.depscan.scan.finding_builder.query_versions_batch",
                    return_value={self.KEY: ["GHSA-1"], k2: ["GHSA-1"]}), \
-             patch("app.depscan.finding_builder.fetch_vuln_by_id",
+             patch("app.depscan.scan.finding_builder.fetch_vuln_by_id",
                    side_effect=httpx.ConnectError("down")) as mock_fetch:
             records = FindingBuilder().build(dep_to_repos)
 
@@ -230,11 +232,11 @@ class TestFindingBuilder:
                 "ranges": [{"events": [{"last_affected": "1.0.0"}]}],
             }],
         }
-        with patch("app.depscan.finding_builder.query_versions_batch",
+        with patch("app.depscan.scan.finding_builder.query_versions_batch",
                    return_value={self.KEY: ["GHSA-1"]}), \
-             patch("app.depscan.finding_builder.fetch_vuln_by_id", return_value=vuln), \
+             patch("app.depscan.scan.finding_builder.fetch_vuln_by_id", return_value=vuln), \
              patch(
-                 "app.depscan.finding_builder.fetch_latest_version", return_value="2.0.0",
+                 "app.depscan.scan.finding_builder.fetch_latest_version", return_value="2.0.0",
              ) as mock_latest:
             records = FindingBuilder().build({self.KEY: [("u/a", "r.txt")]})
 
@@ -248,9 +250,9 @@ class TestMaliciousAdvisory:
     def _build(self, osv_id, vuln):
         dep_to_repos = {("npm", "evil-pkg", "1.0.0"): [("u/repo1", "package-lock.json")]}
         with patch(
-            "app.depscan.finding_builder.query_versions_batch",
+            "app.depscan.scan.finding_builder.query_versions_batch",
             return_value={("npm", "evil-pkg", "1.0.0"): [osv_id]},
-        ), patch("app.depscan.finding_builder.fetch_vuln_by_id", return_value=vuln):
+        ), patch("app.depscan.scan.finding_builder.fetch_vuln_by_id", return_value=vuln):
             return build_findings(dep_to_repos)
 
     def test_mal_advisory_without_severity_becomes_critical(self):

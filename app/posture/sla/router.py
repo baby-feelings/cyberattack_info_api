@@ -15,7 +15,7 @@ from app.core.config import settings
 from app.core.database import get_db
 from app.core.findings.operating_status import OperatingQuery
 from app.core.runner.background import run_in_background
-from app.depscan.filters import DepscanListFilter
+from app.depscan.api.filters import DepscanListFilter
 from app.posture.sla.digest import run_sla_digest
 from app.posture.sla.policy import SlaPolicy
 from app.posture.sla.report import build_report

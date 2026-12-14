@@ -2,7 +2,7 @@
 モジュール（Issue #227）。
 
 `app.codescan.crawler.fetch_and_scan_code`（baby-feelings 向けの毎日の定期実行）
-とは独立した経路。DEPSCAN の `app.depscan.user_scan.run_depscan_for_user` と同じ
+とは独立した経路。DEPSCAN の `app.depscan.scan.user_scan.run_depscan_for_user` と同じ
 設計方針: 通知・GitHub Issue起票は、本人が Slack Webhook を登録して通知を
 有効にしている場合のみ行う（未登録ユーザーには一切通知しない）。
 CODESCAN には DEPSCAN のようなオンデマンドスキャン進捗ポーリングUIが無いため、

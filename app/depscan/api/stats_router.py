@@ -2,7 +2,7 @@
 
 GET /api/depscan/stats  – リポジトリ別・重要度別の統計情報（未解決分のみ集計）
 
-認証は一覧（`app.depscan.router`）と同じく、`X-API-KEY` またはセッショントークンを受け付ける。
+認証は一覧（`app.depscan.api.router`）と同じく、`X-API-KEY` またはセッショントークンを受け付ける。
 """
 import logging
 from typing import Annotated

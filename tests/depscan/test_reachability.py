@@ -1,10 +1,10 @@
-"""app.depscan.reachability（DEPSCAN 到達可能性ヒューリスティック）のテスト。
+"""app.depscan.scan.reachability（DEPSCAN 到達可能性ヒューリスティック）のテスト。
 
 10エコシステムそれぞれについて、import/use文からreachable判定できること、
 該当パッケージが見つからない場合はunreachable、ソースが無い場合はunknownに
 なることを検証する。
 """
-from app.depscan.reachability import check_reachability
+from app.depscan.scan.reachability import check_reachability
 
 
 class TestCheckReachabilityCommon:

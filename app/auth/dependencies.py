@@ -23,7 +23,7 @@ def get_session_token(authorization: str | None = Depends(bearer_header)) -> str
 def get_current_username(token: str = Depends(get_session_token)) -> str:
     """`Authorization: Bearer <token>` を検証し、ログイン中の GitHub ユーザー名を返す。
 
-    DEPSCAN の他エンドポイント（`app.depscan.router`）から、X-API-KEY 認証の
+    DEPSCAN の他エンドポイント（`app.depscan.api.router`）から、X-API-KEY 認証の
     代わりに使う依存関数。
     """
     username = decode_session_token(token)

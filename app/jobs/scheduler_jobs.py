@@ -17,7 +17,7 @@ from apscheduler.schedulers.background import BackgroundScheduler
 
 from app.codescan.crawler import fetch_and_scan_code
 from app.core.config import settings
-from app.depscan.crawler import fetch_and_scan_dependencies
+from app.depscan.scan.crawler import fetch_and_scan_dependencies
 from app.depsops.runner import run_dependabot_ops
 from app.jobs.repo_cleanup import run_repo_cleanup
 from app.jobs.secret_expiry import run_secret_expiry_notice

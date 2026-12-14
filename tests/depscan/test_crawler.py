@@ -1,4 +1,4 @@
-"""app.depscan.crawler（DEPSCAN ジョブの組み立て）のテスト。"""
+"""app.depscan.scan.crawler（DEPSCAN ジョブの組み立て）のテスト。"""
 import os
 from datetime import UTC, datetime
 from unittest.mock import MagicMock, patch
@@ -14,7 +14,7 @@ HEADERS = {"X-API-KEY": TEST_API_KEY}
 _NOW = datetime.now(UTC)
 _REPO = "app.core.github.repo.GitHubRepo"
 
-from app.depscan.crawler import fetch_and_scan_dependencies  # noqa: E402
+from app.depscan.scan.crawler import fetch_and_scan_dependencies  # noqa: E402
 
 
 class TestFetchAndScanDependenciesDeduplication:
@@ -32,7 +32,7 @@ class TestFetchAndScanDependenciesDeduplication:
         ))
         db_session.commit()
 
-        with patch("app.depscan.crawler.collect_dependencies") as mock_collect:
+        with patch("app.depscan.scan.crawler.collect_dependencies") as mock_collect:
             result = fetch_and_scan_dependencies()
 
         assert result == (0, 0, 0)
@@ -51,13 +51,13 @@ class TestFetchAndScanDependenciesDeduplication:
         db_session.commit()
 
         with patch(
-            "app.depscan.crawler.collect_dependencies", return_value=({}, 0, {}),
+            "app.depscan.scan.crawler.collect_dependencies", return_value=({}, 0, {}),
         ), patch(
-            "app.depscan.crawler.build_findings", return_value=[],
+            "app.depscan.scan.crawler.build_findings", return_value=[],
         ), patch("app.core.runner.crawler_runner.SessionLocal", return_value=db_session), \
-           patch("app.depscan.crawler.apply_reachability"), \
-           patch("app.depscan.crawler.notify_dependency_findings"), \
-           patch("app.depscan.crawler.file_github_issues"):
+           patch("app.depscan.scan.crawler.apply_reachability"), \
+           patch("app.depscan.scan.crawler.notify_dependency_findings"), \
+           patch("app.depscan.scan.crawler.file_github_issues"):
             db_session.close = MagicMock()
             new_count, resolved_count, repos_scanned = fetch_and_scan_dependencies(force=True)
 
@@ -67,12 +67,12 @@ class TestFetchAndScanDependenciesDeduplication:
 class TestFetchAndScanDependencies:
     def test_success_path(self, db_session):
         with patch(
-            "app.depscan.crawler.collect_dependencies",
+            "app.depscan.scan.crawler.collect_dependencies",
             return_value=(
                 {("PyPI", "pkg", "1.0.0"): [("u/r", "requirements.txt")]}, 1, {"u/r": "public"},
             ),
         ), patch(
-            "app.depscan.crawler.build_findings",
+            "app.depscan.scan.crawler.build_findings",
             return_value=[{
                 "repo_full_name": "u/r", "ecosystem": "PyPI", "package_name": "pkg",
                 "installed_version": "1.0.0", "osv_id": "GHSA-001", "severity": "HIGH",
@@ -80,9 +80,9 @@ class TestFetchAndScanDependencies:
                 "manifest_path": "requirements.txt", "detected_at": _NOW,
             }],
         ), patch("app.core.runner.crawler_runner.SessionLocal", return_value=db_session), \
-           patch("app.depscan.crawler.apply_reachability") as mock_reachability, \
-           patch("app.depscan.crawler.notify_dependency_findings") as mock_notify, \
-           patch("app.depscan.crawler.file_github_issues") as mock_file_issues:
+           patch("app.depscan.scan.crawler.apply_reachability") as mock_reachability, \
+           patch("app.depscan.scan.crawler.notify_dependency_findings") as mock_notify, \
+           patch("app.depscan.scan.crawler.file_github_issues") as mock_file_issues:
             new_count, resolved_count, repos_scanned = fetch_and_scan_dependencies()
 
         assert new_count == 1
@@ -94,17 +94,17 @@ class TestFetchAndScanDependencies:
     def test_delete_failure_does_not_fail_crawler(self, db_session):
         """保持期間超過の削除（delete_old_resolved）が失敗してもクローラー全体はエラーにならないこと。"""
         with patch(
-            "app.depscan.crawler.collect_dependencies", return_value=({}, 0, {}),
+            "app.depscan.scan.crawler.collect_dependencies", return_value=({}, 0, {}),
         ), patch(
-            "app.depscan.crawler.build_findings", return_value=[],
+            "app.depscan.scan.crawler.build_findings", return_value=[],
         ), patch("app.core.runner.crawler_runner.SessionLocal", return_value=db_session), \
-           patch("app.depscan.crawler.apply_reachability"), \
+           patch("app.depscan.scan.crawler.apply_reachability"), \
            patch(
                "app.depscan.repository.DependencyFindingRepository.delete_old_resolved",
                side_effect=Exception("delete failed"),
            ), \
-           patch("app.depscan.crawler.notify_dependency_findings"), \
-           patch("app.depscan.crawler.file_github_issues"):
+           patch("app.depscan.scan.crawler.notify_dependency_findings"), \
+           patch("app.depscan.scan.crawler.file_github_issues"):
             new_count, resolved_count, repos_scanned = fetch_and_scan_dependencies()
 
         assert new_count == 0
@@ -112,7 +112,7 @@ class TestFetchAndScanDependencies:
 
     def test_error_path_logs_and_notifies(self, db_session):
         with patch(
-            "app.depscan.crawler.collect_dependencies",
+            "app.depscan.scan.crawler.collect_dependencies",
             side_effect=RuntimeError("GitHub API down"),
         ), patch("app.core.runner.crawler_runner.SessionLocal", return_value=db_session), \
            patch("app.core.runner.crawler_runner.notify_error") as mock_notify_error:
@@ -128,12 +128,12 @@ class TestInventorySaved:
     _DEPS = ({("PyPI", "pkg", "1.0.0"): [("u/r", "requirements.txt")]}, 1, {"u/r": "public"})
 
     def _run(self, db_session):
-        with patch("app.depscan.crawler.collect_dependencies", return_value=self._DEPS), \
-             patch("app.depscan.crawler.build_findings", return_value=[]), \
+        with patch("app.depscan.scan.crawler.collect_dependencies", return_value=self._DEPS), \
+             patch("app.depscan.scan.crawler.build_findings", return_value=[]), \
              patch("app.core.runner.crawler_runner.SessionLocal", return_value=db_session), \
-             patch("app.depscan.crawler.apply_reachability"), \
-             patch("app.depscan.crawler.notify_dependency_findings"), \
-             patch("app.depscan.crawler.file_github_issues"):
+             patch("app.depscan.scan.crawler.apply_reachability"), \
+             patch("app.depscan.scan.crawler.notify_dependency_findings"), \
+             patch("app.depscan.scan.crawler.file_github_issues"):
             return fetch_and_scan_dependencies()
 
     def test_inventory_is_saved(self, db_session):
@@ -148,7 +148,7 @@ class TestInventorySaved:
 
     def test_inventory_failure_does_not_fail_crawler(self, db_session):
         with patch(
-            "app.depscan.crawler.RepoDependencyRepository.replace",
+            "app.depscan.scan.crawler.RepoDependencyRepository.replace",
             side_effect=Exception("db error"),
         ):
             new_count, _, repos_scanned = self._run(db_session)
@@ -159,9 +159,9 @@ class TestInventorySaved:
     def test_inventory_failure_is_notified_to_the_admin(self, db_session):
         """ログだけでは気づけないため、管理者の Slack にエラーとして知らせる。"""
         with patch(
-            "app.depscan.crawler.RepoDependencyRepository.replace",
+            "app.depscan.scan.crawler.RepoDependencyRepository.replace",
             side_effect=Exception("db error"),
-        ), patch("app.depscan.crawler.notify_error") as notify:
+        ), patch("app.depscan.scan.crawler.notify_error") as notify:
             self._run(db_session)
 
         notify.assert_called_once()
@@ -170,6 +170,6 @@ class TestInventorySaved:
         assert "SBOM" in message and "db error" in message
 
     def test_inventory_success_is_not_notified(self, db_session):
-        with patch("app.depscan.crawler.notify_error") as notify:
+        with patch("app.depscan.scan.crawler.notify_error") as notify:
             self._run(db_session)
         notify.assert_not_called()

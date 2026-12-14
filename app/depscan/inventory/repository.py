@@ -9,8 +9,8 @@ from collections.abc import Iterable
 
 from sqlalchemy.orm import Session
 
-from app.depscan.manifests import DepKey
 from app.depscan.models import RepoDependency
+from app.depscan.scan.manifests import DepKey
 
 logger = logging.getLogger(__name__)
 

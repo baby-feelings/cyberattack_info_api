@@ -10,8 +10,8 @@ import httpx
 
 from app.core.github.accounts import list_target_repos
 from app.core.github.repo import GitHubRepo
-from app.depscan.reachability import SOURCE_EXTENSIONS, check_reachability
-from app.depscan.source_files import collect_source_files
+from app.depscan.scan.reachability import SOURCE_EXTENSIONS, check_reachability
+from app.depscan.scan.source_files import collect_source_files
 
 logger = logging.getLogger(__name__)
 

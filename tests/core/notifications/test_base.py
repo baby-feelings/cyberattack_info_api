@@ -72,7 +72,7 @@ class TestNotifierTemplate:
         from unittest.mock import patch
 
         from app.core.notifications.crawler import CrawlerErrorNotifier, CrawlerSuccessNotifier
-        from app.depscan.notifier import DependencyFindingsNotifier
+        from app.depscan.issues.notifier import DependencyFindingsNotifier
         from app.depsops.notifier import DependabotOpsNotifier
 
         with patch(f"{_RECIPIENTS}.resolve_recipients", return_value=["u"]) as r, \

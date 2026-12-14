@@ -19,15 +19,15 @@ from app.auth.api_key import require_api_key, require_api_key_or_session
 from app.core.database import get_db
 from app.core.pagination import DEFAULT_PER_PAGE, MAX_PER_PAGE, paginate
 from app.core.runner.background import run_in_background
-from app.depscan.crawler import fetch_and_scan_dependencies
-from app.depscan.filters import DepscanListFilter
-from app.depscan.models import DependencyFinding
-from app.depscan.priority import (
+from app.depscan.api.filters import DepscanListFilter
+from app.depscan.api.priority import (
     compute_priority_reasons,
     fetch_asset_context_map,
     fetch_kev_map,
 )
-from app.depscan.sbom import build_purl
+from app.depscan.export.sbom import build_purl
+from app.depscan.models import DependencyFinding
+from app.depscan.scan.crawler import fetch_and_scan_dependencies
 from app.depscan.schemas import (
     DependencyFindingListResponse,
     DependencyFindingOut,
