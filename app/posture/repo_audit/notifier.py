@@ -4,7 +4,7 @@
 個別のドメインを知らない（リポジトリごとの変化の辞書を受け取るだけ）。
 """
 from app.core.notifications import recipients as recipient_resolver
-from app.core.notifications.base import Notifier
+from app.core.notifications.base import Notifier, overflow_lines
 from app.core.notifications.dashboard_links import CODE_AUDIT
 from app.core.notifications.slack import escape_mrkdwn, truncate_for_slack
 
@@ -52,7 +52,6 @@ class RepoAuditChangeNotifier(Notifier):
                     f"{_CHANGE_LABELS.get(item['change'], item['change'])}: "
                     f"`{escape_mrkdwn(item['name'])}`",
                 )
-        if total > shown:
-            lines.append(f"…ほか {total - shown}件")
+        lines += overflow_lines(total, shown)
         lines += ["", f">詳細: {CODE_AUDIT.url()}"]
         return truncate_for_slack("\n".join(lines))

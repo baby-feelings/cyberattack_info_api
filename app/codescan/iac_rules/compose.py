@@ -10,13 +10,13 @@ from app.codescan.iac_rules.common import (
     _is_literal_value,
     _snippet,
 )
+from app.core.net.hosts import LOOPBACK_HOSTS
 
 # 外部に公開してはいけないポート（DB・キャッシュ・検索・Docker API・メッセージキュー）
 _SENSITIVE_PORTS = {
     2375: "Docker API（認証なし）", 2376: "Docker API", 3306: "MySQL", 5432: "PostgreSQL",
     5672: "RabbitMQ", 6379: "Redis", 9200: "Elasticsearch", 11211: "Memcached", 27017: "MongoDB",
 }
-_LOOPBACK = {"127.0.0.1", "::1", "localhost"}
 _PORT_ITEM = re.compile(
     r"^\s*-\s*[\"']?(?:(?P<bind>\d{1,3}(?:\.\d{1,3}){3}):)?(?P<host>\d+):(?P<container>\d+)"
     r"(?:/\w+)?[\"']?\s*$",
@@ -74,7 +74,7 @@ def _exposed_port_issue(number: int, raw: str) -> IacIssue | None:
     sensitive = _SENSITIVE_PORTS.get(int(port.group("container"))) or _SENSITIVE_PORTS.get(
         int(port.group("host")),
     )
-    if sensitive and port.group("bind") not in _LOOPBACK:
+    if sensitive and port.group("bind") not in LOOPBACK_HOSTS:
         return IacIssue(
             number, "compose-exposed-port", ERROR,
             f"{sensitive} のポートを、外部（全インターフェース）に公開しています。"

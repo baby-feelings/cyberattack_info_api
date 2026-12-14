@@ -4,6 +4,8 @@
 from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from app.core.net.hosts import is_loopback_host
+
 # 本番で求める SESSION_SECRET_KEY の最小の長さ（HS256 の署名鍵として十分な長さ）
 _MIN_SESSION_SECRET_LENGTH = 32
 
@@ -257,10 +259,9 @@ class Settings(BaseSettings):
         """
         if self.ENVIRONMENT != "production":
             return self
-        local_hosts = ("localhost", "127.0.0.1", "[::1]")
         for name in ("DASHBOARD_URL", "API_BASE_URL_FOR_OAUTH"):
             host = getattr(self, name).split("://", 1)[-1].split("/", 1)[0].rsplit(":", 1)[0]
-            if host in local_hosts:
+            if is_loopback_host(host):
                 raise ValueError(
                     f"本番では {name} を、公開 URL で指定してください（.env.production）: "
                     f"{getattr(self, name)}"

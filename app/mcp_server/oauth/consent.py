@@ -49,8 +49,6 @@ SessionFactory = Callable[[], Session]
 
 # フォーム本文の上限（認可リクエストID と action だけなので十分小さい）
 _MAX_FORM_BYTES = 4096
-# 画面に出すクライアント名の最大長（自己申告のため切り詰める）
-_MAX_NAME_CHARS = 80
 
 _NO_STORE = {"Cache-Control": "no-store", "Referrer-Policy": "no-referrer"}
 
@@ -110,7 +108,7 @@ def _redirect_with(row_redirect_uri: str, state: str | None, **params: str | Non
 
 
 def _consent_page(request_id: str, client_name: str, redirect_host: str) -> HTMLResponse:
-    name = html.escape(client_name[:_MAX_NAME_CHARS] or "（名前なし）")
+    name = html.escape(client_name[:oauth_clients.MAX_CLIENT_NAME_CHARS] or "（名前なし）")
     body = f"""<h1>MCP サーバーへの接続を許可しますか？</h1>
 <p>次のアプリが、サイバー攻撃情報 API の MCP サーバーへの接続を求めています。</p>
 <dl>

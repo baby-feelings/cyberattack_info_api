@@ -26,9 +26,6 @@ from app.osv.packages import POPULAR_PACKAGES
 
 logger = logging.getLogger(__name__)
 
-# 後方互換: GCS ベースのクローラーと同じエコシステム名リスト
-TARGET_ECOSYSTEMS = list(POPULAR_PACKAGES.keys())
-
 
 def _parse_osv_datetime(value: Any) -> datetime | None:
     """OSV の ISO8601 日時文字列（末尾 `Z` 可）をパースする。未設定・不正な値は None。"""

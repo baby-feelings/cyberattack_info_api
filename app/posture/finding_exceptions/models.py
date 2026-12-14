@@ -20,7 +20,6 @@ KINDS = (KIND_DEPENDENCY, KIND_CODE)
 STATUS_ACCEPTED = "accepted"            # 受容（修正できない・しない。期限つき）
 STATUS_FALSE_POSITIVE = "false_positive"  # 誤検知
 STATUS_NOT_AFFECTED = "not_affected"    # 影響なし（到達できない等）
-STATUSES = (STATUS_ACCEPTED, STATUS_FALSE_POSITIVE, STATUS_NOT_AFFECTED)
 
 # 例外が終わった理由
 ENDED_EXPIRED = "expired"              # 期限切れ

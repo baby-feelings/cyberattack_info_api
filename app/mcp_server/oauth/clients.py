@@ -16,6 +16,7 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from app.core.db_utils import now_utc
+from app.core.net.hosts import LOOPBACK_HOSTS
 from app.mcp_server.models import OAuthClient
 
 # 1 時間あたりの登録数の上限（全体。登録元 IP は SDK のハンドラーから見えないため全体で絞る）
@@ -30,11 +31,11 @@ MAX_CLIENTS = 1000
 # 一度も使われないクライアントを掃除するまでの日数
 UNUSED_RETENTION = timedelta(days=30)
 
+# 画面に出すクライアント名の最大長（自己申告のため切り詰める）
+MAX_CLIENT_NAME_CHARS = 80
+
 # 1 クライアントが登録できる redirect_uri の数
 MAX_REDIRECT_URIS = 5
-
-_LOOPBACK_HOSTS = frozenset({"localhost", "127.0.0.1", "::1"})
-
 
 
 def validate_redirect_uri(uri: str) -> None:
@@ -44,7 +45,7 @@ def validate_redirect_uri(uri: str) -> None:
         raise RegistrationError("invalid_redirect_uri", "redirect_uri must not contain a fragment")
     if parts.scheme == "https" and parts.hostname:
         return
-    if parts.scheme == "http" and parts.hostname in _LOOPBACK_HOSTS:
+    if parts.scheme == "http" and parts.hostname in LOOPBACK_HOSTS:
         return
     raise RegistrationError(
         "invalid_redirect_uri",
