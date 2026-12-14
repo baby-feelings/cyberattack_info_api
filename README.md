@@ -67,7 +67,7 @@ Swagger UI: [http://localhost:8000/docs](http://localhost:8000/docs)
 
 ## API リファレンス
 
-全エンドポイント（`/health` を除く）で `X-API-KEY` ヘッダーが必要です。エンドポイント一覧は
+全エンドポイント（`/health` を除く。`/health/db` は鍵が必要）で `X-API-KEY` ヘッダーが必要です。エンドポイント一覧は
 [docs/api-reference.md](docs/api-reference.md)、curlの実行例・パラメータ詳細は
 [.claude/skills/api-usage/SKILL.md](.claude/skills/api-usage/SKILL.md) を参照。
 
@@ -84,7 +84,7 @@ cd dashboard && npm run lint          # ESLint（警告数の上限あり）
 deploy/zap/run_zap_scan.ps1           # OWASP ZAP の動的診断（Docker Desktop。docs/zap-scan.md）
 ```
 
-**テスト結果（最新）:** バックエンド 2109 テスト / カバレッジ 99%（Windows は、POSIXパス前提の1件をスキップ）、ダッシュボード 723 テスト
+**テスト結果（最新）:** バックエンド 2111 テスト / カバレッジ 99%（Windows は、POSIXパス前提の1件をスキップ）、ダッシュボード 727 テスト
 （Vitest）/ カバレッジ 97%、E2E 134 シナリオ
 
 ダッシュボードのE2Eテスト（Playwright、API全モック）は `dashboard/` で `npm run e2e`。

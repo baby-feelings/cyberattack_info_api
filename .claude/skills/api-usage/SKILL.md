@@ -26,7 +26,7 @@ Claude Code や AI エージェントがこの API を「スキル（道具）�
 
 ## 認証
 
-全エンドポイント（`/health` を除く）に `X-API-KEY` ヘッダーが必要です。
+全エンドポイント（`/health` を除く。`/health/db` は鍵が必要）に `X-API-KEY` ヘッダーが必要です。
 
 ```bash
 export CYBERATTACK_API_KEY="your-secret-key"
@@ -93,7 +93,7 @@ curlの代わりに、リモートMCPサーバー（`https://168.138.213.240.nip
 13. Dependabot PR 自動運用（DEPSOPS）の判定履歴を確認する — `GET /api/depsops`
 13.5. 自アプリのコード脆弱性を確認する（CODESCAN） — `GET /api/codescan`
 14. クローラーの実行ログを確認する — `GET /api/crawler-logs`
-15. サービス状態を確認する — `GET /health`
+15. サービス状態を確認する — `GET /health`（API の死活。DB に触れない）・`GET /health/db`（DB 接続。鍵が必要）
 16. 運用監視ダッシュボード（Grafana）を確認する
 17. KEV/OSVデータをTAXII 2.1で購読する — `GET /taxii2/...`
 

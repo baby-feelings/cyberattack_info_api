@@ -5,6 +5,11 @@ import { DEFAULT_PER_PAGE, apiFetch, BASE_URL, type MonthlyStat } from './shared
 export interface HealthResponse {
   status: 'ok' | 'degraded'
   environment: string
+  // /health は DB に触れない浅いチェックのため、通常は null（未確認）。DB の状態は fetchDbHealth で取る
+  db_connected: boolean | null
+}
+
+export interface DbHealthResponse {
   db_connected: boolean
 }
 
@@ -46,6 +51,11 @@ export async function fetchHealth(): Promise<HealthResponse> {
   const res = await fetch(`${BASE_URL}/health`)
   if (!res.ok) throw new Error(`Health check failed: ${res.status}`)
   return res.json()
+}
+
+// DB の接続確認（API キー必須）。確認のたびに DB（Neon）を起こすため、画面を開いたとき・再確認だけで呼ぶ
+export async function fetchDbHealth(): Promise<DbHealthResponse> {
+  return apiFetch<DbHealthResponse>('/health/db')
 }
 
 // 直近 N 日の脆弱性一覧

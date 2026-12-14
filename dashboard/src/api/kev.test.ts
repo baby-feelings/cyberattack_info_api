@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { fetchHealth, fetchRecent, fetchStats, fetchVulnerabilities } from './kev'
+import { fetchDbHealth, fetchHealth, fetchRecent, fetchStats, fetchVulnerabilities } from './kev'
 
 const BASE_URL = 'http://localhost:8000'
 
@@ -34,6 +34,22 @@ describe('api/kev', () => {
     it('throws when the response is not ok', async () => {
       fetchMock.mockResolvedValueOnce(jsonResponse({}, { ok: false, status: 503 }))
       await expect(fetchHealth()).rejects.toThrow('Health check failed: 503')
+    })
+  })
+
+  describe('fetchDbHealth', () => {
+    it('calls /health/db with the X-API-KEY header and returns db_connected', async () => {
+      fetchMock.mockResolvedValueOnce(jsonResponse({ db_connected: true }))
+      const result = await fetchDbHealth()
+      const [url, opts] = fetchMock.mock.calls[0]
+      expect(url).toBe(`${BASE_URL}/health/db`)
+      expect(opts.headers).toHaveProperty('X-API-KEY')
+      expect(result.db_connected).toBe(true)
+    })
+
+    it('throws when the response is not ok', async () => {
+      fetchMock.mockResolvedValueOnce(jsonResponse({}, { ok: false, status: 403 }))
+      await expect(fetchDbHealth()).rejects.toThrow('API error 403')
     })
   })
 

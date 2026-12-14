@@ -205,20 +205,34 @@ curl -s -H "X-API-KEY: $CYBERATTACK_API_KEY" \
 
 ### スキル 15: サービス状態を確認する
 
-**用途:** API サーバーと DB が正常稼働しているか確認する。
+**用途:** API サーバーと DB が正常稼働しているか確認する。2 つに分かれている。
 
 ```bash
+# API の死活（認証不要。DB に触れない浅いチェック。監視が約 5 分ごとに呼ぶ）
 curl -s "https://168.138.213.240.nip.io/health"
+# DB 接続（X-API-KEY が必要。SELECT 1 を送るため、Neon が起きる）
+curl -s -H "X-API-KEY: $CYBERATTACK_API_KEY" "https://168.138.213.240.nip.io/health/db"
 ```
 
-**レスポンス:**
+**レスポンス（`/health`）:** `db_connected` は常に `null`（未確認）。
 ```json
 {
   "status": "ok",
   "environment": "production",
+  "db_connected": null
+}
+```
+
+**レスポンス（`/health/db`）:** 接続できなくても 500 にはせず、200 で `false` を返す。鍵が無い・違うときは 403。
+```json
+{
   "db_connected": true
 }
 ```
+
+**なぜ分けたか（#687）:** 以前は `/health` が `SELECT 1` で DB も確認していた。監視が約 5 分ごとに呼ぶため、
+Neon（無活動 5 分で停止）が一度も寝ず、無料枠の compute を使い切りそうになった。監視は `/health`
+（DB に触れない）、人が画面を開いたときだけ `/health/db`、と分けている。
 
 ---
 
