@@ -30,7 +30,9 @@ export interface MockResponse {
 export type MockHandler = (req: RecordedRequest) => MockResponse | undefined
 
 export interface MockState {
-  health: { status: 'ok' | 'degraded'; environment: string; db_connected: boolean }
+  // /health は DB に触れない浅いチェック（db_connected は null）。DB の状態は /health/db（dbHealth）が返す
+  health: { status: 'ok' | 'degraded'; environment: string; db_connected: boolean | null }
+  dbHealth: { db_connected: boolean }
   // DEPSCANスキャン進捗。先頭から順に返し、最後の要素は繰り返し返す
   scanStatuses: Array<Record<string, unknown>>
   // 最新のDEPSCANクロールログID（更新バナー検知用）
@@ -113,6 +115,9 @@ type Handler = (req: RecordedRequest, state: MockState) => MockResponse
 const HANDLERS: Record<string, Handler> = {
   'GET /health': (_req, state) => {
     return { body: state.health }
+  },
+  'GET /health/db': (_req, state) => {
+    return { body: state.dbHealth }
   },
   // ── KEV ──
   'GET /api/vulnerabilities/recent': (req) => {
@@ -468,7 +473,8 @@ function defaultResponse(req: RecordedRequest, state: MockState): MockResponse {
 
 export async function installMockApi(page: Page): Promise<MockApi> {
   const state: MockState = {
-    health: { status: 'ok', environment: 'production', db_connected: true },
+    health: { status: 'ok', environment: 'production', db_connected: null },
+    dbHealth: { db_connected: true },
     scanStatuses: [{ username: 'octocat', status: 'done', repos_scanned: 3 }],
     crawlerLogId: 100,
     notification: { slack_webhook_url: null, notifications_enabled: false },

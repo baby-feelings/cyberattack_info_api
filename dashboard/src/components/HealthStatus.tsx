@@ -1,30 +1,66 @@
-import { useEffect, useState } from 'react'
-import { Activity, Database, RefreshCw, CheckCircle, XCircle } from 'lucide-react'
-import { fetchHealth, type HealthResponse } from '../api/client'
+import { useEffect, useState, type ReactNode } from 'react'
+import { Activity, Database, RefreshCw, CheckCircle, XCircle, Server } from 'lucide-react'
+import { fetchDbHealth, fetchHealth, type HealthResponse } from '../api/client'
+
+// 1 行（アイコン・名前・状態）。API と DB 接続で同じ見た目にそろえる
+function StatusRow({ icon, label, loading, ok, text }: {
+  icon: ReactNode
+  label: string
+  loading: boolean
+  ok: boolean
+  text: string
+}) {
+  return (
+    <div className="flex items-center justify-between rounded-xl bg-slate-800/60 px-3 py-2.5">
+      <div className="flex items-center gap-2">
+        {icon}
+        <span className="text-sm text-slate-400">{label}</span>
+      </div>
+      <div className="flex items-center gap-1.5">
+        {!loading && (
+          ok
+            ? <CheckCircle size={14} className="text-emerald-400" />
+            : <XCircle size={14} className="text-red-400" />
+        )}
+        <span className={`text-sm font-medium ${
+          loading ? 'text-slate-600' : ok ? 'text-emerald-400' : 'text-red-400'
+        }`}>
+          {loading ? '—' : text}
+        </span>
+      </div>
+    </div>
+  )
+}
 
 export function HealthStatus() {
   const [data, setData] = useState<HealthResponse | null>(null)
   const [error, setError] = useState(false)
+  // DB の確認の結果（null＝まだ確認していない／確認できなかった）
+  const [dbConnected, setDbConnected] = useState<boolean | null>(null)
   const [loading, setLoading] = useState(true)
   const [lastChecked, setLastChecked] = useState<Date | null>(null)
 
+  // API（/health。DB に触れない）と DB 接続（/health/db）を、別々に確認する。片方が失敗しても、
+  // もう片方の結果は表示する。DB の確認は Neon を起こすため、画面を開いたときと再確認のときだけ行う
   async function load() {
     setLoading(true)
-    try {
-      setData(await fetchHealth())
+    const [health, db] = await Promise.allSettled([fetchHealth(), fetchDbHealth()])
+    if (health.status === 'fulfilled') {
+      setData(health.value)
       setError(false)
-    } catch {
+    } else {
+      setData(null)
       setError(true)
-    } finally {
-      setLoading(false)
-      setLastChecked(new Date())
     }
+    setDbConnected(db.status === 'fulfilled' ? db.value.db_connected : null)
+    setLoading(false)
+    setLastChecked(new Date())
   }
 
   useEffect(() => { load() }, [])
 
   const isOk = !error && data?.status === 'ok'
-  const isDbConnected = data?.db_connected ?? false
+  const isDbConnected = dbConnected === true
 
   return (
     <div className="h-full rounded-2xl border border-slate-800 bg-slate-900 p-4 shadow-lg flex flex-col gap-3">
@@ -45,44 +81,22 @@ export function HealthStatus() {
         </button>
       </div>
 
-      {/* ステータス表示 */}
-      <div className="flex items-center gap-3">
-        <span
-          className={`w-2.5 h-2.5 rounded-full shrink-0 ${
-            loading ? 'bg-slate-600 animate-pulse' :
-            isOk ? 'bg-emerald-400 shadow-[0_0_10px_#34d399]' :
-            'bg-red-400 shadow-[0_0_10px_#f87171]'
-          }`}
-        />
-        <span className={`text-base font-bold ${
-          loading ? 'text-slate-600' :
-          isOk ? 'text-emerald-400' : 'text-red-400'
-        }`}>
-          {loading ? '確認中...' : error ? 'UNREACHABLE' : data?.status.toUpperCase()}
-        </span>
-      </div>
-
-      {/* 詳細項目（DB 接続） */}
+      {/* 状態の行（API・DB 接続） */}
       <div className="flex flex-col gap-2 flex-1">
-        <div className="flex items-center justify-between rounded-xl bg-slate-800/60 px-3 py-2.5">
-          <div className="flex items-center gap-2">
-            <Database size={14} className="text-slate-500" />
-            <span className="text-sm text-slate-400">DB 接続</span>
-          </div>
-          <div className="flex items-center gap-1.5">
-            {!loading && (
-              isDbConnected
-                ? <CheckCircle size={14} className="text-emerald-400" />
-                : <XCircle size={14} className="text-red-400" />
-            )}
-            <span className={`text-sm font-medium ${
-              loading ? 'text-slate-600' :
-              isDbConnected ? 'text-emerald-400' : 'text-red-400'
-            }`}>
-              {loading ? '—' : isDbConnected ? '正常' : 'エラー'}
-            </span>
-          </div>
-        </div>
+        <StatusRow
+          icon={<Server size={14} className="text-slate-500" />}
+          label="API"
+          loading={loading}
+          ok={isOk}
+          text={error ? 'UNREACHABLE' : (data?.status.toUpperCase() ?? '')}
+        />
+        <StatusRow
+          icon={<Database size={14} className="text-slate-500" />}
+          label="DB 接続"
+          loading={loading}
+          ok={isDbConnected}
+          text={isDbConnected ? '正常' : 'エラー'}
+        />
       </div>
 
       {/* 最終確認時刻 */}

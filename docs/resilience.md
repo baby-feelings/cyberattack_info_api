@@ -20,7 +20,8 @@
    （対象は pi-watcher リポジトリの `targets.conf`）。アプリ側の外形監視（`/api/site-monitor`）・Grafana のエラー通知も併用する。
 2. **切り分け**（5 分）: `https://<BACKEND_DOMAIN>/health` を確認する。
    - 応答しない → サーバー（OCI）・コンテナの問題。`ssh` で `docker ps` を見る（`restart: always` で通常は自動で戻る）。
-   - 応答するが `status` が `degraded` → DB 接続の問題（Neon）。Neon のコンソールで状態を見る。
+   - 応答する → API は生きている（`/health` は DB に触れず、`db_connected` は `null`）。DB は、鍵つきで
+     `/health/db` を呼び、`db_connected` が `false` なら DB 接続の問題（Neon）。Neon のコンソールで状態を見る。
 3. **復旧**（原因ごと）:
    - **直近のデプロイが原因**: ロールバック（`docs/deployment.md` の「ロールバック用のタグ」）。
    - **コンテナの停止**: `docker compose up -d`（`deploy/` で）。

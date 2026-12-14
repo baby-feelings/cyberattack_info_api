@@ -9,12 +9,13 @@ import logging.config
 from contextlib import asynccontextmanager
 
 from apscheduler.schedulers.background import BackgroundScheduler
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI, Security
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.orm import Session
 
-from app.auth.api_key import API_KEY_HEADER
+from app.auth.api_key import API_KEY_HEADER, require_public_api_key
 from app.auth.router import router as auth_router
 from app.codescan.router import admin_router as codescan_admin_router
 from app.codescan.router import router as codescan_router
@@ -25,7 +26,7 @@ from app.core.net.api_docs import docs_urls, root_info
 from app.core.net.http_metrics import HttpMetricsMiddleware
 from app.core.net.rate_limit import RateLimitMiddleware
 from app.core.net.security_headers import SecurityHeadersMiddleware
-from app.core.schemas import HealthResponse
+from app.core.schemas import DbHealthResponse, HealthResponse
 from app.crawler_logs.router import router as crawler_logs_router
 from app.depscan.asset_context_router import admin_router as depscan_asset_admin_router
 from app.depscan.asset_context_router import router as depscan_asset_router
@@ -217,31 +218,39 @@ mount_oauth_routes(app)
 # ──────────────────────────────────────────────
 @app.get("/health", response_model=HealthResponse, tags=["system"])
 def health_check() -> HealthResponse:
-    """サービスの稼働状態と DB 接続を確認するエンドポイント。
-    ロードバランサーやモニタリングツールからの死活監視に使用する。
-    """
-    db_ok = False
-    db_gen = None
-    try:
-        db_gen = get_db()
-        db = next(db_gen)
-        db.execute(text("SELECT 1"))
-        db_ok = True
-    except Exception as exc:
-        logger.error("Health check DB error: %s", exc)
-    finally:
-        # db_gen が生成済みの場合のみクローズ処理を実行（UnboundLocalError 防止）
-        if db_gen is not None:
-            try:
-                next(db_gen)
-            except StopIteration:
-                pass
+    """サービスの稼働状態を返す、浅いチェック（死活監視用）。DB には触れない。
 
+    以前は SELECT 1 で DB 接続も確認していたが、監視が約 5 分ごとに呼ぶため、Neon（無活動 5 分で
+    停止する）が一度も寝ず、無料枠の compute を使い切りそうになった（#687）。
+    そのため DB を確認せず、db_connected は null（未確認）を返す。DB を使う確認は、
+    DB を読む API（例: /api/vulnerabilities/recent）で行う。
+    """
     return HealthResponse(
-        status="ok" if db_ok else "degraded",
+        status="ok",
         environment=settings.ENVIRONMENT,
-        db_connected=db_ok,
+        db_connected=None,
     )
+
+
+@app.get(
+    "/health/db",
+    response_model=DbHealthResponse,
+    tags=["system"],
+    dependencies=[Security(require_public_api_key)],
+)
+def health_db_check(db: Session = Depends(get_db)) -> DbHealthResponse:
+    """DB に接続できるかを確認する、深いチェック（ダッシュボードの「DB 接続」用。#687）。
+
+    確認のたびに DB（Neon）を起こすため、監視（約 5 分ごと）には使わず、人が画面を開いたときだけ
+    呼ぶ。キーが無い呼び出し（ボットの巡回など）は、DB に届く前に 403 で止める。
+    接続できなくても 500 にはせず、200 で db_connected=false を返す（画面に状態を表示するため）。
+    """
+    try:
+        db.execute(text("SELECT 1"))
+        return DbHealthResponse(db_connected=True)
+    except Exception as exc:  # noqa: BLE001 - 接続失敗の原因は問わず、false として返す
+        logger.error("Health check DB error: %s", type(exc).__name__)
+        return DbHealthResponse(db_connected=False)
 
 
 @app.get("/", tags=["system"])

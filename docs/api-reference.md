@@ -1,6 +1,6 @@
 # API リファレンス（エンドポイント一覧）
 
-[README.md](../README.md) から分離した詳細ページ。全エンドポイント（`/health` を除く）で
+[README.md](../README.md) から分離した詳細ページ。全エンドポイント（`/health` を除く。`/health/db` は鍵が必要）で
 `X-API-KEY` ヘッダーが必要です。curlの実行例・パラメータ詳細・レスポンス例は
 **[.claude/skills/api-usage/SKILL.md](../.claude/skills/api-usage/SKILL.md)** に集約しているので
 そちらを参照（本ページでは重複を避け、エンドポイント一覧のみ示す）。ローカル開発時は
@@ -74,7 +74,8 @@
 | POST | `/admin/user-crawl` | 登録済み他ユーザー（`GITHUB_USERNAME`以外、Webhook登録済み）向けDEPSCAN/CODESCAN/DEPSOPSを手動実行（Issue #227） |
 | GET | `/taxii2/*` | TAXII 2.1配信（KEV/OSV 3コレクション購読用、最小実装。Issue #134） |
 | GET | `/metrics` | Prometheus用メトリクス（`Authorization: Bearer <METRICS_API_KEY>`。未設定時は503） |
-| GET | `/health` | ヘルスチェック（認証不要） |
+| GET | `/health` | 死活の確認（認証不要。DB に触れない浅いチェックで、`db_connected` は常に `null`。#687） |
+| GET | `/health/db` | DB 接続の確認（`X-API-KEY` が必要。`SELECT 1` を送る。接続できなければ 200 で `db_connected=false`） |
 
 クロール系の`/admin/*`（`*-crawl`・`dependabot-ops`）はバックグラウンド実行で即座に202を
 返す（結果は`/api/crawler-logs`で確認）。KEV/OSV/DEPSCAN/CODESCAN/DEPSOPSは
