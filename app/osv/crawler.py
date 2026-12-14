@@ -109,6 +109,52 @@ def _delete_old_osv_records(db: Session) -> int:
     return deleted
 
 
+def _dedupe_records(records: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """レコードリスト内の重複 (osv_id, ecosystem, package_name) を除く（先頭を残す）。"""
+    seen_keys: set[tuple[str, str, str]] = set()
+    unique_records: list[dict[str, Any]] = []
+    for rec in records:
+        key = (rec["osv_id"], rec["ecosystem"], rec["package_name"])
+        if key not in seen_keys:
+            seen_keys.add(key)
+            unique_records.append(rec)
+    return unique_records
+
+
+def _commit_or_rollback(db: Session) -> None:
+    """コミットする。失敗したらロールバックして、例外をそのまま投げる。"""
+    try:
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
+
+
+def _upsert_one(db: Session, rec: dict[str, Any]) -> str | None:
+    """1 件を Upsert する。戻り値は、"inserted"（追加）・"updated"（更新）・None（変更なし）。"""
+    existing = (
+        db.query(OsvVulnerability)
+        .filter(
+            OsvVulnerability.osv_id == rec["osv_id"],
+            OsvVulnerability.ecosystem == rec["ecosystem"],
+            OsvVulnerability.package_name == rec["package_name"],
+        )
+        .first()
+    )
+    if existing is None:
+        db.add(OsvVulnerability(**rec))
+        return "inserted"
+    # fetched_at は内容の変更有無に関わらず、今回のクロールで存在確認できた事実
+    # として常に更新する（updated_at は内容変更時のみ更新される鮮度指標のため使い分け）
+    existing.fetched_at = rec["fetched_at"]
+    if existing.modified != rec["modified"]:
+        # modified が更新されている場合のみ上書き
+        for field, value in rec.items():
+            setattr(existing, field, value)
+        return "updated"
+    return None
+
+
 def _upsert_osv_records(
     db: Session, records: list[dict[str, Any]]
 ) -> tuple[int, int]:
@@ -123,53 +169,17 @@ def _upsert_osv_records(
     """
     inserted = 0
     updated = 0
-
-    # レコードリスト内の重複 (osv_id, ecosystem, package_name) を除去
-    seen_keys: set[tuple[str, str, str]] = set()
-    unique_records: list[dict[str, Any]] = []
-    for rec in records:
-        key = (rec["osv_id"], rec["ecosystem"], rec["package_name"])
-        if key not in seen_keys:
-            seen_keys.add(key)
-            unique_records.append(rec)
-
-    for i, rec in enumerate(unique_records):
-        existing = (
-            db.query(OsvVulnerability)
-            .filter(
-                OsvVulnerability.osv_id == rec["osv_id"],
-                OsvVulnerability.ecosystem == rec["ecosystem"],
-                OsvVulnerability.package_name == rec["package_name"],
-            )
-            .first()
-        )
-
-        if existing is None:
-            db.add(OsvVulnerability(**rec))
+    for i, rec in enumerate(_dedupe_records(records)):
+        outcome = _upsert_one(db, rec)
+        if outcome == "inserted":
             inserted += 1
-        else:
-            # fetched_at は内容の変更有無に関わらず、今回のクロールで存在確認できた事実
-            # として常に更新する（updated_at は内容変更時のみ更新される鮮度指標のため使い分け）
-            existing.fetched_at = rec["fetched_at"]
-            if existing.modified != rec["modified"]:
-                # modified が更新されている場合のみ上書き
-                for field, value in rec.items():
-                    setattr(existing, field, value)
-                updated += 1
-
+        elif outcome == "updated":
+            updated += 1
         # 定期コミットで接続タイムアウトを防ぐ
         if (i + 1) % _COMMIT_EVERY == 0:
-            try:
-                db.commit()
-            except Exception:
-                db.rollback()
-                raise
+            _commit_or_rollback(db)
 
-    try:
-        db.commit()
-    except Exception:
-        db.rollback()
-        raise
+    _commit_or_rollback(db)
     return inserted, updated
 
 
