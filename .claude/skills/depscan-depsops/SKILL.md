@@ -189,7 +189,7 @@ OWASP Top 10:2025「ソフトウェアサプライチェーンの失敗」対策
 
 ### 依存の全量（インベントリ。`app/depscan/inventory/`パッケージ、`repo_dependencies`テーブル）
 **`inventory/`は、依存の全量に関する処理を1つにまとめたパッケージ**: `repository.py`（保存。`RepoDependencyRepository`）・
-`filters.py`（検索条件）・`search.py`（検索・集計）・`router.py`（閲覧のAPI）。SBOMの出力は`depscan/sbom.py`のまま。
+`filters.py`（検索条件）・`search.py`（検索・集計）・`router.py`（閲覧のAPI）。SBOMの出力は`depscan/export/sbom.py`のまま。
 `DependencyFinding`は脆弱な依存だけを持つため、SBOMとして必要な「使っている依存の全量」は
 別テーブルに保存する（`RepoDependency`: repo・ecosystem・package_name・version・manifest_path）。
 
@@ -464,7 +464,7 @@ DEPSCANのGitHubログインを土台に、任意のユーザーが自分専用�
   `tarball`・Issue操作。`(owner, repo, token)`の3点セットを引数で受け渡していたデータの塊を値オブジェクト化。
   tokenはreprに出さない）、`accounts.py`の`list_target_repos`。ドメイン固有の処理は各ドメインに残し
   `GitHubRepo`の`api()`/`path()`で組み立てる（DEPSOPSのPR操作=`depsops/github_client.py`は`repo: GitHubRepo`を
-  受け取る、DEPSCANのソース収集=`depscan/source_files.py`）。CODESCAN→DEPSCANの依存は無い
+  受け取る、DEPSCANのソース収集=`depscan/scan/source_files.py`）。CODESCAN→DEPSCANの依存は無い
   （`tests/test_dependency_rules.py`で検査）。テストは`httpx.Client`、または`GitHubRepo`のメソッド
   （`patch("app.core.github.repo.GitHubRepo.find_open_issue", autospec=True)`で第1引数にrepoが入る）をpatchする。
 - **ドメイン間で使う関数は公開名にする**: `user_scan`/`router`が他モジュールから呼ぶ15関数
