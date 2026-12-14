@@ -1,12 +1,17 @@
 """app.main（アプリ全体）のテスト。
 ヘルスチェック・ルートエンドポイントを検証する。
 """
+from unittest.mock import MagicMock
+
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import event
 from sqlalchemy.engine import Engine
 
 from app.core.config import settings
+from app.core.database import get_db
+from app.main import app
+from tests.conftest import TEST_API_KEY
 
 
 @pytest.fixture
@@ -40,6 +45,40 @@ def test_health_check_does_not_query_db(client: TestClient, sql_statements: list
     for _ in range(3):
         assert client.get("/health").status_code == 200
     assert sql_statements == []
+
+
+# ── /health/db（DB を確認する深いチェック。ダッシュボードの「DB 接続」用。#687） ──
+
+
+def test_health_db_ok(client: TestClient):
+    """API キーつきなら、DB に接続できて db_connected が true になる。"""
+    response = client.get("/health/db", headers={"X-API-KEY": TEST_API_KEY})
+    assert response.status_code == 200
+    assert response.json() == {"db_connected": True}
+
+
+def test_health_db_requires_api_key_and_does_not_query_db(
+    client: TestClient, sql_statements: list[str]
+):
+    """キーが無い・違うときは 403。DB には触れない（ボットの巡回で Neon が起きないように）。"""
+    sql_statements.clear()
+    assert client.get("/health/db").status_code == 403
+    assert client.get("/health/db", headers={"X-API-KEY": "wrong"}).status_code == 403
+    assert sql_statements == []
+
+
+def test_health_db_error_returns_false(client: TestClient):
+    """DB に接続できないときは、500 にせず、200 で db_connected を false にする。"""
+
+    def failing_get_db():
+        db = MagicMock()
+        db.execute.side_effect = Exception("DB connection failed")
+        yield db
+
+    app.dependency_overrides[get_db] = failing_get_db
+    response = client.get("/health/db", headers={"X-API-KEY": TEST_API_KEY})
+    assert response.status_code == 200
+    assert response.json() == {"db_connected": False}
 
 
 def test_root(client: TestClient):

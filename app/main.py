@@ -9,23 +9,24 @@ import logging.config
 from contextlib import asynccontextmanager
 
 from apscheduler.schedulers.background import BackgroundScheduler
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI, Security
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.orm import Session
 
-from app.auth.api_key import API_KEY_HEADER
+from app.auth.api_key import API_KEY_HEADER, require_public_api_key
 from app.auth.router import router as auth_router
 from app.codescan.router import admin_router as codescan_admin_router
 from app.codescan.router import router as codescan_router
 from app.core.config import settings
-from app.core.database import Base, engine
+from app.core.database import Base, engine, get_db
 from app.core.metrics import router as metrics_router
 from app.core.net.api_docs import docs_urls, root_info
 from app.core.net.http_metrics import HttpMetricsMiddleware
 from app.core.net.rate_limit import RateLimitMiddleware
 from app.core.net.security_headers import SecurityHeadersMiddleware
-from app.core.schemas import HealthResponse
+from app.core.schemas import DbHealthResponse, HealthResponse
 from app.crawler_logs.router import router as crawler_logs_router
 from app.depscan.asset_context_router import admin_router as depscan_asset_admin_router
 from app.depscan.asset_context_router import router as depscan_asset_router
@@ -229,6 +230,27 @@ def health_check() -> HealthResponse:
         environment=settings.ENVIRONMENT,
         db_connected=None,
     )
+
+
+@app.get(
+    "/health/db",
+    response_model=DbHealthResponse,
+    tags=["system"],
+    dependencies=[Security(require_public_api_key)],
+)
+def health_db_check(db: Session = Depends(get_db)) -> DbHealthResponse:
+    """DB に接続できるかを確認する、深いチェック（ダッシュボードの「DB 接続」用。#687）。
+
+    確認のたびに DB（Neon）を起こすため、監視（約 5 分ごと）には使わず、人が画面を開いたときだけ
+    呼ぶ。キーが無い呼び出し（ボットの巡回など）は、DB に届く前に 403 で止める。
+    接続できなくても 500 にはせず、200 で db_connected=false を返す（画面に状態を表示するため）。
+    """
+    try:
+        db.execute(text("SELECT 1"))
+        return DbHealthResponse(db_connected=True)
+    except Exception as exc:  # noqa: BLE001 - 接続失敗の原因は問わず、false として返す
+        logger.error("Health check DB error: %s", type(exc).__name__)
+        return DbHealthResponse(db_connected=False)
 
 
 @app.get("/", tags=["system"])

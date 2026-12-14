@@ -46,6 +46,12 @@ class HealthResponse(BaseModel):
     db_connected: bool | None = None
 
 
+class DbHealthResponse(BaseModel):
+    """DB の接続確認（/health/db）のレスポンススキーマ。"""
+
+    db_connected: bool
+
+
 class MonthlyStat(BaseModel):
     """月別集計（KEV / OSV 共通）。"""
 
