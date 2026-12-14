@@ -7,7 +7,7 @@
 from typing import Any
 
 from app.core.notifications import recipients as recipient_resolver
-from app.core.notifications.base import Notifier
+from app.core.notifications.base import Notifier, overflow_lines
 from app.core.notifications.dashboard_links import CODE_ALERTS, SECRET_ROTATION_GUIDE_URL
 from app.core.notifications.slack import truncate_for_slack
 
@@ -47,8 +47,7 @@ class GithubAlertNotifier(Notifier):
                 f"• `{alert['repo_full_name']}` {alert['title']}{leaked}"
                 f" <{alert['html_url']}|詳細>",
             )
-        if len(ordered) > _MAX_ITEMS:
-            lines.append(f"…ほか {len(ordered) - _MAX_ITEMS}件")
+        lines += overflow_lines(len(ordered), _MAX_ITEMS)
         lines += [
             "",
             "*対応*: ①発行元でシークレットを**無効化・再発行**する（コードから消すだけでは、"

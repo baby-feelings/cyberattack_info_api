@@ -81,6 +81,10 @@ def _add_component(
     return components[key]["bom-ref"]
 
 
+# SPDX の documentNamespace の先頭（文書ごとに一意な URI にするための識別子。実在のサイトではない）
+SPDX_NAMESPACE_BASE = "https://cyberattack-info-api.internal/spdx"
+
+
 def build_cyclonedx_sbom(
     repo_full_name: str, findings: list[DependencyFinding],
     inventory: Sequence[RepoDependency] | None = None,
@@ -195,7 +199,7 @@ def build_spdx_sbom(
         "SPDXID": "SPDXRef-DOCUMENT",
         "name": repo_full_name,
         "documentNamespace": (
-            f"https://cyberattack-info-api.internal/spdx/"
+            f"{SPDX_NAMESPACE_BASE}/"
             f"{urllib.parse.quote(repo_full_name, safe='')}/{uuid4()}"
         ),
         "creationInfo": {

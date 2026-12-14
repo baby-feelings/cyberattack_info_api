@@ -34,6 +34,8 @@ OWNED_ROW_KEYS = (
 
 # AI エージェントのコンテキストを圧迫しないよう、1回の取得件数に上限を設ける
 MAX_PER_PAGE = 50
+# REST への内部呼び出し（ASGI で直接つなぐため、実際には通信しない）の見かけ上の URL
+_INTERNAL_BASE_URL = "http://mcp.internal"
 
 
 def principal_of(ctx: Context) -> Principal:
@@ -99,7 +101,7 @@ class RestGateway:
             raise ToolError("リクエスト情報を確認できませんでした。")
         app = request.state.root_app
         async with httpx.AsyncClient(
-            transport=httpx.ASGITransport(app=app), base_url="http://mcp.internal",
+            transport=httpx.ASGITransport(app=app), base_url=_INTERNAL_BASE_URL,
         ) as client:
             resp = await client.get(path, params=clean_params(params or {}), headers=headers)
         if resp.status_code == HTTPStatus.NOT_FOUND:

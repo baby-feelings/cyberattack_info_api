@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from urllib.parse import urlencode
 
 from app.core.notifications.slack import DASHBOARD_URL
+from app.core.project import PROJECT_REPO_URL
 
 TAB_PARAM = "tab"
 SUB_PARAM = "sub"
@@ -17,7 +18,7 @@ SUB_PARAM = "sub"
 # シークレットの失効・ローテーションの手順書（docs/secret-rotation.md。Issue #667）。
 # 漏えいの通知・画面から、1 クリックで手順へ辿れるようにする
 SECRET_ROTATION_GUIDE_URL = (
-    "https://github.com/baby-feelings/cyberattack_info_api/blob/main/docs/secret-rotation.md"  # noqa: S105  # 文書の URL（認証情報ではない）
+    f"{PROJECT_REPO_URL}/blob/main/docs/secret-rotation.md"  # noqa: S105  # 文書の URL（認証情報ではない）
 )
 
 
@@ -40,7 +41,6 @@ DEPS_SCAN = DashboardTarget("dependencies", "scan")
 DEPS_SLA = DashboardTarget("dependencies", "sla")
 DEPS_DEPENDABOT_OPS = DashboardTarget("dependencies", "depsops")
 DEPS_RUNTIMES = DashboardTarget("dependencies", "runtimes")
-DEPS_ALERTS = DashboardTarget("dependencies", "alerts")
 # コードと設定
 CODE_SCAN = DashboardTarget("code", "scan")
 CODE_ALERTS = DashboardTarget("code", "alerts")

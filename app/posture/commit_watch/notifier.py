@@ -8,7 +8,7 @@
 from typing import Any
 
 from app.core.notifications import recipients as recipient_resolver
-from app.core.notifications.base import Notifier
+from app.core.notifications.base import Notifier, overflow_lines
 from app.core.notifications.slack import DASHBOARD_URL, escape_mrkdwn, truncate_for_slack
 
 # Slack に出す最大件数（残りは件数だけ示す）
@@ -82,7 +82,6 @@ class CommitWatchNotifier(Notifier):
                     f"{escape_mrkdwn(risky['description'])}"
                     f" — `{escape_mrkdwn(risky['excerpt'])}`",
                 )
-        if len(ordered) > _MAX_ITEMS:
-            lines.append(f"…ほか {len(ordered) - _MAX_ITEMS}件")
+        lines += overflow_lines(len(ordered), _MAX_ITEMS)
         lines += ["", _PROCEDURE, f">一覧: {DASHBOARD_URL}"]
         return truncate_for_slack("\n".join(lines))
