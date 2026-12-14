@@ -41,7 +41,9 @@ class HealthResponse(BaseModel):
 
     status: str
     environment: str
-    db_connected: bool
+    # DB を確認したか。/health は DB に触れない浅いチェック（Neon を起こし続けないため。#687）
+    # なので、常に null（未確認）。確認した場合だけ true / false。
+    db_connected: bool | None = None
 
 
 class MonthlyStat(BaseModel):

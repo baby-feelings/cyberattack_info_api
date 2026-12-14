@@ -1,41 +1,45 @@
 """app.main（アプリ全体）のテスト。
 ヘルスチェック・ルートエンドポイントを検証する。
 """
-from unittest.mock import MagicMock, patch
-
+import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import event
+from sqlalchemy.engine import Engine
+
+from app.core.config import settings
+
+
+@pytest.fixture
+def sql_statements():
+    """テスト中に実行された SQL を記録する（全エンジン対象）。
+    /health が DB に触れないことの確認に使う。"""
+    statements: list[str] = []
+
+    def record(conn, cursor, statement, parameters, context, executemany):
+        statements.append(statement)
+
+    event.listen(Engine, "before_cursor_execute", record)
+    yield statements
+    event.remove(Engine, "before_cursor_execute", record)
 
 
 def test_health_check(client: TestClient):
-    """GET /health が 200 を返すことを確認する。"""
+    """GET /health が 200 を返し、DB を確認していないこと（db_connected が null）を確認する。"""
     response = client.get("/health")
     assert response.status_code == 200
-    body = response.json()
-    assert body["status"] in ("ok", "degraded")
+    assert response.json() == {
+        "status": "ok",
+        "environment": settings.ENVIRONMENT,
+        "db_connected": None,
+    }
 
 
-def test_health_check_db_ok(client: TestClient):
-    """GET /health の db_connected フィールドが True であることを確認する。"""
-    response = client.get("/health")
-    assert response.status_code == 200
-    assert response.json()["db_connected"] is True
-
-
-def test_health_check_db_error(client: TestClient):
-    """DB 接続失敗時に GET /health が degraded ステータスを返すことを確認する。"""
-
-    # db.execute が例外を送出するジェネレータをモックとして注入
-    def failing_get_db():
-        mock_db = MagicMock()
-        mock_db.execute.side_effect = Exception("DB connection failed")
-        yield mock_db
-
-    with patch("app.main.get_db", side_effect=failing_get_db):
-        response = client.get("/health")
-    assert response.status_code == 200
-    body = response.json()
-    assert body["status"] == "degraded"
-    assert body["db_connected"] is False
+def test_health_check_does_not_query_db(client: TestClient, sql_statements: list[str]):
+    """GET /health は SQL を 1 つも実行しない（Neon を起こし続けないため。#687）。"""
+    sql_statements.clear()  # アプリの準備で実行された分を除く
+    for _ in range(3):
+        assert client.get("/health").status_code == 200
+    assert sql_statements == []
 
 
 def test_root(client: TestClient):
