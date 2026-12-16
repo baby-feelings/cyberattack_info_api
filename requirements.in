@@ -7,7 +7,7 @@
 #  手順の詳細は deployment-ops スキルの「Python 依存のロック」）
 # ── 本番依存パッケージ ──────────────────────────────────────────
 fastapi>=0.162.4
-uvicorn[standard]>=0.54.0
+uvicorn[standard]>=0.56.0
 # uvloop は Windows では動かない（uvicorn[standard] の間接依存）。ロックに環境条件つきで残すため明示する
 uvloop>=0.23.0; sys_platform != "win32"
 # SQLAlchemy 2.1.0でmypyプラグイン（sqlalchemy.ext.mypy.plugin、pyproject.tomlで
