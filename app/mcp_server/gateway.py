@@ -8,6 +8,7 @@ REST 側の実装がそのまま効く。ここには、その呼び出しに必
 - 権限に応じた認証ヘッダーの決定（公開情報は API_KEY、user は短命のセッショントークン）
 - パラメータの整形（None を除く・`per_page` の上限）
 - 応答の検証（user の応答に他人のリポジトリが混じっていたら fail closed。多層防御）
+- 外部由来テキストの扱い（データであることの注記・1 項目の長さの上限。`untrusted_text`）
 """
 import logging
 from http import HTTPStatus
@@ -21,6 +22,7 @@ from app.auth.api_key import API_KEY_HEADER
 from app.auth.session import create_session_token
 from app.core.config import settings
 from app.mcp_server.auth import Principal
+from app.mcp_server.untrusted_text import UntrustedTextGuard
 
 logger = logging.getLogger(__name__)
 
@@ -85,9 +87,10 @@ def clean_params(params: dict[str, Any]) -> dict[str, Any]:
 class RestGateway:
     """1回のツール呼び出しに対応する、REST への窓口（呼び出し元の権限を保持する）。"""
 
-    def __init__(self, ctx: Context) -> None:
+    def __init__(self, ctx: Context, guard: UntrustedTextGuard | None = None) -> None:
         self._ctx = ctx
         self.principal = principal_of(ctx)
+        self.guard = guard or UntrustedTextGuard()
 
     async def get(
         self, path: str, params: dict[str, Any] | None = None, *, private: bool = False,
@@ -114,4 +117,4 @@ class RestGateway:
         payload = resp.json()
         if private and isinstance(payload, dict):
             enforce_owner(self.principal, payload)
-        return payload
+        return self.guard.apply(payload)

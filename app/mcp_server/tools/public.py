@@ -36,8 +36,10 @@ def register(mcp: FastMCP) -> None:
         件数が多い期間でもコンテキストを圧迫しないよう、返すのは新しい順に最大 50 件。
         全体の件数は total で分かる（それ以上は search_kev でページを送って取得する）。
         """
-        items = await RestGateway(ctx).get("/api/vulnerabilities/recent", {"days": days})
-        return {"total": len(items), "data": items[:MAX_PER_PAGE]}
+        gateway = RestGateway(ctx)
+        items = await gateway.get("/api/vulnerabilities/recent", {"days": days})
+        # 一覧は注記を付けられない形のため、包んだ辞書に付ける（長い文字列の切り詰めは取得時に済み）
+        return gateway.guard.apply({"total": len(items), "data": items[:MAX_PER_PAGE]})
 
     @mcp.tool()
     async def get_kev(ctx: Context, cve_id: str) -> dict[str, Any]:

@@ -254,6 +254,8 @@ class TestPublicTools:
     def test_user_token_can_read_public_data(self, mcp_client):
         is_error, body = _call(mcp_client, "get_recent_kev", {"days": 7}, _mcp_headers("alice"))
         assert not is_error
+        # 外部由来データの注記（data_notice。Issue #697）が付く
+        assert body.pop("data_notice")
         assert body == {"total": 0, "data": []}
 
 
