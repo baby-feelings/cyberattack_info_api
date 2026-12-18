@@ -7,8 +7,8 @@
 """
 from typing import Any
 
-from app.core.notifications import recipients as recipient_resolver
 from app.core.config_groups.posture import DEFAULT_SLA_TRIAGE_HOURS
+from app.core.notifications import recipients as recipient_resolver
 from app.core.notifications.base import Notifier, overflow_lines
 from app.core.notifications.dashboard_links import DEPS_SLA
 from app.core.notifications.slack import truncate_for_slack
