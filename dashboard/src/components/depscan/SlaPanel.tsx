@@ -7,7 +7,7 @@ import { OperatingFilter } from '../shared/OperatingFilter'
 import { SLA_SKELETON_COLUMNS, SLA_TEXT } from './slaConfig'
 import { useSlaReport } from './useSlaReport'
 import {
-  SlaByRepoTable, SlaBySeverityTable, SlaMetricsSection, SlaOverdueTable, SlaPolicyNote, SlaSummaryTiles,
+  SlaByRepoTable, SlaBySeverityTable, SlaMetricsSection, SlaOverdueTable, SlaPolicyNote, SlaSummaryTiles, SlaTriageSection,
 } from './SlaSections'
 
 // 対応状況（SLA）。使っている画面（タブの中の小タブ）。取得は、表示されたときに始まる。
@@ -34,6 +34,7 @@ export function SlaPanel({ authToken }: { authToken?: string }) {
           <SlaSummaryTiles report={report} />
           <SlaMetricsSection report={report} />
           <SlaPolicyNote report={report} />
+          <SlaTriageSection report={report} />
           <SlaOverdueTable report={report} />
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
             <SlaBySeverityTable report={report} />

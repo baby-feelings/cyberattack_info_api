@@ -20,8 +20,12 @@ function report(overrides: Partial<SlaReport> = {}): SlaReport {
   return {
     generated_at: '2026-11-02T00:00:00+00:00',
     mttr_window_days: 90,
-    policy: { critical_days: 7, high_days: 30, medium_days: 90, kev_days: 7, excluded_osv_ids: [] },
-    summary: { open_with_deadline: 3, overdue: 2, resolved: 4, mttr_days: 12.5, median_days: 9 },
+    policy: {
+      critical_days: 7, high_days: 30, medium_days: 90, kev_days: 7, triage_hours: 72, excluded_osv_ids: [],
+    },
+    summary: {
+      open_with_deadline: 3, overdue: 2, triage_overdue: 1, resolved: 4, mttr_days: 12.5, median_days: 9,
+    },
     aging: {
       buckets: [
         { label: '7日以内', count: 1 }, { label: '8〜30日', count: 1 },
@@ -51,6 +55,14 @@ function report(overrides: Partial<SlaReport> = {}): SlaReport {
         osv_id: 'MAL-2026-1', severity: 'CRITICAL', is_kev: false, is_malicious: true,
         detected_at: '2026-10-20T00:00:00+00:00', deadline_days: 7,
         due_at: '2026-10-27T00:00:00+00:00', overdue_days: 6,
+      },
+    ],
+    triage_overdue: [
+      {
+        repo_full_name: 'baby-feelings/app-one', package_name: 'vite', installed_version: '8.3.4',
+        osv_id: 'GHSA-vite-1', severity: 'CRITICAL', is_kev: true,
+        detected_at: '2026-10-30T00:00:00+00:00', triage_hours: 72,
+        due_at: '2026-11-02T00:00:00+00:00', overdue_hours: 30,
       },
     ],
     ...overrides,
@@ -90,6 +102,36 @@ describe('SlaPanel', () => {
     expect(within(tiles).getByText('直近90日の解決')).toBeInTheDocument()
   })
 
+  it('shows the triage-overdue tile', async () => {
+    await openDialog()
+    const tiles = screen.getByLabelText('対応状況の概要')
+
+    expect(within(tiles).getByText('影響判断の期限超過')).toBeInTheDocument()
+    expect(within(tiles).getByText('1 件')).toBeInTheDocument()
+  })
+
+  it('lists findings still waiting for a judgement past the triage deadline', async () => {
+    await openDialog()
+    const table = screen.getByRole('table', { name: '影響判断の期限超過の検知一覧' })
+    const rows = within(table).getAllByRole('row')
+
+    expect(rows).toHaveLength(2) // ヘッダー + 1件
+    expect(rows[1]).toHaveTextContent('vite')
+    expect(rows[1]).toHaveTextContent('30 時間超過')
+    expect(rows[1]).toHaveTextContent('KEV')
+    expect(screen.getByLabelText('影響判断の期限')).toHaveTextContent('CRITICAL・KEV は検知から 72 時間以内')
+  })
+
+  it('says nothing is waiting for a judgement when the list is empty', async () => {
+    mockedFetch.mockResolvedValue(report({
+      summary: { ...report().summary, triage_overdue: 0 }, triage_overdue: [],
+    }))
+    await openDialog()
+
+    expect(screen.getByText('影響判断の期限を超えている検知はありません')).toBeInTheDocument()
+    expect(screen.queryByRole('table', { name: '影響判断の期限超過の検知一覧' })).toBeNull()
+  })
+
   it('shows the policy line', async () => {
     await openDialog()
 
@@ -100,7 +142,10 @@ describe('SlaPanel', () => {
 
   it('mentions how many findings are excluded when some are', async () => {
     mockedFetch.mockResolvedValue(report({
-      policy: { critical_days: 7, high_days: 30, medium_days: 90, kev_days: 7, excluded_osv_ids: ['GHSA-a', 'GHSA-b'] },
+      policy: {
+        critical_days: 7, high_days: 30, medium_days: 90, kev_days: 7, triage_hours: 72,
+        excluded_osv_ids: ['GHSA-a', 'GHSA-b'],
+      },
     }))
     await openDialog()
 
@@ -144,7 +189,7 @@ describe('SlaPanel', () => {
 
   it('shows dashes when there is nothing to measure yet', async () => {
     mockedFetch.mockResolvedValue(report({
-      summary: { open_with_deadline: 0, overdue: 0, resolved: 0, mttr_days: null, median_days: null },
+      summary: { open_with_deadline: 0, overdue: 0, triage_overdue: 0, resolved: 0, mttr_days: null, median_days: null },
       aging: { buckets: [{ label: '7日以内', count: 0 }], oldest_days: null },
       verification: { passed: 0, failed: 0, pass_rate: null },
     }))
@@ -156,7 +201,7 @@ describe('SlaPanel', () => {
   it('shows a calm empty state when nothing is overdue', async () => {
     mockedFetch.mockResolvedValue(report({
       overdue: [],
-      summary: { open_with_deadline: 1, overdue: 0, resolved: 0, mttr_days: null, median_days: null },
+      summary: { open_with_deadline: 1, overdue: 0, triage_overdue: 0, resolved: 0, mttr_days: null, median_days: null },
       aging: { buckets: [{ label: '7日以内', count: 1 }], oldest_days: 3 },
       verification: { passed: 0, failed: 0, pass_rate: null },
     }))

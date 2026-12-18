@@ -10,6 +10,8 @@ export const SLA_TEXT = {
   unit: { count: '件', days: '日' },
   tile: {
     overdue: '期限超過',
+    triageOverdue: '影響判断の期限超過',
+    triageOverdueHint: 'CRITICAL・KEV で、解決も例外の登録も無いまま判断の期限を過ぎた件数',
     open: '未解決（期限あり）',
     resolved: (days: number) => `直近${days}日の解決`,
     mttr: '平均対応日数（MTTR）',
@@ -32,6 +34,17 @@ export const SLA_TEXT = {
     prefix: '対応期限:',
     kev: 'KEV掲載',
     excluded: (n: number) => `（除外中: ${n}件）`,
+  },
+  triage: {
+    label: '影響判断の期限',
+    title: '影響判断の期限超過',
+    // CRITICAL・KEV は、検知から hours 時間以内に「解決」か「例外の登録」で判断を記録する
+    rule: (hours: number) =>
+      `CRITICAL・KEV は検知から ${hours} 時間以内に、解決するか、例外（影響なし・受容・誤検知）を登録して判断を記録します。`,
+    empty: '影響判断の期限を超えている検知はありません',
+    tableLabel: '影響判断の期限超過の検知一覧',
+    hoursOver: (n: number) => `${n} 時間超過`,
+    columns: { severity: '重要度', repo: 'リポジトリ', package: 'パッケージ', over: '超過' },
   },
   overdue: {
     tableLabel: '期限超過の検知一覧',

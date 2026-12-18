@@ -17,18 +17,33 @@ def _overdue(n, **kwargs):
     return base
 
 
-def _report(overdue=(), **summary):
+def _triage(n, **kwargs):
+    base = {
+        "repo_full_name": f"u/tri{n}", "package_name": f"tpkg{n}", "installed_version": "2.0.0",
+        "osv_id": f"GHSA-t{n}", "severity": "CRITICAL", "is_kev": False,
+        "detected_at": "2026-09-01T00:00:00+00:00", "triage_hours": 72,
+        "due_at": "2026-09-04T00:00:00+00:00", "overdue_hours": 24 * n,
+    }
+    base.update(kwargs)
+    return base
+
+
+def _report(overdue=(), triage=(), **summary):
     items = list(overdue)
     repos = sorted({i["repo_full_name"] for i in items})
     return {
         "mttr_window_days": 90,
-        "policy": {"critical_days": 7, "high_days": 30, "medium_days": 90, "kev_days": 7},
+        "policy": {
+            "critical_days": 7, "high_days": 30, "medium_days": 90, "kev_days": 7,
+            "triage_hours": 72,
+        },
         "summary": {
             "open_with_deadline": len(items), "overdue": len(items), "resolved": 4,
-            "mttr_days": 12.5, **summary,
+            "mttr_days": 12.5, "triage_overdue": len(list(triage)), **summary,
         },
         "by_repo": [{"repo_full_name": r, "overdue": 1} for r in repos],
         "overdue": items,
+        "triage_overdue": list(triage),
     }
 
 
@@ -78,6 +93,28 @@ class TestBuildMessage:
         message = _message(_report([_overdue(1, severity=None)]))
 
         assert "（不明）" in message
+
+
+class TestTriageSection:
+    def test_lists_findings_without_a_judgement_past_the_deadline(self):
+        message = _message(_report(triage=[_triage(1, is_kev=True), _triage(2)]))
+
+        assert "影響判断の期限超過" in message
+        assert "2件" in message
+        assert "u/tri1" in message and "tpkg2" in message
+        assert "[KEV]" in message
+        assert "72時間" in message
+
+    def test_says_all_judged_when_there_are_none(self):
+        message = _message(_report())
+
+        assert "影響判断" in message
+        assert "期限超過なし" in message
+
+    def test_a_long_triage_list_is_truncated_with_the_remainder(self):
+        message = _message(_report(triage=[_triage(n) for n in range(1, 16)]))
+
+        assert "…ほか 5件" in message
 
 
 class TestSend:

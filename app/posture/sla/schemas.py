@@ -1,6 +1,8 @@
 """脆弱性への対応状況（SLA・MTTR）API の出力スキーマ。"""
 from pydantic import BaseModel, Field
 
+from app.core.config_groups.posture import DEFAULT_SLA_TRIAGE_HOURS
+
 
 class SlaPolicyOut(BaseModel):
     """適用中の対応期限（検知から解決までの目標日数）。"""
@@ -9,6 +11,10 @@ class SlaPolicyOut(BaseModel):
     high_days: int = Field(description="HIGH の対応期限（日）")
     medium_days: int = Field(description="MEDIUM の対応期限（日）")
     kev_days: int = Field(description="CISA KEV 掲載済みの対応期限（日。重要度によらず短縮）")
+    triage_hours: int = Field(
+        DEFAULT_SLA_TRIAGE_HOURS,
+        description="影響判断の期限（時間）。CRITICAL と KEV 掲載済みが対象",
+    )
     excluded_osv_ids: list[str] = Field(
         description="期限の計算から外している OSV ID（例外〈受容など〉にした検知）",
     )
@@ -19,6 +25,9 @@ class SlaSummary(BaseModel):
 
     open_with_deadline: int = Field(description="未解決で、期限がある検知の件数")
     overdue: int = Field(description="そのうち、期限を超えている件数")
+    triage_overdue: int = Field(
+        0, description="影響判断の期限を超えた件数（未解決で、例外の登録も無いもの）",
+    )
     resolved: int = Field(description="集計期間内に解決した件数")
     mttr_days: float | None = Field(
         None, description="平均対応日数（MTTR。検知から解決まで）。解決が0件なら null",
@@ -65,6 +74,21 @@ class SlaOverdueItem(BaseModel):
     overdue_days: int = Field(description="期限を超えた日数")
 
 
+class SlaTriageItem(BaseModel):
+    """影響判断の期限を超えている検知（超過時間が長い順）。"""
+
+    repo_full_name: str
+    package_name: str
+    installed_version: str
+    osv_id: str
+    severity: str | None
+    is_kev: bool = Field(description="CISA KEV に掲載済みか")
+    detected_at: str = Field(description="検知日時（ISO 8601）")
+    triage_hours: int = Field(description="適用された影響判断の期限（時間）")
+    due_at: str = Field(description="判断の期限日時（ISO 8601）")
+    overdue_hours: int = Field(description="期限を超えた時間")
+
+
 class SlaAgingBucket(BaseModel):
     """未解決の検知の、検知からの経過日数の区分。"""
 
@@ -103,3 +127,7 @@ class SlaReportOut(BaseModel):
     by_severity: list[SlaSeverityStat]
     by_repo: list[SlaRepoStat]
     overdue: list[SlaOverdueItem]
+    triage_overdue: list[SlaTriageItem] = Field(
+        default_factory=list,
+        description="影響判断の期限を超えた検知（解決も例外の登録も無い CRITICAL・KEV）",
+    )

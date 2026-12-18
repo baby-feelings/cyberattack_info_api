@@ -53,7 +53,7 @@ class TestGetSlaReport:
         assert body["summary"]["mttr_days"] == 10.0
         assert body["policy"] == {
             "critical_days": 7, "high_days": 30, "medium_days": 90, "kev_days": 7,
-            "excluded_osv_ids": [],
+            "triage_hours": 72, "excluded_osv_ids": [],
         }
         assert body["mttr_window_days"] == 90
         # 超過日数が多い順（bob の CRITICAL 23日 → alice の HIGH 15日）

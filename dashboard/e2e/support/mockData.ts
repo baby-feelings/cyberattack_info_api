@@ -300,7 +300,7 @@ export const slaRepos = [
 ]
 
 export const slaPolicy = {
-  critical_days: 7, high_days: 30, medium_days: 90, kev_days: 7, excluded_osv_ids: [] as string[],
+  critical_days: 7, high_days: 30, medium_days: 90, kev_days: 7, triage_hours: 72, excluded_osv_ids: [] as string[],
 }
 
 
