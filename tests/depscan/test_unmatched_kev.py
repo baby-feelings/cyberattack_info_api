@@ -16,9 +16,13 @@ os.environ.setdefault("DATABASE_URL", "sqlite:///./test.db")
 os.environ.setdefault("API_KEY", "test-api-key-for-pytest")
 os.environ.setdefault("ENVIRONMENT", "development")
 
+from app.core.config import settings  # noqa: E402
 from app.depscan.scan.unmatched_kev import (  # noqa: E402
+    OsvAdvisorySource,
+    PackageNameIndex,
     UnmatchedKevCandidate,
-    find_unmatched_kev_candidates,
+    UnmatchedKevFinder,
+    UnpackagedAdvisory,
 )
 from app.kev.models import Vulnerability  # noqa: E402
 
@@ -49,7 +53,7 @@ def _inventory(*items):
     return {(e, p, v): [(r, "package-lock.json") for r in repos] for e, p, v, repos in items}
 
 
-def _run(db, inventory, record, *, detected=frozenset()):
+def _run(db, inventory, record, *, detected=frozenset(), window_days=None):
     calls = []
 
     def fetch(osv_id):
@@ -58,8 +62,10 @@ def _run(db, inventory, record, *, detected=frozenset()):
             raise record
         return record
 
-    result = find_unmatched_kev_candidates(db, inventory, set(detected), now=NOW, fetch_vuln=fetch)
-    return result, calls
+    finder = UnmatchedKevFinder(
+        db, OsvAdvisorySource(fetch), window_days=window_days, clock=lambda: NOW,
+    )
+    return finder.find(inventory, set(detected)), calls
 
 
 def _status_error(code):
@@ -190,3 +196,69 @@ class TestFailureIsSoft:
         result, calls = _run(db_session, {}, _record(versions=["8.3.4"]))
 
         assert result == [] and calls == []
+
+
+class TestWindowIsConfigurable:
+    def test_default_comes_from_settings(self, db_session):
+        # 範囲の既定値は設定から読む（コードに数字を埋め込まない）
+        _kev(db_session, days_ago=settings.UNMATCHED_KEV_WINDOW_DAYS - 1)
+        inv = _inventory(("npm", "vite", "8.3.4", ["u/a"]))
+
+        result, _ = _run(db_session, inv, _record(versions=["8.3.4"]))
+
+        assert len(result) == 1
+
+    def test_explicit_window_overrides_the_setting(self, db_session):
+        _kev(db_session, days_ago=10)
+        inv = _inventory(("npm", "vite", "8.3.4", ["u/a"]))
+
+        result, calls = _run(db_session, inv, _record(versions=["8.3.4"]), window_days=5)
+
+        assert result == [] and calls == []
+
+
+class TestUnpackagedAdvisory:
+    def test_empty_version_list_means_version_unknown_but_possible(self):
+        advisory = UnpackagedAdvisory(versions=())
+        assert advisory.may_affect("1.0") is True
+        assert advisory.lists_versions is False
+
+    def test_version_list_decides(self):
+        advisory = UnpackagedAdvisory(versions=("1.0",))
+        assert advisory.may_affect("1.0") is True
+        assert advisory.may_affect("2.0") is False
+        assert advisory.lists_versions is True
+
+
+class TestPackageNameIndex:
+    def test_lookup_ignores_case_and_separators(self):
+        index = PackageNameIndex(_inventory(("PyPI", "some-package", "1.0", ["u/a"])))
+        assert index.find("Some_Package") == [("PyPI", "some-package", "1.0")]
+        assert index.find("other") == []
+
+    def test_repos_are_sorted_and_unique(self):
+        key = ("npm", "vite", "1")
+        index = PackageNameIndex(_inventory(("npm", "vite", "1", ["u/b", "u/a", "u/a"])))
+        assert index.repos_of(key) == ("u/a", "u/b")
+
+
+class TestOsvAdvisorySource:
+    def test_package_less_record_gives_its_versions(self):
+        source = OsvAdvisorySource(lambda _id: _record(versions=["1", "2"]))
+        assert source.unpackaged(CVE) == UnpackagedAdvisory(versions=("1", "2"))
+
+    def test_packaged_record_is_not_unpackaged(self):
+        source = OsvAdvisorySource(lambda _id: _record(versions=["1"], package="vite"))
+        assert source.unpackaged(CVE) is None
+
+    def test_not_found_is_an_advisory_with_unknown_versions(self):
+        def fetch(_id):
+            raise _status_error(404)
+
+        assert OsvAdvisorySource(fetch).unpackaged(CVE) == UnpackagedAdvisory(versions=())
+
+    def test_other_failures_are_undecidable(self):
+        def fetch(_id):
+            raise _status_error(503)
+
+        assert OsvAdvisorySource(fetch).unpackaged(CVE) is None

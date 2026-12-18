@@ -29,7 +29,7 @@ from app.depscan.repository import DependencyFindingRepository
 from app.depscan.scan.finding_builder import build_findings
 from app.depscan.scan.manifests import collect_dependencies
 from app.depscan.scan.reachability_scan import apply_reachability
-from app.depscan.scan.unmatched_kev import UnmatchedKevCandidate, find_unmatched_kev_candidates
+from app.depscan.scan.unmatched_kev import UnmatchedKevCandidate, UnmatchedKevFinder
 from app.depscan.scan.unmatched_kev_notifier import notify_unmatched_kev
 from app.posture.finding_exceptions.matching import drop_excepted
 from app.posture.finding_exceptions.models import KIND_DEPENDENCY
@@ -74,7 +74,7 @@ class _DepscanJob(CrawlJob):
         # OSV が依存に紐付けない KEV 勧告の候補の確認失敗はクロール全体を失敗させない（Issue #695）
         try:
             detected_cves = {cve for record in records for cve in record.get("cve_ids", [])}
-            self.unmatched_kev = find_unmatched_kev_candidates(db, dep_to_repos, detected_cves)
+            self.unmatched_kev = UnmatchedKevFinder(db).find(dep_to_repos, detected_cves)
         except Exception as exc:
             logger.error("Failed to check unmatched KEV candidates: %s", exc, exc_info=True)
 

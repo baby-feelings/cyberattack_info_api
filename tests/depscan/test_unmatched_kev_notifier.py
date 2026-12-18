@@ -6,6 +6,7 @@ os.environ.setdefault("DATABASE_URL", "sqlite:///./test.db")
 os.environ.setdefault("API_KEY", "test-api-key-for-pytest")
 os.environ.setdefault("ENVIRONMENT", "development")
 
+from app.core.notifications.base import DEFAULT_MAX_NOTIFIED_ITEMS  # noqa: E402
 from app.depscan.scan.unmatched_kev import UnmatchedKevCandidate  # noqa: E402
 from app.depscan.scan.unmatched_kev_notifier import (  # noqa: E402
     UnmatchedKevNotifier,
@@ -41,9 +42,10 @@ def test_unknown_version_match_is_marked():
 
 
 def test_long_lists_are_cut_and_the_rest_is_counted():
-    msg = UnmatchedKevNotifier([_cand(i) for i in range(13)]).build_message()
+    total = DEFAULT_MAX_NOTIFIED_ITEMS + 3
+    msg = UnmatchedKevNotifier([_cand(i) for i in range(total)]).build_message()
 
-    assert msg.count("CVE-2026-") == 10
+    assert msg.count("CVE-2026-") == DEFAULT_MAX_NOTIFIED_ITEMS
     assert "…ほか 3件" in msg
 
 

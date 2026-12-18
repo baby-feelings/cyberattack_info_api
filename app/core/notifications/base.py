@@ -19,6 +19,10 @@ CRAWLER_LABELS: dict[str, tuple[str, str]] = {
 }
 
 
+# 通知の 1 通に載せる件数の既定値（残りは `overflow_lines` で件数だけ示す）
+DEFAULT_MAX_NOTIFIED_ITEMS = 10
+
+
 def overflow_lines(total: int, shown: int) -> list[str]:
     """表示しきれなかった件数の行（`…ほか N件`）。全件を表示した（total <= shown）ときは空。
 

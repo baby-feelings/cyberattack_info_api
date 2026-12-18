@@ -3,15 +3,15 @@
 候補は検知ではなく「要確認」なので、登録ユーザー全員ではなく、管理者の Webhook にだけ送る。
 """
 from app.core.notifications import recipients as recipient_resolver
-from app.core.notifications.base import Notifier, overflow_lines
+from app.core.notifications.base import DEFAULT_MAX_NOTIFIED_ITEMS, Notifier, overflow_lines
 from app.core.notifications.slack import escape_mrkdwn, truncate_for_slack
 from app.depscan.scan.unmatched_kev import UnmatchedKevCandidate
 
-# Slack に出す最大件数（残りは件数だけ示す）
-_MAX_ITEMS = 10
-
 
 class UnmatchedKevNotifier(Notifier):
+    # Slack に出す最大件数（残りは件数だけ示す）
+    max_items = DEFAULT_MAX_NOTIFIED_ITEMS
+
     def __init__(
         self, candidates: list[UnmatchedKevCandidate], recipients: list[str] | None = None,
     ) -> None:
@@ -30,14 +30,14 @@ class UnmatchedKevNotifier(Notifier):
             ">OSV が依存パッケージに紐付けていない勧告のため、通常の検知に出ません。"
             "影響があるか、勧告と使用中の版を確認してください。",
         ]
-        for c in self._candidates[:_MAX_ITEMS]:
+        for c in self._candidates[: self.max_items]:
             note = "" if c.version_listed else "（勧告に版の一覧がなく、版は不明）"
             lines.append(
                 f"• *{escape_mrkdwn(c.cve_id)}* {escape_mrkdwn(c.package_name)} "
                 f"{escape_mrkdwn(c.installed_version)} ({escape_mrkdwn(c.ecosystem)}) — "
                 f"{escape_mrkdwn(', '.join(c.repos))}{note}",
             )
-        lines += overflow_lines(len(self._candidates), _MAX_ITEMS)
+        lines += overflow_lines(len(self._candidates), self.max_items)
         return truncate_for_slack("\n".join(lines))
 
 
