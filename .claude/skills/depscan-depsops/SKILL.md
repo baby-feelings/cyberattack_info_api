@@ -5,14 +5,13 @@ description: DEPSCAN（GitHub全リポジトリの依存ライブラリ脆弱性
 
 # DEPSCAN / DEPSOPS 内部実装リファレンス
 
-
 ## 構成（役割ごとのモジュール）
 `app/depscan/`は、共通の土台（`models.py`・`schemas.py`・`repository.py`・`inventory/`）を直下に置き、
 残りは役割ごとのサブパッケージに分かれる（移動のみ。importは`app.depscan.scan.crawler`の形）。
 `scan/`〈crawler・user_scan・manifests・finding_builder・reachability・reachability_scan・registry_client・
 source_files〉・`issues/`〈issue_management・notifier〉・`export/`〈sbom・sbom_router〉・
 `api/`〈router・stats_router・asset_context_router・filters・priority〉。`tests/depscan/test_package_layout.py`が配置を固定する。
-以下のファイル名は、この配置の中のモジュール名で読む。
+テストも同じ構成（`tests/depscan/{scan,issues,export,api,inventory}/`）。以下のファイル名は、この配置の中のモジュール名で読む。
 `crawler.py`はジョブの組み立てだけ（`_DepscanJob`=`CrawlJob`のTemplate Method・`fetch_and_scan_dependencies`）。
 実装は役割ごとに分かれる: `manifests.py`（ロックファイルの収集とパース。`collect_dependencies`）・
 `finding_builder.py`（OSV照合と検知レコードの構築。`FindingBuilder`/`build_findings`）・
@@ -23,7 +22,7 @@ CODESCANと共有〉にあり、ここは`_key_of_record`・`_find_existing`・`
 再発時のフック`_on_reopen`〈`reopened_at`を記録〉だけを書く。`repo_owner_prefix`で他人のリポジトリを解決済みにしない）。
 APIは`router.py`〈一覧・手動実行〉・`stats_router.py`〈統計〉・`asset_context_router.py`〈資産コンテキスト〉・
 `sbom_router.py`〈SBOM〉に分かれ、すべて`main.py`で登録する。新しい`/api/depscan`系のルーターを足したら
-`main.py`と`tests/mcp_server/test_mcp_server.py`の組み立てにも足す（`tests/depscan/test_router_paths.py`がパスを固定）。
+`main.py`と`tests/mcp_server/test_mcp_server.py`の組み立てにも足す（`tests/depscan/api/test_router_paths.py`がパスを固定）。
 毎日クロールと`user_scan.py`（オンデマンド・ユーザー別。`app.core.runner.user_scan.UserScanJob`の
 サブクラス`DepscanUserScan`）が同じ部品を使う。
 OSVがパッケージに紐付けないKEV勧告の「要確認の候補」は、検知に混ぜず管理者へ通知する（`unmatched-kev.md`）。
