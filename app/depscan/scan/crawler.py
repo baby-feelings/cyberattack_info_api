@@ -11,6 +11,7 @@ Slack 通知する。APScheduler から毎日呼び出される。
 - `inventory`: 依存の全量の永続化（SBOM・横断検索用）
 - `finding_builder`: OSV への照合と検知レコードの構築
 - `reachability_scan`: 到達可能性（import レベル）の付与
+- `unmatched_kev`: OSV が依存に紐付けない KEV 勧告の「要確認の候補」（検知には混ぜず、管理者へ通知）
 - `repository`: 検知結果の永続化（Upsert・解決済み化・保持期間超過の削除）
 """
 import logging
@@ -28,6 +29,8 @@ from app.depscan.repository import DependencyFindingRepository
 from app.depscan.scan.finding_builder import build_findings
 from app.depscan.scan.manifests import collect_dependencies
 from app.depscan.scan.reachability_scan import apply_reachability
+from app.depscan.scan.unmatched_kev import UnmatchedKevCandidate, find_unmatched_kev_candidates
+from app.depscan.scan.unmatched_kev_notifier import notify_unmatched_kev
 from app.posture.finding_exceptions.matching import drop_excepted
 from app.posture.finding_exceptions.models import KIND_DEPENDENCY
 
@@ -45,6 +48,7 @@ class _DepscanJob(CrawlJob):
 
     def __init__(self) -> None:
         self.new_snapshots: list[dict[str, Any]] = []
+        self.unmatched_kev: list[UnmatchedKevCandidate] = []
         self.repos_scanned = 0
 
     def execute(self, db: Session, counters: CrawlCounters) -> None:
@@ -66,6 +70,13 @@ class _DepscanJob(CrawlJob):
             notify_error("DEPSCAN", f"依存の全量（SBOM）の保存に失敗しました: {exc}")
 
         records = build_findings(dep_to_repos, repo_visibility)
+
+        # OSV が依存に紐付けない KEV 勧告の候補の確認失敗はクロール全体を失敗させない（Issue #695）
+        try:
+            detected_cves = {cve for record in records for cve in record.get("cve_ids", [])}
+            self.unmatched_kev = find_unmatched_kev_candidates(db, dep_to_repos, detected_cves)
+        except Exception as exc:
+            logger.error("Failed to check unmatched KEV candidates: %s", exc, exc_info=True)
 
         # 到達可能性の判定失敗はクロール全体を失敗させない（"unknown" のまま据え置く）
         try:
@@ -99,6 +110,11 @@ class _DepscanJob(CrawlJob):
         )
         notify_dependency_findings(self.new_snapshots)
         file_github_issues(self.new_snapshots)
+        # 候補の通知失敗でスキャンの成功を覆さない（管理者への補助的な知らせ）
+        try:
+            notify_unmatched_kev(self.unmatched_kev)
+        except Exception as exc:
+            logger.error("Failed to notify unmatched KEV candidates: %s", exc, exc_info=True)
 
     def result(self, counters: CrawlCounters) -> tuple[int, ...]:
         return counters.inserted, counters.deleted, self.repos_scanned

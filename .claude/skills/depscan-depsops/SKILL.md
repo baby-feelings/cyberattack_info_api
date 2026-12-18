@@ -26,6 +26,7 @@ APIは`router.py`〈一覧・手動実行〉・`stats_router.py`〈統計〉・`
 `main.py`と`tests/mcp_server/test_mcp_server.py`の組み立てにも足す（`tests/depscan/test_router_paths.py`がパスを固定）。
 毎日クロールと`user_scan.py`（オンデマンド・ユーザー別。`app.core.runner.user_scan.UserScanJob`の
 サブクラス`DepscanUserScan`）が同じ部品を使う。
+OSVがパッケージに紐付けないKEV勧告の「要確認の候補」は、検知に混ぜず管理者へ通知する（`unmatched-kev.md`）。
 
 ## DEPSCAN はリアルタイムで OSV API に照合する（事前クロール済みデータには頼らない）
 既存の `OsvVulnerability` テーブルは `POPULAR_PACKAGES`（各エコシステム50〜60件の主要パッケージ）しか
