@@ -22,14 +22,12 @@ export function CodescanPanel({ authToken }: { authToken?: string } = {}) {
   const {
     severity, resolved, showExcepted, operating, page, setPage,
     result, stats, loading, statsLoading,
-    load, handleSev, handleOperating, handleResolvedToggle, toggleShowExcepted,
+    reload, handleSev, handleOperating, handleResolvedToggle, toggleShowExcepted,
     selectedRepo, handleRepo, totalPages, errorCount,
   } = useCodescanData(authToken)
 
   // 例外（受容・影響なしなど）にした未解決の件数。一覧には出るが、「対応が必要」の件数には含めない
   const exceptedTotal = stats?.excepted_total ?? 0
-  // 現在の絞り込み条件で取り直す（再読み込み・例外の変更後に使う）
-  const reload = () => load(severity, resolved, page, operating, selectedRepo, showExcepted)
 
   return (
     <div className="rounded-2xl border border-slate-800 bg-slate-900 p-6 shadow-lg flex flex-col gap-5">

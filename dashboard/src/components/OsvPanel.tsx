@@ -17,7 +17,7 @@ export function OsvPanel() {
   const {
     ecosystem, severity, search, sortBy, period, page, setPage,
     result, stats, trend, loading, statsLoading,
-    load, handleEco, handleSev, handleSearch, clearSearch, handleSortBy, handlePeriod,
+    reload, handleEco, handleSev, handleSearch, clearSearch, handleSortBy, handlePeriod,
     totalPages, critCount, highCount,
     keywords, keywordCounts, addKeyword, removeKeyword,
   } = useOsvData()
@@ -26,7 +26,7 @@ export function OsvPanel() {
     <div className="rounded-2xl border border-slate-800 bg-slate-900 p-6 shadow-lg flex flex-col gap-5">
       <OsvHeader
         period={period} busy={loading || statsLoading}
-        onReload={() => load(ecosystem, severity, search, page, sortBy, period)}
+        onReload={reload}
       />
 
       {/* グラフ。最初は表示し、見出しを押すと閉じられる */}

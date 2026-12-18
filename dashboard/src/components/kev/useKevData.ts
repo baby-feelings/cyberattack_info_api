@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import {
   fetchVulnerabilities, fetchStats, fetchRecent,
   type VulnerabilityListResponse, type StatsResponse, type VulnerabilityOut,
 } from '../../api/client'
+import { useFetched } from '../../hooks/useFetched'
 import { useWatchKeywords } from '../../hooks/useWatchKeywords'
 import { useKeywordCounts } from '../shared/useKeywordCounts'
 
@@ -32,74 +33,37 @@ export function useKevData() {
   const [search, setSearch] = useState('')
   const [period, setPeriod] = useState<number | null>(30)
   const [page, setPage] = useState(1)
-  const [serverResult, setServerResult] = useState<VulnerabilityListResponse | null>(null)
-  const [recent, setRecent] = useState<VulnerabilityOut[] | null>(null)
-  // 「すべて」のときの、EPSS が高い脆弱性の総数（期間を絞るときは recent から数える）
-  const [epssHighAll, setEpssHighAll] = useState<number | null>(null)
-  const [stats, setStats] = useState<StatsResponse | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [statsLoading, setStatsLoading] = useState(true)
+  // 再読み込みのボタンを押すたびに増やし、一覧と統計を取り直す
+  const [attempt, setAttempt] = useState(0)
   const { keywords, add, remove } = useWatchKeywords()
-  // 直近N日の一覧を取得済みの期間（同じ期間のまま検索・ページを変えても取り直さないため）
-  const recentLoadedFor = useRef<number | null>(null)
-  // 「すべて」の EPSS が高い件数を取得済みか（ページ送り・検索のたびには取り直さない）
-  const epssHighLoaded = useRef(false)
 
   // 一覧（検索・ページ・期間）とグラフ用の統計は独立して取得する。統計はページ送り
-  // では変化しないため、ページ送りのたびにグラフが読み込み中表示に戻るのを防ぐ
-  const loadList = useCallback(async (q: string, p: number, per: number | null, force = false) => {
-    // 期間を絞るときは、同じ期間の一覧を取得済みなら取り直さない（検索・ページは画面側で絞る）
-    if (per !== null && !force && recentLoadedFor.current === per) return
-    // 取得の開始時点で記録する（開発時の二重実行などで、同じ取得を重複して走らせないため）。失敗したら戻す
-    if (per !== null) recentLoadedFor.current = per
-    setLoading(true)
-    try {
-      if (per === null) {
-        setServerResult(await fetchVulnerabilities({ search: q, page: p, perPage: PER_PAGE }))
-        if (force || !epssHighLoaded.current) {
-          epssHighLoaded.current = true
-          try {
-            setEpssHighAll((await fetchVulnerabilities({ minEpss: EPSS_HIGH, perPage: 1 })).total)
-          } catch {
-            epssHighLoaded.current = false
-            throw new Error('EPSS の件数を取得できません')
-          }
-        }
-      } else {
-        setRecent(await fetchRecent(per))
-      }
-    } catch {
-      if (per !== null) recentLoadedFor.current = null
-      // エラーは握りつぶし（データなし状態として扱う）
-    } finally {
-      setLoading(false)
-    }
-  }, [])
+  // では変化しないため、ページ送りのたびにグラフが読み込み中表示に戻るのを防ぐ。
+  // 取得関数は、条件が変わると別の関数になり、useFetched が取り直す（取得中の表示も、ここから導く）。
+  // 期間を絞るとき（recent）は、期間が同じなら、検索・ページを変えても取り直さない（画面側で絞るため）。
+  // 条件に合わない側の取得関数は null にして、取得しない
+  const fetchServerList = useCallback(
+    () => fetchVulnerabilities({ search, page, perPage: PER_PAGE }),
+    [search, page],
+  )
+  // 「すべて」のときの、EPSS が高い脆弱性の総数
+  const fetchEpssHighAll = useCallback(
+    async () => (await fetchVulnerabilities({ minEpss: EPSS_HIGH, perPage: 1 })).total,
+    [],
+  )
+  const fetchRecentList = useCallback(() => fetchRecent(period ?? 0), [period])
+  const fetchStatsAll = useCallback(() => fetchStats(), [])
+  const isAll = period === null
+  const { data: serverResult, loading: serverLoading } =
+    useFetched<VulnerabilityListResponse>(isAll ? fetchServerList : null, attempt)
+  const { data: epssHighAll, loading: epssLoading } = useFetched<number>(isAll ? fetchEpssHighAll : null, attempt)
+  const { data: recent, loading: recentLoading } =
+    useFetched<VulnerabilityOut[]>(isAll ? null : fetchRecentList, attempt)
+  const { data: stats, loading: statsLoading } = useFetched<StatsResponse>(fetchStatsAll, attempt)
+  const loading = isAll ? serverLoading || epssLoading : recentLoading
 
-  const loadStats = useCallback(async () => {
-    setStatsLoading(true)
-    try {
-      setStats(await fetchStats())
-    } catch {
-      // エラーは握りつぶし（データなし状態として扱う）
-    } finally {
-      setStatsLoading(false)
-    }
-  }, [])
-
-  // 手動の再読み込み。取得済みの期間でも取り直す
-  const load = useCallback((q: string, p: number, per: number | null) => {
-    loadList(q, p, per, true)
-    loadStats()
-  }, [loadList, loadStats])
-
-  useEffect(() => {
-    loadList(search, page, period)
-  }, [loadList, period, search, page])
-
-  useEffect(() => {
-    loadStats()
-  }, [loadStats])
+  // 現在の条件のまま、一覧と統計を取り直す（再読み込みのボタン。取得済みの期間でも取り直す）
+  const reload = useCallback(() => setAttempt(n => n + 1), [])
 
   function handleSearch(v: string) {
     setSearch(v)
@@ -143,6 +107,6 @@ export function useKevData() {
     rows, total, totalPages, stats, loading, statsLoading,
     periodTotal, epssHigh,
     keywords, keywordCounts, addKeyword: add, removeKeyword: remove,
-    load, handleSearch, handlePeriod,
+    reload, handleSearch, handlePeriod,
   }
 }

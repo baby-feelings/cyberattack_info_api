@@ -1,9 +1,14 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useState } from 'react'
 import {
-  fetchDepsOpsList, fetchDepsOpsStats, type DependabotPrLogOut, type DepsOpsRepoStat,
-  type OperatingStatus,
+  fetchDepsOpsList, fetchDepsOpsStats, type DependabotPrLogOut, type DepsOpsListResponse,
+  type DepsOpsRepoStat, type DepsOpsStatsResponse, type OperatingStatus,
 } from '../../api/client'
+import { useFetched } from '../../hooks/useFetched'
 import { DEFAULT_ACTION, PER_PAGE, type ActionFilter } from './dependabotOpsConfig'
+
+// 取得前の既定値（毎回、新しい配列にして、再描画のたびに別物と見なされないようにする）
+const NO_ITEMS: DependabotPrLogOut[] = []
+const NO_STATS: DepsOpsRepoStat[] = []
 
 // Dependabot 運用状況の取得と、絞り込み・ページの状態（画面は、これを読んで描くだけ）
 export function useDependabotOps() {
@@ -11,55 +16,25 @@ export function useDependabotOps() {
   // 初期表示は運用中のみ（運用停止中のアプリのPRに埋もれず、運用中のものを見やすくするため）
   const [operating, setOperating] = useState<OperatingStatus>('active')
   const [page, setPage] = useState(1)
-  const [total, setTotal] = useState(0)
-  const [items, setItems] = useState<DependabotPrLogOut[]>([])
-  const [loading, setLoading] = useState(false)
-  const [repoStats, setRepoStats] = useState<DepsOpsRepoStat[]>([])
-  const [statsLoading, setStatsLoading] = useState(false)
+  // 再読み込みのボタンを押すたびに増やし、表とアプリ別の件数を取り直す
+  const [attempt, setAttempt] = useState(0)
 
-  const loadTable = useCallback(async (act: ActionFilter, p: number, op: OperatingStatus) => {
-    setLoading(true)
-    try {
-      const res = await fetchDepsOpsList({
-        page: p, perPage: PER_PAGE, action: act === 'ALL' ? null : act, operating: op,
-        // 同じ PR の古い判定の行（例: 以前は要確認だったが、のちにマージ済み）を出さない
-        latestOnly: true,
-      })
-      setItems(res.data)
-      setTotal(res.total)
-    } catch {
-      // エラーは握りつぶし（データなし状態として扱う）
-    } finally {
-      setLoading(false)
-    }
-  }, [])
-
-  const loadStats = useCallback(async (op: OperatingStatus) => {
-    setStatsLoading(true)
-    try {
-      const res = await fetchDepsOpsStats(op)
-      setRepoStats(res.repos)
-    } catch {
-      // エラーは握りつぶし（データなし状態として扱う）
-    } finally {
-      setStatsLoading(false)
-    }
-  }, [])
-
-  // 表示されたとき（と、条件が変わったとき）に取得する
-  useEffect(() => {
-    loadTable(action, page, operating)
-  }, [loadTable, action, page, operating])
-
-  useEffect(() => {
-    loadStats(operating)
-  }, [loadStats, operating])
+  // 表（絞り込み・ページ）とアプリ別の件数は独立して取得する。取得関数は、条件が変わると別の関数になり、
+  // useFetched が取り直す（取得中の表示も、ここから導く）
+  const fetchTable = useCallback(() => fetchDepsOpsList({
+    page, perPage: PER_PAGE, action: action === 'ALL' ? null : action, operating,
+    // 同じ PR の古い判定の行（例: 以前は要確認だったが、のちにマージ済み）を出さない
+    latestOnly: true,
+  }), [action, page, operating])
+  const fetchStats = useCallback(() => fetchDepsOpsStats(operating), [operating])
+  const { data: table, loading } = useFetched<DepsOpsListResponse>(fetchTable, attempt)
+  const { data: statsRes, loading: statsLoading } = useFetched<DepsOpsStatsResponse>(fetchStats, attempt)
+  const items = table?.data ?? NO_ITEMS
+  const total = table?.total ?? 0
+  const repoStats = statsRes?.repos ?? NO_STATS
 
   // 現在の条件のまま、表と、アプリ別の件数を取り直す（再読み込みのボタン）
-  function reload() {
-    void loadTable(action, page, operating)
-    void loadStats(operating)
-  }
+  const reload = useCallback(() => setAttempt(n => n + 1), [])
 
   function handleOperating(op: OperatingStatus) {
     setOperating(op)
