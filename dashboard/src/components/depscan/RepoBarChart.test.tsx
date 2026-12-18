@@ -6,8 +6,8 @@ import type { DepscanStatsResponse } from '../../api/client'
 const STATS: DepscanStatsResponse = {
   total: 3,
   repos: [
-    { repo_full_name: 'baby-feelings/baby_grow', count: 2 },
-    { repo_full_name: 'baby-feelings/baby_immunity', count: 1 },
+    { repo_full_name: 'baby-feelings/app-two', count: 2 },
+    { repo_full_name: 'baby-feelings/app-five', count: 1 },
   ],
   severities: [],
 }

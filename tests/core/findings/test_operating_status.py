@@ -26,8 +26,8 @@ from app.posture.external_monitor.models import SiteCheck  # noqa: E402
 _NOW = datetime.now(UTC)
 _HEADERS = {"X-API-KEY": "test-api-key-for-pytest"}
 _CFG = "app.core.findings.operating_status.settings.INACTIVE_REPOS"
-_ACTIVE = "baby-feelings/baby_compass"
-_STOPPED = "baby-feelings/baby_grow"
+_ACTIVE = "baby-feelings/app-one"
+_STOPPED = "baby-feelings/app-two"
 
 
 def _code(db, repo, line=1):
@@ -73,8 +73,8 @@ def seeded(db_session):
 
 class TestSettingHelpers:
     def test_parses_and_lowercases_the_list(self):
-        with patch(_CFG, "Baby-Feelings/Baby_Grow, u/x ,,"):
-            assert inactive_repo_names() == {"baby-feelings/baby_grow", "u/x"}
+        with patch(_CFG, "Baby-Feelings/App-Two, u/x ,,"):
+            assert inactive_repo_names() == {"baby-feelings/app-two", "u/x"}
 
     def test_empty_means_nothing_is_inactive(self):
         with patch(_CFG, ""):
@@ -84,7 +84,7 @@ class TestSettingHelpers:
 class TestApplyOperatingStatus:
     def test_filters_by_status_case_insensitively(self, db_session, seeded):
         query = db_session.query(CodeFinding)
-        with patch(_CFG, "Baby-Feelings/BABY_GROW"):
+        with patch(_CFG, "Baby-Feelings/APP-TWO"):
             active = apply_operating_status(query, CodeFinding.repo_full_name, "active").all()
             stopped = apply_operating_status(query, CodeFinding.repo_full_name, "inactive").all()
             everything = apply_operating_status(query, CodeFinding.repo_full_name, "all").all()

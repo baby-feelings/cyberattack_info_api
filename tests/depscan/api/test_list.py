@@ -98,7 +98,7 @@ class TestListDepscan:
     def test_session_token_forces_owner_scope(self, client, db_session):
         """セッショントークン認証時、owner指定に関わらずログインユーザー本人のみに絞り込まれる。"""
         make_finding(db_session, repo_full_name="octocat/repo-a", osv_id="GHSA-mine")
-        make_finding(db_session, repo_full_name="baby-feelings/baby_grow", osv_id="GHSA-others")
+        make_finding(db_session, repo_full_name="baby-feelings/app-two", osv_id="GHSA-others")
         with patch("app.auth.session.settings.SESSION_SECRET_KEY", "test-secret"):
             token = create_session_token("octocat")
             res = client.get(
@@ -113,7 +113,7 @@ class TestListDepscan:
         with patch("app.auth.session.settings.SESSION_SECRET_KEY", "test-secret"):
             token = create_session_token("octocat")
             res = client.get(
-                "/api/depscan?repo=baby-feelings/baby_grow",
+                "/api/depscan?repo=baby-feelings/app-two",
                 headers={"Authorization": f"Bearer {token}"},
             )
         assert res.status_code == 403

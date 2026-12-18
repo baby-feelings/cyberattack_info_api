@@ -28,7 +28,7 @@ const mockedDepsOpsStats = vi.mocked(fetchDepsOpsStats)
 
 function finding(overrides: Partial<DependencyFindingOut> = {}): DependencyFindingOut {
   return {
-    repo_full_name: 'baby-feelings/baby_grow',
+    repo_full_name: 'baby-feelings/app-two',
     ecosystem: 'PyPI',
     package_name: 'cryptography',
     installed_version: '3.4.7',
@@ -102,7 +102,7 @@ describe('DepscanPanel', () => {
     ])
     mockedStats.mockResolvedValue({
       total: 3,
-      repos: [{ repo_full_name: 'baby-feelings/baby_grow', count: 3 }],
+      repos: [{ repo_full_name: 'baby-feelings/app-two', count: 3 }],
       severities: [{ severity: 'HIGH', count: 3 }],
     })
 
@@ -118,7 +118,7 @@ describe('DepscanPanel', () => {
     mockedFindings.mockResolvedValue([finding({ severity: 'CRITICAL' })])
     mockedStats.mockResolvedValue({
       total: 1,
-      repos: [{ repo_full_name: 'baby-feelings/baby_grow', count: 1 }],
+      repos: [{ repo_full_name: 'baby-feelings/app-two', count: 1 }],
       severities: [{ severity: 'CRITICAL', count: 1 }],
     })
 
@@ -130,7 +130,7 @@ describe('DepscanPanel', () => {
     mockedFindings.mockResolvedValue([finding({ severity: 'LOW' })])
     mockedStats.mockResolvedValue({
       total: 1,
-      repos: [{ repo_full_name: 'baby-feelings/baby_grow', count: 1 }],
+      repos: [{ repo_full_name: 'baby-feelings/app-two', count: 1 }],
       severities: [{ severity: 'LOW', count: 1 }],
     })
 
@@ -175,7 +175,7 @@ describe('DepscanPanel', () => {
     mockedFindings.mockResolvedValue([finding()])
     mockedStats.mockResolvedValue({
       total: 1,
-      repos: [{ repo_full_name: 'baby-feelings/baby_grow', count: 1 }],
+      repos: [{ repo_full_name: 'baby-feelings/app-two', count: 1 }],
       severities: [{ severity: 'HIGH', count: 1 }],
     })
 
@@ -191,7 +191,7 @@ describe('DepscanPanel', () => {
     mockedFindings.mockResolvedValue([finding()])
     mockedStats.mockResolvedValue({
       total: 1,
-      repos: [{ repo_full_name: 'baby-feelings/baby_grow', count: 1 }],
+      repos: [{ repo_full_name: 'baby-feelings/app-two', count: 1 }],
       severities: [],
     })
 
@@ -205,7 +205,7 @@ describe('DepscanPanel', () => {
     mockedStats.mockResolvedValue({
       total: 2,
       repos: [
-        { repo_full_name: 'baby-feelings/baby_grow', count: 1 },
+        { repo_full_name: 'baby-feelings/app-two', count: 1 },
         { repo_full_name: 'octocat/hello-world', count: 1 },
       ],
       severities: [],
@@ -221,7 +221,7 @@ describe('DepscanPanel', () => {
     mockedStats.mockResolvedValue({
       total: 2,
       repos: [
-        { repo_full_name: 'baby-feelings/baby_grow', count: 1 },
+        { repo_full_name: 'baby-feelings/app-two', count: 1 },
         { repo_full_name: 'octocat/hello-world', count: 1 },
       ],
       severities: [],

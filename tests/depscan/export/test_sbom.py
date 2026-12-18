@@ -9,7 +9,7 @@ _NOW = datetime.now(UTC)
 
 def _finding(**kwargs) -> DependencyFinding:
     defaults = {
-        "repo_full_name": "baby-feelings/baby_grow",
+        "repo_full_name": "baby-feelings/app-two",
         "ecosystem": "PyPI",
         "package_name": "cryptography",
         "installed_version": "3.4.7",
@@ -80,10 +80,10 @@ class TestBuildPurl:
 
 class TestBuildCycloneDxSbom:
     def test_basic_structure(self):
-        sbom = build_cyclonedx_sbom("baby-feelings/baby_grow", [_finding()])
+        sbom = build_cyclonedx_sbom("baby-feelings/app-two", [_finding()])
         assert sbom["bomFormat"] == "CycloneDX"
         assert sbom["specVersion"] == "1.5"
-        assert sbom["metadata"]["component"]["name"] == "baby-feelings/baby_grow"
+        assert sbom["metadata"]["component"]["name"] == "baby-feelings/app-two"
         assert len(sbom["components"]) == 1
         assert sbom["components"][0]["purl"] == "pkg:pypi/cryptography@3.4.7"
         assert len(sbom["vulnerabilities"]) == 1
@@ -125,9 +125,9 @@ class TestBuildCycloneDxSbom:
 
 class TestBuildSpdxSbom:
     def test_basic_structure(self):
-        sbom = build_spdx_sbom("baby-feelings/baby_grow", [_finding()])
+        sbom = build_spdx_sbom("baby-feelings/app-two", [_finding()])
         assert sbom["spdxVersion"] == "SPDX-2.3"
-        assert sbom["name"] == "baby-feelings/baby_grow"
+        assert sbom["name"] == "baby-feelings/app-two"
         assert len(sbom["packages"]) == 1
         pkg = sbom["packages"][0]
         assert pkg["name"] == "cryptography"
@@ -158,7 +158,7 @@ class TestInventory:
 
     def _dep(self, name, version="1.0.0", ecosystem="PyPI") -> RepoDependency:
         return RepoDependency(
-            repo_full_name="baby-feelings/baby_grow", ecosystem=ecosystem,
+            repo_full_name="baby-feelings/app-two", ecosystem=ecosystem,
             package_name=name, version=version, manifest_path="requirements.txt",
         )
 

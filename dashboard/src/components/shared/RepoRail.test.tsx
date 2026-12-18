@@ -6,10 +6,10 @@ import { repoShortName } from './repoName'
 
 describe('repoShortName', () => {
   it('drops the owner part', () => {
-    expect(repoShortName('baby-feelings/todo-app')).toBe('todo-app')
+    expect(repoShortName('baby-feelings/app-three')).toBe('app-three')
   })
   it('returns the input when there is no owner', () => {
-    expect(repoShortName('todo-app')).toBe('todo-app')
+    expect(repoShortName('app-three')).toBe('app-three')
   })
 })
 

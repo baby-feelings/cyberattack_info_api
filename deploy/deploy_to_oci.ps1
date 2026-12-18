@@ -1,7 +1,7 @@
 # =====================================================================
 # バックエンド (FastAPI) OCIデプロイスクリプト
 # 実行場所: Windows側 cyberattack_info_api/deploy/ ディレクトリ内
-# crypto_forecast/deploy/deploy_to_oci.ps1 と同じ SSH/SCP + docker compose 方式
+# 別の自作アプリと同じ SSH/SCP + docker compose 方式
 # =====================================================================
 
 # --- 1. 環境設定 ---
@@ -83,7 +83,7 @@ Invoke-Checked "$ScpCmd -r ../alembic/* ${OciUser}@${OciHost}:${RemoteDir}/alemb
 Invoke-Checked "$ScpCmd ./docker-compose.yml ./Caddyfile ${OciUser}@${OciHost}:${RemoteDir}/deploy/"
 
 # -- 運用監視: Grafanaのプロビジョニング設定・ダッシュボード定義
-#    (機密情報を含まないためgit管理対象、crypto_forecastと同じ方針) --
+#    (機密情報を含まないためgit管理対象、別の自作アプリと同じ方針) --
 Invoke-Checked "$ScpCmd ./grafana/provisioning/datasources/prometheus.yml ${OciUser}@${OciHost}:${RemoteDir}/deploy/grafana/provisioning/datasources/"
 Invoke-Checked "$ScpCmd ./grafana/provisioning/dashboards/dashboards.yml ${OciUser}@${OciHost}:${RemoteDir}/deploy/grafana/provisioning/dashboards/"
 Invoke-Checked "$ScpCmd ./grafana/dashboards/cyberattack-info-api-overview.json ${OciUser}@${OciHost}:${RemoteDir}/deploy/grafana/dashboards/"

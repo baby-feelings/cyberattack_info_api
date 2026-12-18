@@ -325,7 +325,7 @@ PAT: 「Dependabot alerts: Read-only」）。無い場合は`null`のまま記�
 
 **解決済みPRは履歴ごと削除する**: `flagged`記録したPRが、Dependabotの自動クローズや
 人手によるマージ等DEPSOPSの関知しないところで解消されると、ダッシュボードの「未解決」件数が
-実態と乖離する不具合があった（parent_diaryリポジトリで発覚）。`_find_resolved_flagged_prs`が、
+実態と乖離する不具合があった（ある自作アプリで発覚）。`_find_resolved_flagged_prs`が、
 直近`flagged`記録されたPRのうち今回のOpen PR一覧に含まれなくなったものを検出し、
 `PrLogRepository.record`がそのPRの**全行を削除**する（旧実装は`action="closed"`行を追記していたが、
 解決済みは履歴に残す価値が低く行数が膨らむだけのため廃止。`action`は`merged`/`flagged`の2種のみ）。
@@ -358,7 +358,7 @@ Vercelプレビューデプロイの完了を確認する。
 4. リベース後、別PRのマージで既に修正済みバージョンに達していた場合Dependabotが
    PRを自動クローズすることがある（異常ではない）
 5. **本番反映方法はリポジトリごとに異なる**（Vercel連携ありはマージ時自動、
-   `todo-app`〈Firebase Hosting〉はマージ後に手動`firebase deploy`が必要）
+   Firebase Hosting のアプリはマージ後に手動`firebase deploy`が必要）
 
 **新規リポジトリ作成時のチェックリスト**（`baby-feelings`は個人アカウントのため
 Organization全体への一括デフォルト設定が無い）:

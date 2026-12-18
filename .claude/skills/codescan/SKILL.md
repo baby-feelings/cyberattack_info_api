@@ -263,7 +263,7 @@ APIキー〈`.gitleaks.toml`〉・Jekyllテンプレート変数〈`.semgrepigno
 defusedxml誤検知〈`# nosemgrep`〉の3パターンで実際に運用している）。
 
 **`# nosemgrep`は、指摘される行の「すぐ上の行」に置く**（間に別のコメント行を挟むと効かず、CODESCANの再スキャンで
-同じ検知が残る。2026-10-26、babysmile_iyricsで発生）。説明のコメントは`# nosemgrep`の上に書く。
+同じ検知が残る。2026-10-26、ある自作アプリで発生）。説明のコメントは`# nosemgrep`の上に書く。
 手元で検知を再現・確認するときは、CODESCANと同じ設定（`semgrep --config=p/security-audit --config=p/secrets`）で実行する。
 `--config p/python`など別のルールセットでは0件になり、見逃す。
 

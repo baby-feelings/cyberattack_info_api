@@ -7,7 +7,7 @@ const STATS: CodescanStatsResponse = {
   total: 3,
   excepted_total: 0,
   repos: [
-    { repo_full_name: 'baby-feelings/baby_grow', count: 2, excepted_count: 0 },
+    { repo_full_name: 'baby-feelings/app-two', count: 2, excepted_count: 0 },
     { repo_full_name: 'baby-feelings/cyberattack_info_api', count: 1, excepted_count: 0 },
   ],
   severities: [],

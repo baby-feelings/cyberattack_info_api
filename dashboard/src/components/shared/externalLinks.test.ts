@@ -8,9 +8,9 @@ describe('externalLinks', () => {
   })
 
   it('builds the GitHub repository and pull request URLs', () => {
-    expect(githubRepoUrl('baby-feelings/baby_grow')).toBe('https://github.com/baby-feelings/baby_grow')
-    expect(githubPullUrl('baby-feelings/baby_grow', 42)).toBe(
-      'https://github.com/baby-feelings/baby_grow/pull/42',
+    expect(githubRepoUrl('baby-feelings/app-two')).toBe('https://github.com/baby-feelings/app-two')
+    expect(githubPullUrl('baby-feelings/app-two', 42)).toBe(
+      'https://github.com/baby-feelings/app-two/pull/42',
     )
   })
 })

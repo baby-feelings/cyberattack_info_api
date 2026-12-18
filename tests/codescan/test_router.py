@@ -17,7 +17,7 @@ _NOW = datetime.now(UTC)
 
 def _make_finding(db_session, **kwargs) -> CodeFinding:
     defaults = {
-        "repo_full_name": "baby-feelings/baby_grow",
+        "repo_full_name": "baby-feelings/app-two",
         "file_path": "app/main.py",
         "line_start": 10,
         "line_end": 10,
@@ -51,7 +51,7 @@ class TestListCodescan:
         assert resp.status_code == 200
         body = resp.json()
         assert body["total"] == 1
-        assert body["data"][0]["repo_full_name"] == "baby-feelings/baby_grow"
+        assert body["data"][0]["repo_full_name"] == "baby-feelings/app-two"
         assert body["data"][0]["cvss_score"] == 7.4
         assert body["data"][0]["tool"] == "semgrep"
 
@@ -140,7 +140,7 @@ class TestListCodescanExcepted:
         _make_finding(db_session, file_path="a.py", rule_id="rule.a")
         _make_finding(db_session, file_path="b.py", rule_id="rule.b")
         db_session.add(FindingException(
-            kind="code", repo_full_name="baby-feelings/baby_grow", finding_key="b.py|rule.b",
+            kind="code", repo_full_name="baby-feelings/app-two", finding_key="b.py|rule.b",
             status="not_affected", reason="意図的", approver="owner",
             expires_at=_NOW + timedelta(days=5),
         ))
@@ -173,7 +173,7 @@ class TestListCodescanOpenTotal:
         _make_finding(db_session, repo_full_name="baby-feelings/other", file_path="d.py",
                       rule_id="rule.d")
         db_session.add(FindingException(
-            kind="code", repo_full_name="baby-feelings/baby_grow", finding_key="b.py|rule.b",
+            kind="code", repo_full_name="baby-feelings/app-two", finding_key="b.py|rule.b",
             status="not_affected", reason="意図的", approver="owner",
             expires_at=_NOW + timedelta(days=5),
         ))
@@ -188,10 +188,10 @@ class TestListCodescanOpenTotal:
     def test_follows_the_repo_filter_and_ignores_resolved_param(self, client, db_session):
         self._setup(db_session)
         body = client.get(
-            "/api/codescan?repo=baby-feelings/baby_grow&resolved=true", headers=HEADERS,
+            "/api/codescan?repo=baby-feelings/app-two&resolved=true", headers=HEADERS,
         ).json()
         assert body["total"] == 1
-        assert body["open_total"] == 1  # baby_grow の未解決で例外でないのは rule.a のみ
+        assert body["open_total"] == 1  # app-two の未解決で例外でないのは rule.a のみ
 
     def test_matches_the_stats_count(self, client, db_session):
         self._setup(db_session)
@@ -211,7 +211,7 @@ class TestCodescanStats:
         assert resp.status_code == 200
         body = resp.json()
         assert body["total"] == 1
-        assert body["repos"][0]["repo_full_name"] == "baby-feelings/baby_grow"
+        assert body["repos"][0]["repo_full_name"] == "baby-feelings/app-two"
         assert body["severities"][0]["severity"] == "ERROR"
 
     def test_excepted_findings_are_counted_separately_per_repo(self, client, db_session):
@@ -221,14 +221,14 @@ class TestCodescanStats:
 
         from app.posture.finding_exceptions.models import FindingException
 
-        # baby_grow: 対応が必要1件＋例外1件／other: 例外のみ1件
+        # app-two: 対応が必要1件＋例外1件／other: 例外のみ1件
         _make_finding(db_session, file_path="a.py", rule_id="rule.a")
         _make_finding(db_session, file_path="b.py", rule_id="rule.b")
         _make_finding(
             db_session, repo_full_name="baby-feelings/other", file_path="c.py", rule_id="rule.c",
         )
         for repo, key in (
-            ("baby-feelings/baby_grow", "b.py|rule.b"),
+            ("baby-feelings/app-two", "b.py|rule.b"),
             ("baby-feelings/other", "c.py|rule.c"),
         ):
             db_session.add(FindingException(
@@ -242,9 +242,9 @@ class TestCodescanStats:
         assert body["total"] == 1
         assert body["excepted_total"] == 2
         repos = {r["repo_full_name"]: (r["count"], r["excepted_count"]) for r in body["repos"]}
-        assert repos == {"baby-feelings/baby_grow": (1, 1), "baby-feelings/other": (0, 1)}
+        assert repos == {"baby-feelings/app-two": (1, 1), "baby-feelings/other": (0, 1)}
         # 対応が必要な件数の多いリポジトリが先頭に並ぶ
-        assert body["repos"][0]["repo_full_name"] == "baby-feelings/baby_grow"
+        assert body["repos"][0]["repo_full_name"] == "baby-feelings/app-two"
 
     def test_session_token_counts_only_own_repos(self, client, db_session):
         _make_finding(db_session, repo_full_name="octocat/mine", resolved_at=None)

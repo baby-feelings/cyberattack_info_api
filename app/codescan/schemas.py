@@ -12,7 +12,7 @@ class CodeFindingOut(OrmDatetimeModel):
     フィールド列挙なしで自動的に行う。
     """
 
-    repo_full_name: str = Field(description="対象リポジトリ（例: baby-feelings/baby_grow）")
+    repo_full_name: str = Field(description="対象リポジトリ（例: baby-feelings/app-two）")
     file_path: str = Field(description="リポジトリルートからの相対パス")
     line_start: int = Field(description="該当コードの開始行")
     line_end: int = Field(description="該当コードの終了行")

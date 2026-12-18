@@ -44,7 +44,7 @@
 
 | フィールド | 型 | 説明 |
 |-----------|-----|------|
-| `repo_full_name` | string | 検知元リポジトリ（例: `baby-feelings/baby_grow`） |
+| `repo_full_name` | string | 検知元リポジトリ（例: `baby-feelings/app-two`） |
 | `ecosystem` | string | エコシステム（`PyPI` / `npm` / `Pub` 等） |
 | `package_name` | string | パッケージ名 |
 | `installed_version` | string | ロックファイルに記載されていたインストール済みバージョン |
@@ -67,7 +67,7 @@
 
 | フィールド | 型 | 説明 |
 |-----------|-----|------|
-| `repo_full_name` | string | 検知元リポジトリ（例: `baby-feelings/baby_grow`） |
+| `repo_full_name` | string | 検知元リポジトリ（例: `baby-feelings/app-two`） |
 | `file_path` | string | リポジトリルートからの相対パス |
 | `line_start` / `line_end` | int | 該当コードの開始行・終了行 |
 | `rule_id` | string | 検知ルールid（Semgrep例: `python.lang.security.audit.hardcoded-password`。gitleaksは`gitleaks:`プレフィックス付き、例: `gitleaks:aws-access-token`） |
@@ -86,7 +86,7 @@
 
 | フィールド | 型 | 説明 |
 |-----------|-----|------|
-| `repo_full_name` | string | 対象リポジトリ（例: `baby-feelings/baby_grow`） |
+| `repo_full_name` | string | 対象リポジトリ（例: `baby-feelings/app-two`） |
 | `pr_number` | int | Dependabot PR 番号 |
 | `title` | string | PR タイトル |
 | `action` | string | 判定結果（`merged`: 自動マージ済み / `flagged`: 要確認。解決済みのPRは履歴ごと削除されるため2種のみ） |

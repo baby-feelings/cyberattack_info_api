@@ -11,7 +11,7 @@ from app.posture.finding_exceptions.schemas import FindingExceptionSummary
 class RepoAssetContextOut(OrmDatetimeModel):
     """リポジトリ単位の資産コンテキストの出力スキーマ（Issue #131）。"""
 
-    repo_full_name: str = Field(description="対象リポジトリ（例: baby-feelings/baby_grow）")
+    repo_full_name: str = Field(description="対象リポジトリ（例: baby-feelings/app-two）")
     is_production: bool = Field(description="本番デプロイ済みか")
     is_internet_facing: bool = Field(description="インターネットに公開されたサービスか")
     importance: Literal["high", "medium", "low"] | None = Field(
@@ -47,7 +47,7 @@ class DependencyFindingOut(OrmDatetimeModel):
     フィールド列挙なしで自動的に行う。
     """
 
-    repo_full_name: str = Field(description="対象リポジトリ（例: baby-feelings/baby_grow）")
+    repo_full_name: str = Field(description="対象リポジトリ（例: baby-feelings/app-two）")
     ecosystem: str = Field(description="エコシステム（例: PyPI / npm / Pub）")
     package_name: str = Field(description="パッケージ名")
     installed_version: str = Field(description="インストール済みバージョン")
@@ -136,7 +136,7 @@ class DependencyFindingListResponse(BaseModel):
 class RepoDependencyOut(OrmDatetimeModel):
     """リポジトリが使っている依存パッケージ1件（横断検索の結果）。"""
 
-    repo_full_name: str = Field(description="使っているリポジトリ（例: baby-feelings/baby_grow）")
+    repo_full_name: str = Field(description="使っているリポジトリ（例: baby-feelings/app-two）")
     ecosystem: str = Field(description="エコシステム（PyPI / npm / Pub など）")
     package_name: str
     version: str = Field(description="ロックファイルに記載されていたバージョン")

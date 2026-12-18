@@ -44,11 +44,11 @@ class TestRunSemgrep:
 class TestParseSemgrepResults:
     def test_extracts_fields_and_estimates_cvss(self):
         records = SemgrepScanner().parse(
-            "baby-feelings/baby_grow", SAMPLE_SEMGREP_JSON, "REPO_ROOT",
+            "baby-feelings/app-two", SAMPLE_SEMGREP_JSON, "REPO_ROOT",
         )
         assert len(records) == 1
         rec = records[0]
-        assert rec["repo_full_name"] == "baby-feelings/baby_grow"
+        assert rec["repo_full_name"] == "baby-feelings/app-two"
         assert rec["file_path"] == "app/main.py"
         assert rec["line_start"] == 10
         assert rec["rule_id"] == "python.lang.security.audit.hardcoded-password"

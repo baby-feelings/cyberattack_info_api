@@ -9,7 +9,7 @@ import {
 
 function makeFinding(overrides: Partial<DependencyFindingOut> = {}): DependencyFindingOut {
   return {
-    repo_full_name: 'baby-feelings/baby_grow',
+    repo_full_name: 'baby-feelings/app-two',
     ecosystem: 'PyPI',
     package_name: 'cryptography',
     installed_version: '3.4.7',
@@ -44,7 +44,7 @@ describe('severityRank', () => {
 
 describe('ownerOf', () => {
   it('extracts the owner segment from "owner/repo"', () => {
-    expect(ownerOf('baby-feelings/baby_grow')).toBe('baby-feelings')
+    expect(ownerOf('baby-feelings/app-two')).toBe('baby-feelings')
   })
 
   it('returns the input unchanged when there is no slash', () => {

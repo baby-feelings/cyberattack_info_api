@@ -65,7 +65,7 @@ class RepoRuntime(Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
 
-    # 対象リポジトリ（例: baby-feelings/baby_grow）
+    # 対象リポジトリ（例: baby-feelings/app-two）
     repo_full_name: Mapped[str] = mapped_column(String(255), nullable=False)
 
     # 言語・実行環境（python / nodejs / flutter / dart）

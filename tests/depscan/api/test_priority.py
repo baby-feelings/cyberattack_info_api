@@ -23,7 +23,7 @@ _NOW = datetime.now(UTC)
 
 def _make_finding(db_session, **kwargs) -> DependencyFinding:
     defaults = {
-        "repo_full_name": "baby-feelings/baby_grow",
+        "repo_full_name": "baby-feelings/app-two",
         "ecosystem": "PyPI",
         "package_name": "cryptography",
         "installed_version": "3.4.7",

@@ -4,8 +4,8 @@ import type { DepsOpsRepoStat } from '../../api/client'
 import { DepsOpsRepoBarChart } from './DepsOpsRepoBarChart'
 
 const STATS: DepsOpsRepoStat[] = [
-  { repo_full_name: 'baby-feelings/baby_grow', count: 2 },
-  { repo_full_name: 'baby-feelings/baby_immunity', count: 1 },
+  { repo_full_name: 'baby-feelings/app-two', count: 2 },
+  { repo_full_name: 'baby-feelings/app-five', count: 1 },
 ]
 
 describe('DepsOpsRepoBarChart', () => {

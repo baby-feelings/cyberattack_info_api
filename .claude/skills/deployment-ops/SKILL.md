@@ -67,7 +67,7 @@ Docker（`node:24`）で`npm update <pkg> --package-lock-only --ignore-scripts`�
 （`npm update`は`^`の範囲で最新まで上がる）。検証の`npm ci`は、**ワークツリーをbindマウントして動かさない**
 （Windowsのマウント上では、14分たっても終わらなかった）。`tar`でコンテナ内の別の場所にコピー（`node_modules`・`.git`を除く）
 してから実行すると、数分で終わる。ルートと`functions/`など、`package-lock.json`が複数あるリポジトリは、**全部**直す
-（todo-appは、DEPSCANの一覧に出ないルートの`semver`を、OSV-Scannerが指摘した）。
+（ある自作アプリは、DEPSCANの一覧に出ないルートの`semver`を、OSV-Scannerが指摘した）。
 
 ## CD（deploy.yml）— ダッシュボードのみ自動デプロイ
 `dashboard/` 配下に変更がある場合のみ、main ブランチへのマージ後に自動実行。

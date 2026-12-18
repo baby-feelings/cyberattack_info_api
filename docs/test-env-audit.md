@@ -20,44 +20,11 @@
 - 開発用 Firestore に、本番のデータのコピーが置かれていないか
 - 開発環境の認証（許可するメール・ログイン方法）が、本番より緩くないか
 
-## 結果（2026-12-08・運用中の 10 リポジトリ）
-
-| リポジトリ | 1 分離 | 2 本番を指さない | 3 秘密 | 4 実データ | 5 CI の鍵 | 6 | 7 ルール | 8 既定 |
-|---|---|---|---|---|---|---|---|---|
-| baby_compass | ○ | ○ | ○ | ○ | ○ | ○ | ○ | 本番 |
-| baby_vehicles | ○ | ○ | ○ | ○ | ○ | ○ | ○ | 開発 |
-| baby_immunity | ○ | ○ | ○ | ○ | ○ | ○ | ○ | 本番 |
-| babysmile_iyrics | ○ | ○ | ○ | ○ | ○ | ○ | ○ | 開発 |
-| parent_diary | ○ | ○ | ○ | ○ | ○ | ○ | ○ | 開発 |
-| todo-app | ○ | ○ | ○ | ○ | ○ | ○ | ○ | 本番 |
-| babysmile_portfolio | 対象外（Firebase 無し） | ○ | ○ | ○ | ○ | － | － | － |
-| crypto_forecast | 対象外（Firebase 無し） | ○ | ○ | ○ | ○ | － | － | － |
-| pi-watcher | 対象外（Firebase 無し） | ○ | ○ | ○ | ○ | － | － | － |
-| cyberattack_info_api | 対象外（Firebase 無し） | ○ | ○ | ○ | ○ | － | － | － |
-
-○ = 問題なし。 － = 該当しない。
-
-### 確認した内容と、判断
-- **環境ファイル**: 追跡されているのは baby_compass（`functions/.env.*`。プロジェクト ID の別名のみ）と
-  baby_vehicles（`.env*`）だけ。baby_vehicles の `.env.dev`・`.env.development` は開発用
-  （`baby-vehicles-dev`）、`.env.production` だけが本番（`baby-vehicles-prod`）を指す。
-  Firebase の Web の API キーは公開前提の値で、秘密ではない（アクセス制御はルールと認証で行う）。
-- **テストデータ**: メールアドレスは、`a@x.com`・`taro@gmail.com`・`sender@gmail.com` など、
-  架空の値だけ。実在の個人情報は見つからなかった（crypto_forecast の `sender@gmail.com` は
-  通知の送信元を差し替えるテストの値）。
-- **CI**: アプリ側のワークフローは、本番の鍵を使わない。`GH_TOKEN` は実行ごとの `github.token`。
-  crypto_forecast は、ワークフローが秘密情報を使わない設計（コメントで明記）。
-- **本番を指すもの（意図どおり）**: baby_immunity の `data-monitor.yml` は、本番の公開 API を
-  読み取りで監視する（データ取得の異常検知が目的）。ZAP は、開発用（`baby-immunity-dev`）に向く。
-- **ルール**: `firestore.rules`・`storage.rules` は 1 つで、開発・本番に同じものを出す。
-  開発だけが緩い状態にならない。
-
-### 見つけた注意点（問題ではない・Issue にしない）
-- baby_compass・baby_immunity・todo-app は、`.firebaserc` の既定が**本番**。`--project` を付けずに
-  `firebase deploy` すると、本番へ出る。デプロイは、開発用を先に出し、本番は明示する運用で、
-  記録済み（各アプリの手順）。既定を開発用に変えるかは、各アプリの運用で決める。
+## 結果の扱い
+- リポジトリごとの結果・既定の環境・注意点は、攻撃者の地図になるため、このリポジトリには載せない
+  （非公開の場所で管理する）。公開するのは、確認項目と方法だけ。
 
 ## 継続して確認する方法
-- 新しいアプリを追加するとき、上の確認項目 1〜8 を確認し、結果の表に 1 行足す（`app-lifecycle` の登録と同時）。
+- 新しいアプリを追加するとき、上の確認項目 1〜8 を確認し、結果を非公開の場所へ 1 行足す（`app-lifecycle` の登録と同時）。
 - CODESCAN（gitleaks）が、秘密の値の混入を継続して検知する。環境ファイルの追加・テストデータの変更が
-  大きいときは、この表を見直す。
+  大きいときは、非公開の結果を見直す。

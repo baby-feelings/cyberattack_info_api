@@ -46,7 +46,7 @@ SAMPLE_GITLEAKS_JSON = [
 
 def make_finding(db_session, **kwargs) -> CodeFinding:
     defaults = {
-        "repo_full_name": "baby-feelings/baby_grow",
+        "repo_full_name": "baby-feelings/app-two",
         "file_path": "app/main.py",
         "line_start": 10,
         "line_end": 10,

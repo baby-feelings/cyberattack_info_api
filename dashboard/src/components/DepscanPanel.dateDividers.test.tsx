@@ -17,7 +17,7 @@ vi.mock('../api/client', async () => {
 
 function finding(pkg: string, severity: string, detectedAt: string): DependencyFindingOut {
   return {
-    repo_full_name: 'baby-feelings/baby_grow', ecosystem: 'PyPI', package_name: pkg,
+    repo_full_name: 'baby-feelings/app-two', ecosystem: 'PyPI', package_name: pkg,
     installed_version: '1.0.0', osv_id: `GHSA-${pkg}`, severity, cvss_score: 5, summary: 's',
     fixed_versions: [], manifest_path: 'requirements.txt', detected_at: detectedAt, resolved_at: null,
     reachability: null, repo_visibility: null, is_malicious: false, priority_reasons: [],

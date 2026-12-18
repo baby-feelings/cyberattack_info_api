@@ -1,5 +1,5 @@
 # OCI Ampere A1（aarch64）を含む多アーキテクチャに対応する軽量イメージ
-# （crypto_forecast/backend/Dockerfile と同じベースイメージパターン）
+# （別の自作アプリと同じベースイメージパターン）
 FROM python:3.13.18-slim@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7
 
 WORKDIR /app

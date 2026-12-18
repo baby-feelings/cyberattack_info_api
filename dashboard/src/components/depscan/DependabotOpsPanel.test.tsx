@@ -22,7 +22,7 @@ const mockedStats = vi.mocked(fetchDepsOpsStats)
 
 function item(overrides: Partial<DependabotPrLogOut> = {}): DependabotPrLogOut {
   return {
-    repo_full_name: 'baby-feelings/baby_grow',
+    repo_full_name: 'baby-feelings/app-two',
     pr_number: 42,
     title: 'Bump lucide-react from 1.18.0 to 1.37.0',
     action: 'merged',

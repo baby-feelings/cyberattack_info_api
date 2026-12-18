@@ -28,7 +28,7 @@ _REPO = "app.core.github.repo.GitHubRepo"
 
 def _make_finding(db_session, **kwargs) -> DependencyFinding:
     defaults = {
-        "repo_full_name": "baby-feelings/baby_grow",
+        "repo_full_name": "baby-feelings/app-two",
         "ecosystem": "PyPI",
         "package_name": "cryptography",
         "installed_version": "3.4.7",
@@ -51,7 +51,7 @@ def _make_finding(db_session, **kwargs) -> DependencyFinding:
 class TestFileGithubIssues:
     def _finding(self, **kwargs):
         base = {
-            "repo_full_name": "baby-feelings/baby_grow",
+            "repo_full_name": "baby-feelings/app-two",
             "package_name": "cryptography",
             "installed_version": "3.4.7",
             "severity": "HIGH",
@@ -78,7 +78,7 @@ class TestFileGithubIssues:
             file_github_issues([self._finding()])
         mock_create.assert_called_once()
         args = mock_create.call_args[0]
-        assert args[0].full_name == "baby-feelings/baby_grow"
+        assert args[0].full_name == "baby-feelings/app-two"
         assert "cryptography" in args[2]
         mock_comment.assert_not_called()
 
@@ -117,13 +117,13 @@ class TestCloseResolvedRepoIssues:
         with patch(f"{_REPO}.find_open_issue", autospec=True, return_value=7), \
              patch(f"{_REPO}.add_issue_comment", autospec=True) as mock_comment, \
              patch(f"{_REPO}.close_issue", autospec=True) as mock_close:
-            close_resolved_repo_issues(db_session, {"baby-feelings/baby_grow"})
+            close_resolved_repo_issues(db_session, {"baby-feelings/app-two"})
 
         mock_comment.assert_called_once()
-        assert mock_comment.call_args[0][0].full_name == "baby-feelings/baby_grow"
+        assert mock_comment.call_args[0][0].full_name == "baby-feelings/app-two"
         assert mock_comment.call_args[0][1] == 7
         mock_close.assert_called_once()
-        assert mock_close.call_args[0][0].full_name == "baby-feelings/baby_grow"
+        assert mock_close.call_args[0][0].full_name == "baby-feelings/app-two"
         assert mock_close.call_args[0][1] == 7
 
     def test_does_not_close_when_unresolved_findings_remain(self, db_session):
@@ -132,7 +132,7 @@ class TestCloseResolvedRepoIssues:
 
         with patch(f"{_REPO}.find_open_issue", autospec=True) as mock_find, \
              patch(f"{_REPO}.close_issue", autospec=True) as mock_close:
-            close_resolved_repo_issues(db_session, {"baby-feelings/baby_grow"})
+            close_resolved_repo_issues(db_session, {"baby-feelings/app-two"})
 
         mock_find.assert_not_called()
         mock_close.assert_not_called()
@@ -140,7 +140,7 @@ class TestCloseResolvedRepoIssues:
     def test_does_nothing_when_no_open_issue_exists(self, db_session):
         with patch(f"{_REPO}.find_open_issue", autospec=True, return_value=None), \
              patch(f"{_REPO}.close_issue", autospec=True) as mock_close:
-            close_resolved_repo_issues(db_session, {"baby-feelings/baby_grow"})
+            close_resolved_repo_issues(db_session, {"baby-feelings/app-two"})
 
         mock_close.assert_not_called()
 
@@ -156,13 +156,13 @@ class TestCloseResolvedRepoIssues:
             f"{_REPO}.find_open_issue", autospec=True,
             side_effect=httpx.HTTPStatusError("403", request=MagicMock(), response=MagicMock()),
         ):
-            close_resolved_repo_issues(db_session, {"baby-feelings/baby_grow"})  # 例外を送出しない
+            close_resolved_repo_issues(db_session, {"baby-feelings/app-two"})  # 例外を送出しない
 
 
 class TestMaliciousPackageIssueBody:
     def _finding(self, **kwargs):
         base = {
-            "repo_full_name": "baby-feelings/baby_grow",
+            "repo_full_name": "baby-feelings/app-two",
             "package_name": "evil-pkg",
             "installed_version": "1.0.0",
             "severity": "CRITICAL",

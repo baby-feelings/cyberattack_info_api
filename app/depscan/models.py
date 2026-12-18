@@ -29,7 +29,7 @@ class DependencyFinding(Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
 
-    # 対象リポジトリ（例: baby-feelings/baby_grow）
+    # 対象リポジトリ（例: baby-feelings/app-two）
     repo_full_name: Mapped[str] = mapped_column(String(255), nullable=False)
 
     # エコシステム（例: PyPI / npm / Pub）
@@ -162,7 +162,7 @@ class RepoAssetContext(Base):
 
     __tablename__ = "repo_asset_contexts"
 
-    # 対象リポジトリ（例: baby-feelings/baby_grow）
+    # 対象リポジトリ（例: baby-feelings/app-two）
     repo_full_name: Mapped[str] = mapped_column(String(255), primary_key=True)
 
     # 本番デプロイ済みか（未設定時はFalse扱い＝優先度に寄与しない安全側デフォルト）
@@ -216,7 +216,7 @@ class RepoDependency(Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
 
-    # 対象リポジトリ（例: baby-feelings/baby_grow）
+    # 対象リポジトリ（例: baby-feelings/app-two）
     repo_full_name: Mapped[str] = mapped_column(String(255), nullable=False)
 
     # エコシステム（例: PyPI / npm / Pub）
