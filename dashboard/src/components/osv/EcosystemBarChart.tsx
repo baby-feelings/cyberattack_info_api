@@ -2,17 +2,13 @@ import { BarChart2 } from 'lucide-react'
 import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip as ReTooltip, XAxis, YAxis } from 'recharts'
 import { type OsvStatsResponse } from '../../api/client'
 import { ChartCard } from '../shared/VulnPanelParts'
+import { formatEcosystemTooltipValue } from '../shared/chartFormat'
 
 // エコシステム別グラフの色（順番で割り当て）
 const ECO_CHART_COLORS = [
   '#7c3aed', '#0ea5e9', '#22d3ee', '#f59e0b',
   '#f43f5e', '#8b5cf6', '#f97316', '#6366f1', '#10b981', '#14b8a6',
 ]
-
-// ツールチップの表示値フォーマッタ（テストで直接検証できるよう名前付き関数として切り出す）
-export function formatEcosystemTooltipValue(value: unknown): [string, string] {
-  return [String(value) + ' 件', '件数']
-}
 
 // エコシステム別棒グラフ（エコシステムごとに色分け。汎用 MonthlyBarChart とは形が異なるため専用実装）
 export function EcosystemBarChart({ stats, loading }: { stats: OsvStatsResponse | null; loading: boolean }) {

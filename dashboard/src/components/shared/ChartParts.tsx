@@ -3,6 +3,7 @@ import {
   PieChart, Pie, Cell, Tooltip as ReTooltip, ResponsiveContainer,
   BarChart, Bar, XAxis, YAxis, CartesianGrid,
 } from 'recharts'
+import { formatSeverityPieTooltipValue, formatMonthlyBarTooltipValue } from './chartFormat'
 
 // OsvPanel で共有する、脆弱性一覧パネルのチャート系パーツ群
 // （チャートカードの外枠・重要度別円グラフ・月別トレンド棒グラフ）。
@@ -45,17 +46,6 @@ export function ChartCard({
       {!loading && !isEmpty && footer}
     </div>
   )
-}
-
-// Recharts の Tooltip formatter は jsdom 上でホバーをシミュレートしてもテストから
-// 呼び出されないため、名前付き関数として切り出しテストから直接呼び出す
-// （表示内容は不変。dashboard/CLAUDE.md の VendorBarChart と同じパターン）。
-export function formatSeverityPieTooltipValue(value: unknown, name: unknown): [string, string] {
-  return [String(value) + ' 件', String(name)]
-}
-
-export function formatMonthlyBarTooltipValue(value: unknown): [string, string] {
-  return [String(value) + ' 件', '件数']
 }
 
 // ── 重要度別円グラフ ──────────────────────────────────────────
