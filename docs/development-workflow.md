@@ -19,6 +19,7 @@ git push -u origin feature/your-feature-name
 ```
 
 ## コミットメッセージ規約
+（作者のメールは GitHub の noreply アドレスにする。公開履歴に個人のメールを残さないため）
 
 | プレフィックス | 用途 |
 |--------------|------|
