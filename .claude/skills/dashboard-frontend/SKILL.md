@@ -262,7 +262,7 @@ GitHub のセキュリティアラート（`/api/github-alerts`）・リポジ�
   上書きは`api.override(method, path, handler)`、リクエスト検証は`api.requestsTo`/`lastQuery`。
 - **`api`フィクスチャは`{ auto: true }`必須**。テストが引数に取らないとモックが有効化されず、
   実サーバーのSPAフォールバックHTMLを`res.json()`して「API」の行が「エラー」になる（実際にハマった）。
-- **ESLint**: `npm run lint`をCIで実行する（`--max-warnings 22`）。`react-hooks/set-state-in-effect`と
+- **ESLint**: `npm run lint`をCIで実行する（`--max-warnings 10`）。`react-hooks/set-state-in-effect`と
   `react-refresh/only-export-components`は既存コードに多数あり、バグ検出ではないため警告に下げて件数を
   固定した（歯止め。減らしたら上限も下げる）。`coverage/`等の生成物は対象外。
 - **シナリオ網羅率**: 網羅率の指標は「画面・機能・状態遷移のシナリオ」。`e2e/support/scenarios.ts`が
