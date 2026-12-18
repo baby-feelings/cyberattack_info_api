@@ -30,7 +30,8 @@ description: Reactダッシュボード（dashboard/）のアーキテクチャ�
 （`DependenciesModal.tsx`。`GET /api/depscan/dependencies`）も同じ作りで、左のアプリ一覧（`RepoRail`）で
 アプリごとに閲覧し、パッケージ名・版は「検索」ボタン／Enterで確定する（入力のたびには取得しない）。
 取得は`useEffect`の中で非同期に行い、`setState`は完了時（`.then`）だけにする（効果内で同期的に
-`setState`するとESLint警告`react-hooks/set-state-in-effect`になり、警告数の上限に触れる）。
+`setState`するとESLint警告`react-hooks/set-state-in-effect`になり、警告ゼロの前提（`--max-warnings 0`）でCIが失敗する）。
+一覧・統計の取得は、共通フック`hooks/useFetched.ts`を使う（末尾のESLintの項を参照）。
 「言語・実行環境」（`RuntimesModal.tsx`。`GET /api/runtimes`・`/repos`・`/releases`。Issue #373）も同じ作りで、
 左のアプリ一覧には対応が必要な数、表には版・状態（サポート終了／期限間近／更新あり／最新／参考）・
 推奨の版・サポート終了日を出す。上に言語ごとの推奨の版を出し（取得に失敗しても一覧は出す）、その下に推奨より新しい系列
