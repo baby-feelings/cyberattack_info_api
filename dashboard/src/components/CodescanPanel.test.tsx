@@ -21,7 +21,7 @@ const mockedStats = vi.mocked(fetchCodescanStats)
 
 function item(overrides: Partial<CodeFindingOut> = {}): CodeFindingOut {
   return {
-    repo_full_name: 'baby-feelings/baby_grow',
+    repo_full_name: 'baby-feelings/app-two',
     file_path: 'app/main.py',
     line_start: 10,
     line_end: 10,
@@ -63,7 +63,7 @@ describe('CodescanPanel', () => {
     mockedStats.mockResolvedValue({
       total: 1,
       excepted_total: 0,
-      repos: [{ repo_full_name: 'baby-feelings/baby_grow', count: 1, excepted_count: 0 }],
+      repos: [{ repo_full_name: 'baby-feelings/app-two', count: 1, excepted_count: 0 }],
       severities: [{ severity: 'ERROR', count: 1 }],
     })
     const user = userEvent.setup()
@@ -77,13 +77,13 @@ describe('CodescanPanel', () => {
   })
 
   it('shows excepted counts beside the actionable counts in the repo list and notes the difference', async () => {
-    // baby_grow: 対応が必要1件＋例外1件／other: 例外のみ2件（例外だけのアプリも左の一覧に出る）
+    // app-two: 対応が必要1件＋例外1件／other: 例外のみ2件（例外だけのアプリも左の一覧に出る）
     mockedList.mockResolvedValue({ total: 4, page: 1, per_page: 30, data: [item()] })
     mockedStats.mockResolvedValue({
       total: 1,
       excepted_total: 3,
       repos: [
-        { repo_full_name: 'baby-feelings/baby_grow', count: 1, excepted_count: 1 },
+        { repo_full_name: 'baby-feelings/app-two', count: 1, excepted_count: 1 },
         { repo_full_name: 'baby-feelings/other', count: 0, excepted_count: 2 },
       ],
       severities: [{ severity: 'ERROR', count: 1 }],
@@ -96,7 +96,7 @@ describe('CodescanPanel', () => {
     const rail = screen.getByRole('button', { name: /other/ })
     expect(rail).toHaveTextContent('0')
     expect(rail).toHaveTextContent('+2')
-    expect(screen.getByRole('button', { name: /baby_grow/ })).toHaveTextContent('+1')
+    expect(screen.getByRole('button', { name: /app-two/ })).toHaveTextContent('+1')
   })
 
   it('shows no exception note when there are no excepted findings', async () => {
@@ -104,7 +104,7 @@ describe('CodescanPanel', () => {
     mockedStats.mockResolvedValue({
       total: 1,
       excepted_total: 0,
-      repos: [{ repo_full_name: 'baby-feelings/baby_grow', count: 1, excepted_count: 0 }],
+      repos: [{ repo_full_name: 'baby-feelings/app-two', count: 1, excepted_count: 0 }],
       severities: [{ severity: 'ERROR', count: 1 }],
     })
 
@@ -118,7 +118,7 @@ describe('CodescanPanel', () => {
     mockedStats.mockResolvedValue({
       total: 1,
       excepted_total: 2,
-      repos: [{ repo_full_name: 'baby-feelings/baby_grow', count: 1, excepted_count: 2 }],
+      repos: [{ repo_full_name: 'baby-feelings/app-two', count: 1, excepted_count: 2 }],
       severities: [{ severity: 'ERROR', count: 1 }],
     })
     const user = userEvent.setup()
@@ -143,7 +143,7 @@ describe('CodescanPanel', () => {
     mockedStats.mockResolvedValue({
       total: 0,
       excepted_total: 3,
-      repos: [{ repo_full_name: 'baby-feelings/baby_grow', count: 0, excepted_count: 3 }],
+      repos: [{ repo_full_name: 'baby-feelings/app-two', count: 0, excepted_count: 3 }],
       severities: [],
     })
 
@@ -261,7 +261,7 @@ describe('CodescanPanel', () => {
     mockedStats.mockResolvedValue({
       total: 1,
       excepted_total: 0,
-      repos: [{ repo_full_name: 'baby-feelings/baby_grow', count: 1, excepted_count: 0 }],
+      repos: [{ repo_full_name: 'baby-feelings/app-two', count: 1, excepted_count: 0 }],
       severities: [{ severity: 'ERROR', count: 1 }],
     })
     const user = userEvent.setup()
@@ -315,7 +315,7 @@ describe('CodescanPanel', () => {
     mockedStats.mockResolvedValue({
       total: 3,
       excepted_total: 0,
-      repos: [{ repo_full_name: 'baby-feelings/baby_grow', count: 3, excepted_count: 0 }],
+      repos: [{ repo_full_name: 'baby-feelings/app-two', count: 3, excepted_count: 0 }],
       severities: [{ severity: 'ERROR', count: 2 }, { severity: 'INFO', count: 1 }],
     })
 
@@ -330,8 +330,8 @@ describe('CodescanPanel', () => {
       total: 3,
       excepted_total: 0,
       repos: [
-        { repo_full_name: 'baby-feelings/baby_grow', count: 2, excepted_count: 0 },
-        { repo_full_name: 'baby-feelings/todo-app', count: 1, excepted_count: 0 },
+        { repo_full_name: 'baby-feelings/app-two', count: 2, excepted_count: 0 },
+        { repo_full_name: 'baby-feelings/app-three', count: 1, excepted_count: 0 },
       ],
       severities: [{ severity: 'ERROR', count: 3 }],
     })
@@ -342,10 +342,10 @@ describe('CodescanPanel', () => {
       expect(mockedList).toHaveBeenCalledWith(expect.objectContaining({ repo: null })),
     )
 
-    await userEvent.click(within(rail).getByRole('button', { name: /todo-app/ }))
+    await userEvent.click(within(rail).getByRole('button', { name: /app-three/ }))
     await waitFor(() =>
       expect(mockedList).toHaveBeenLastCalledWith(
-        expect.objectContaining({ repo: 'baby-feelings/todo-app', page: 1 }),
+        expect.objectContaining({ repo: 'baby-feelings/app-three', page: 1 }),
       ),
     )
     // アプリを選ぶと、リポジトリ列は不要になる
@@ -362,15 +362,15 @@ describe('CodescanPanel', () => {
     mockedStats.mockResolvedValue({
       total: 1,
       excepted_total: 0,
-      repos: [{ repo_full_name: 'baby-feelings/baby_grow', count: 1, excepted_count: 0 }],
+      repos: [{ repo_full_name: 'baby-feelings/app-two', count: 1, excepted_count: 0 }],
       severities: [{ severity: 'ERROR', count: 1 }],
     })
 
     render(<CodescanPanel />)
     const rail = await screen.findByRole('navigation', { name: 'アプリ一覧' })
-    await userEvent.click(within(rail).getByRole('button', { name: /baby_grow/ }))
+    await userEvent.click(within(rail).getByRole('button', { name: /app-two/ }))
     await waitFor(() =>
-      expect(mockedList).toHaveBeenLastCalledWith(expect.objectContaining({ repo: 'baby-feelings/baby_grow' })),
+      expect(mockedList).toHaveBeenLastCalledWith(expect.objectContaining({ repo: 'baby-feelings/app-two' })),
     )
 
     await userEvent.click(screen.getByRole('button', { name: '運用停止中' }))
@@ -386,7 +386,7 @@ describe('CodescanPanel', () => {
     mockedStats.mockResolvedValue({
       total: 1,
       excepted_total: 0,
-      repos: [{ repo_full_name: 'baby-feelings/baby_grow', count: 1, excepted_count: 0 }],
+      repos: [{ repo_full_name: 'baby-feelings/app-two', count: 1, excepted_count: 0 }],
       severities: [{ severity: 'ERROR', count: 1 }],
     })
 

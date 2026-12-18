@@ -48,7 +48,7 @@ class TestDepscanStats:
 
     def test_session_token_forces_owner_scope(self, client, db_session):
         make_finding(db_session, repo_full_name="octocat/repo-a", osv_id="GHSA-mine")
-        make_finding(db_session, repo_full_name="baby-feelings/baby_grow", osv_id="GHSA-others")
+        make_finding(db_session, repo_full_name="baby-feelings/app-two", osv_id="GHSA-others")
         with patch("app.auth.session.settings.SESSION_SECRET_KEY", "test-secret"):
             token = create_session_token("octocat")
             res = client.get(

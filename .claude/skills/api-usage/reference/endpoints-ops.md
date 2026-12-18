@@ -22,7 +22,7 @@ curl -s -H "X-API-KEY: $CYBERATTACK_API_KEY" \
 
 # 特定リポジトリのみ絞り込み
 curl -s -H "X-API-KEY: $CYBERATTACK_API_KEY" \
-  "https://168.138.213.240.nip.io/api/depsops?repo=baby-feelings/baby_grow"
+  "https://168.138.213.240.nip.io/api/depsops?repo=baby-feelings/app-two"
 ```
 
 | パラメータ | 型 | 説明 |
@@ -40,7 +40,7 @@ curl -s -H "X-API-KEY: $CYBERATTACK_API_KEY" \
   "per_page": 50,
   "data": [
     {
-      "repo_full_name": "baby-feelings/baby_grow",
+      "repo_full_name": "baby-feelings/app-two",
       "pr_number": 55,
       "title": "chore(deps-dev): Bump typescript from 6.0.3 to 7.0.2",
       "action": "flagged",
@@ -85,7 +85,7 @@ curl -s -H "X-API-KEY: $CYBERATTACK_API_KEY" \
 
 # 特定リポジトリのみ絞り込み
 curl -s -H "X-API-KEY: $CYBERATTACK_API_KEY" \
-  "https://168.138.213.240.nip.io/api/codescan?repo=baby-feelings/baby_grow"
+  "https://168.138.213.240.nip.io/api/codescan?repo=baby-feelings/app-two"
 
 # 統計情報（リポジトリ別・重要度別件数、未解決分のみ）
 curl -s -H "X-API-KEY: $CYBERATTACK_API_KEY" \
@@ -112,7 +112,7 @@ curl -s -H "X-API-KEY: $CYBERATTACK_API_KEY" \
   "per_page": 50,
   "data": [
     {
-      "repo_full_name": "baby-feelings/baby_grow",
+      "repo_full_name": "baby-feelings/app-two",
       "file_path": "app/main.py",
       "line_start": 10,
       "line_end": 10,

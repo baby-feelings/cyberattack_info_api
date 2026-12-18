@@ -55,7 +55,7 @@ class TestRunDepscanForUser:
 
     def test_does_not_resolve_other_owners_findings(self, db_session):
         """他オーナー（baby-feelings等）の未解決findingを誤って解決済みにしないこと。"""
-        make_finding(db_session, repo_full_name="baby-feelings/baby_grow", osv_id="GHSA-untouched")
+        make_finding(db_session, repo_full_name="baby-feelings/app-two", osv_id="GHSA-untouched")
 
         with patch(
             "app.depscan.scan.user_scan.collect_dependencies", return_value=({}, 0, {}),

@@ -42,9 +42,9 @@ describe('api/depsops', () => {
 
     it('includes repo and action filters when provided', async () => {
       fetchMock.mockResolvedValueOnce(jsonResponse({ total: 0, page: 1, per_page: 50, data: [] }))
-      await fetchDepsOpsList({ repo: 'baby-feelings/baby_grow', action: 'flagged' })
+      await fetchDepsOpsList({ repo: 'baby-feelings/app-two', action: 'flagged' })
       const [url] = fetchMock.mock.calls[0]
-      expect(url).toContain('repo=baby-feelings%2Fbaby_grow')
+      expect(url).toContain('repo=baby-feelings%2Fapp-two')
       expect(url).toContain('action=flagged')
     })
   })

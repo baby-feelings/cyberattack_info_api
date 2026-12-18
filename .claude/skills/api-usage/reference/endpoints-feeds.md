@@ -193,7 +193,7 @@ curl -s -H "X-API-KEY: $CYBERATTACK_API_KEY" \
 
 # 特定リポジトリのみ絞り込み
 curl -s -H "X-API-KEY: $CYBERATTACK_API_KEY" \
-  "https://168.138.213.240.nip.io/api/depscan?repo=baby-feelings/baby_grow"
+  "https://168.138.213.240.nip.io/api/depscan?repo=baby-feelings/app-two"
 
 # リポジトリオーナー単位で絞り込み
 curl -s -H "X-API-KEY: $CYBERATTACK_API_KEY" \
@@ -246,7 +246,7 @@ curl -s -H "X-API-KEY: $CYBERATTACK_API_KEY" \
 {
   "total": 3,
   "repos": [
-    { "repo_full_name": "baby-feelings/baby_grow", "count": 2 }
+    { "repo_full_name": "baby-feelings/app-two", "count": 2 }
   ],
   "severities": [
     { "severity": "HIGH", "count": 2 },
@@ -294,22 +294,22 @@ purl（Package URL）を使用する。
 ```bash
 # CycloneDX形式（既定。脆弱性情報を含む）
 curl -s -H "X-API-KEY: $CYBERATTACK_API_KEY" \
-  "https://168.138.213.240.nip.io/api/depscan/export?repo=baby-feelings/baby_grow" \
-  -o baby_grow.cdx.json
+  "https://168.138.213.240.nip.io/api/depscan/export?repo=baby-feelings/app-two" \
+  -o app-two.cdx.json
 
 # SPDX形式（パッケージ一覧のみ。コア仕様に脆弱性を表現する概念が無いため）
 curl -s -H "X-API-KEY: $CYBERATTACK_API_KEY" \
-  "https://168.138.213.240.nip.io/api/depscan/export?repo=baby-feelings/baby_grow&format=spdx" \
-  -o baby_grow.spdx.json
+  "https://168.138.213.240.nip.io/api/depscan/export?repo=baby-feelings/app-two&format=spdx" \
+  -o app-two.spdx.json
 
 # 使っている依存の全量（SBOM）。脆弱性の無い依存も含む
 curl -s -H "X-API-KEY: $CYBERATTACK_API_KEY" \
-  "https://168.138.213.240.nip.io/api/depscan/export?repo=baby-feelings/baby_grow&content=inventory" \
-  -o baby_grow.full.cdx.json
+  "https://168.138.213.240.nip.io/api/depscan/export?repo=baby-feelings/app-two&content=inventory" \
+  -o app-two.full.cdx.json
 
 # 未解決の検知結果のみに絞り込む
 curl -s -H "X-API-KEY: $CYBERATTACK_API_KEY" \
-  "https://168.138.213.240.nip.io/api/depscan/export?repo=baby-feelings/baby_grow&resolved=false"
+  "https://168.138.213.240.nip.io/api/depscan/export?repo=baby-feelings/app-two&resolved=false"
 ```
 
 | パラメータ | 型 | 説明 |

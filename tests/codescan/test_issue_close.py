@@ -27,7 +27,7 @@ from tests.codescan.support import make_finding  # noqa: E402
 
 _REPO = "app.core.github.repo.GitHubRepo"
 _NOW = datetime.now(UTC)
-_FULL = "baby-feelings/baby_grow"
+_FULL = "baby-feelings/app-two"
 
 
 def _record(rule: str = "rule.x", tool: str = "semgrep", repo: str = "owner/repo") -> dict:

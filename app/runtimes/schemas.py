@@ -5,7 +5,7 @@ from pydantic import BaseModel, Field
 class RepoRuntimeOut(BaseModel):
     """リポジトリが使っている言語・実行環境1件と、その状態。"""
 
-    repo_full_name: str = Field(description="使っているリポジトリ（例: baby-feelings/baby_grow）")
+    repo_full_name: str = Field(description="使っているリポジトリ（例: baby-feelings/app-two）")
     runtime: str = Field(description="言語・実行環境（python / nodejs / flutter / dart）")
     runtime_label: str = Field(description="表示名（Python / Node.js / Flutter / Dart）")
     cycle: str = Field(description="使っているバージョン系列（例: 3.13 / 24）")

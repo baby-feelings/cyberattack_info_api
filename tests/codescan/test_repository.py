@@ -44,7 +44,7 @@ class TestUpsertRepoFindings:
     def test_existing_unresolved_finding_is_updated_not_duplicated(self, db_session):
         make_finding(db_session, message="old message", severity="WARNING")
         rec = {
-            "repo_full_name": "baby-feelings/baby_grow", "file_path": "app/main.py",
+            "repo_full_name": "baby-feelings/app-two", "file_path": "app/main.py",
             "line_start": 10, "line_end": 10, "rule_id": _RULE_ID,
             "message": "new message", "severity": "ERROR", "cwe_ids": ["CWE-798"],
             "owasp_categories": [], "code_snippet": "x", "cvss_score": 9.0,
@@ -62,7 +62,7 @@ class TestUpsertRepoFindings:
     def test_reoccurrence_of_resolved_finding_reopens_it(self, db_session):
         make_finding(db_session, resolved_at=_NOW)
         rec = {
-            "repo_full_name": "baby-feelings/baby_grow", "file_path": "app/main.py",
+            "repo_full_name": "baby-feelings/app-two", "file_path": "app/main.py",
             "line_start": 10, "line_end": 10, "rule_id": _RULE_ID,
             "message": "m", "severity": "ERROR", "cwe_ids": [], "owasp_categories": [],
             "code_snippet": "x", "cvss_score": 5.0, "cvss_vector": "v",
@@ -79,7 +79,7 @@ class TestUpsertRepoFindings:
         # "tool" キーを持たないレコードで更新しても、既存の tool は変えない（後方互換）
         make_finding(db_session, tool="gitleaks")
         rec = {
-            "repo_full_name": "baby-feelings/baby_grow", "file_path": "app/main.py",
+            "repo_full_name": "baby-feelings/app-two", "file_path": "app/main.py",
             "line_start": 10, "line_end": 10, "rule_id": _RULE_ID,
             "message": "m", "severity": "ERROR", "cwe_ids": [], "owasp_categories": [],
             "code_snippet": "x", "cvss_score": 5.0, "cvss_vector": "v",
@@ -92,22 +92,22 @@ class TestUpsertRepoFindings:
 class TestResolveStaleRepoFindings:
     def test_marks_unmatched_findings_as_resolved(self, db_session):
         make_finding(db_session)
-        resolved = CodeFindingRepository(db_session).resolve_stale("baby-feelings/baby_grow", set())
+        resolved = CodeFindingRepository(db_session).resolve_stale("baby-feelings/app-two", set())
         assert resolved == 1
         updated = db_session.query(CodeFinding).first()
         assert updated.resolved_at is not None
 
     def test_keeps_matching_findings_unresolved(self, db_session):
         make_finding(db_session)
-        key = ("baby-feelings/baby_grow", "app/main.py", _RULE_ID, 10)
-        resolved = CodeFindingRepository(db_session).resolve_stale("baby-feelings/baby_grow", {key})
+        key = ("baby-feelings/app-two", "app/main.py", _RULE_ID, 10)
+        resolved = CodeFindingRepository(db_session).resolve_stale("baby-feelings/app-two", {key})
         assert resolved == 0
         updated = db_session.query(CodeFinding).first()
         assert updated.resolved_at is None
 
     def test_only_affects_specified_repo(self, db_session):
         make_finding(db_session, repo_full_name="other/repo")
-        resolved = CodeFindingRepository(db_session).resolve_stale("baby-feelings/baby_grow", set())
+        resolved = CodeFindingRepository(db_session).resolve_stale("baby-feelings/app-two", set())
         assert resolved == 0
 
 

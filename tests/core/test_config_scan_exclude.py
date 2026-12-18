@@ -37,10 +37,10 @@ class TestInactiveRepos:
         assert _settings("", "INACTIVE_REPOS").INACTIVE_REPOS == ""
 
     def test_accepts_owner_name_list(self):
-        value = "baby-feelings/baby_grow, baby-feelings/re_life"
+        value = "baby-feelings/app-two, baby-feelings/re_life"
         assert _settings(value, "INACTIVE_REPOS").INACTIVE_REPOS == value
 
-    @pytest.mark.parametrize("value", ["baby_grow", "a/b,c", "owner/"])
+    @pytest.mark.parametrize("value", ["app-two", "a/b,c", "owner/"])
     def test_rejects_entries_that_are_not_owner_slash_name(self, value):
         with pytest.raises(ValidationError):
             _settings(value, "INACTIVE_REPOS")

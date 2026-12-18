@@ -11,7 +11,7 @@ class DependabotPrLogOut(OrmDatetimeModel):
     フィールド列挙なしで自動的に行う。
     """
 
-    repo_full_name: str = Field(description="対象リポジトリ（例: baby-feelings/baby_grow）")
+    repo_full_name: str = Field(description="対象リポジトリ（例: baby-feelings/app-two）")
     pr_number: int = Field(description="Dependabot PR 番号")
     title: str = Field(description="PR タイトル")
     action: str = Field(description="判定結果（merged: 自動マージ済み / flagged: 要確認）")

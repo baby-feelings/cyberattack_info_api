@@ -27,7 +27,7 @@ _NOW = datetime.now(UTC)
 
 class TestExportDepscanSbom:
     def test_requires_auth(self, client):
-        res = client.get("/api/depscan/export?repo=baby-feelings/baby_grow")
+        res = client.get("/api/depscan/export?repo=baby-feelings/app-two")
         assert res.status_code == 403
 
     def test_requires_repo_param(self, client):
@@ -37,7 +37,7 @@ class TestExportDepscanSbom:
     def test_cyclonedx_export(self, client, db_session):
         make_finding(db_session)
         res = client.get(
-            "/api/depscan/export?repo=baby-feelings/baby_grow&format=cyclonedx",
+            "/api/depscan/export?repo=baby-feelings/app-two&format=cyclonedx",
             headers=HEADERS,
         )
         assert res.status_code == 200
@@ -49,7 +49,7 @@ class TestExportDepscanSbom:
     def test_spdx_export(self, client, db_session):
         make_finding(db_session)
         res = client.get(
-            "/api/depscan/export?repo=baby-feelings/baby_grow&format=spdx",
+            "/api/depscan/export?repo=baby-feelings/app-two&format=spdx",
             headers=HEADERS,
         )
         assert res.status_code == 200
@@ -61,13 +61,13 @@ class TestExportDepscanSbom:
     def test_defaults_to_cyclonedx_when_format_omitted(self, client, db_session):
         make_finding(db_session)
         res = client.get(
-            "/api/depscan/export?repo=baby-feelings/baby_grow", headers=HEADERS,
+            "/api/depscan/export?repo=baby-feelings/app-two", headers=HEADERS,
         )
         assert res.json()["bomFormat"] == "CycloneDX"
 
     def test_rejects_unknown_format(self, client):
         res = client.get(
-            "/api/depscan/export?repo=baby-feelings/baby_grow&format=xml", headers=HEADERS,
+            "/api/depscan/export?repo=baby-feelings/app-two&format=xml", headers=HEADERS,
         )
         assert res.status_code == 422
 
@@ -85,7 +85,7 @@ class TestExportDepscanSbom:
         make_finding(db_session, osv_id="GHSA-open", resolved_at=None)
         make_finding(db_session, osv_id="GHSA-resolved", resolved_at=_NOW)
         res = client.get(
-            "/api/depscan/export?repo=baby-feelings/baby_grow&resolved=false",
+            "/api/depscan/export?repo=baby-feelings/app-two&resolved=false",
             headers=HEADERS,
         )
         body = res.json()
@@ -96,7 +96,7 @@ class TestExportDepscanSbom:
         make_finding(db_session, osv_id="GHSA-open", resolved_at=None)
         make_finding(db_session, osv_id="GHSA-resolved", resolved_at=_NOW)
         res = client.get(
-            "/api/depscan/export?repo=baby-feelings/baby_grow&resolved=true",
+            "/api/depscan/export?repo=baby-feelings/app-two&resolved=true",
             headers=HEADERS,
         )
         body = res.json()
@@ -121,11 +121,11 @@ class TestExportDepscanSbom:
         assert res.status_code == 200
 
     def test_session_token_rejects_other_owners_repo(self, client, db_session):
-        make_finding(db_session, repo_full_name="baby-feelings/baby_grow")
+        make_finding(db_session, repo_full_name="baby-feelings/app-two")
         with patch("app.auth.session.settings.SESSION_SECRET_KEY", "test-secret"):
             token = create_session_token("octocat")
             res = client.get(
-                "/api/depscan/export?repo=baby-feelings/baby_grow",
+                "/api/depscan/export?repo=baby-feelings/app-two",
                 headers={"Authorization": f"Bearer {token}"},
             )
         assert res.status_code == 403
@@ -134,7 +134,7 @@ class TestExportDepscanSbom:
 class TestExportDepscanSbomInventory:
     """content=inventory（依存の全量）のエクスポート。"""
 
-    def _add_inventory(self, db_session, repo="baby-feelings/baby_grow"):
+    def _add_inventory(self, db_session, repo="baby-feelings/app-two"):
         from app.depscan.models import RepoDependency
 
         db_session.add_all([
@@ -153,7 +153,7 @@ class TestExportDepscanSbomInventory:
         make_finding(db_session)
         self._add_inventory(db_session)
         res = client.get(
-            "/api/depscan/export?repo=baby-feelings/baby_grow&content=inventory",
+            "/api/depscan/export?repo=baby-feelings/app-two&content=inventory",
             headers=HEADERS,
         )
         assert res.status_code == 200
@@ -164,7 +164,7 @@ class TestExportDepscanSbomInventory:
     def test_inventory_spdx(self, client, db_session):
         self._add_inventory(db_session)
         res = client.get(
-            "/api/depscan/export?repo=baby-feelings/baby_grow&format=spdx&content=inventory",
+            "/api/depscan/export?repo=baby-feelings/app-two&format=spdx&content=inventory",
             headers=HEADERS,
         )
         assert res.status_code == 200
@@ -173,20 +173,20 @@ class TestExportDepscanSbomInventory:
     def test_default_content_is_findings_only(self, client, db_session):
         make_finding(db_session)
         self._add_inventory(db_session)
-        res = client.get("/api/depscan/export?repo=baby-feelings/baby_grow", headers=HEADERS)
+        res = client.get("/api/depscan/export?repo=baby-feelings/app-two", headers=HEADERS)
         assert len(res.json()["components"]) == 1
 
     def test_inventory_of_other_repo_is_not_mixed_in(self, client, db_session):
         self._add_inventory(db_session, repo="baby-feelings/other")
         res = client.get(
-            "/api/depscan/export?repo=baby-feelings/baby_grow&content=inventory",
+            "/api/depscan/export?repo=baby-feelings/app-two&content=inventory",
             headers=HEADERS,
         )
         assert res.json()["components"] == []
 
     def test_invalid_content_is_rejected(self, client):
         res = client.get(
-            "/api/depscan/export?repo=baby-feelings/baby_grow&content=all", headers=HEADERS,
+            "/api/depscan/export?repo=baby-feelings/app-two&content=all", headers=HEADERS,
         )
         assert res.status_code == 422
 
@@ -196,7 +196,7 @@ class TestExportDepscanSbomInventory:
         with patch("app.auth.session.settings.SESSION_SECRET_KEY", "test-secret"):
             token = create_session_token("octocat")
             res = client.get(
-                "/api/depscan/export?repo=baby-feelings/baby_grow&content=inventory",
+                "/api/depscan/export?repo=baby-feelings/app-two&content=inventory",
                 headers={"Authorization": f"Bearer {token}"},
             )
         assert res.status_code == 403

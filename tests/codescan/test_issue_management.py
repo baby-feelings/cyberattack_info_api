@@ -15,7 +15,7 @@ _REPO = "app.core.github.repo.GitHubRepo"
 
 def _finding(**kwargs) -> dict:
     base = {
-        "repo_full_name": "baby-feelings/baby_grow",
+        "repo_full_name": "baby-feelings/app-two",
         "file_path": "app/main.py",
         "line_start": 10,
         "line_end": 12,
@@ -44,7 +44,7 @@ class TestFileGithubIssues:
             file_github_issues([_finding()])
         mock_create.assert_called_once()
         args = mock_create.call_args[0]
-        assert args[0].full_name == "baby-feelings/baby_grow"
+        assert args[0].full_name == "baby-feelings/app-two"
         assert "CODESCAN" in args[1]  # 固定タイトルにCODESCANを含む
         assert "hardcoded-password" in args[2]
         mock_comment.assert_not_called()

@@ -21,7 +21,7 @@ from app.depscan.repository import DependencyFindingRepository, key_of  # noqa: 
 class TestUpsertFindings:
     def _rec(self, **kwargs):
         base = {
-            "repo_full_name": "baby-feelings/baby_grow",
+            "repo_full_name": "baby-feelings/app-two",
             "ecosystem": "PyPI",
             "package_name": "cryptography",
             "installed_version": "3.4.7",
@@ -95,13 +95,13 @@ class TestResolveStaleFindings:
         repository = DependencyFindingRepository(db_session)
         resolved, affected_repos = repository.resolve_stale(current_keys=set())
         assert resolved == 1
-        assert affected_repos == {"baby-feelings/baby_grow"}
+        assert affected_repos == {"baby-feelings/app-two"}
         finding = db_session.query(DependencyFinding).filter_by(osv_id="GHSA-stale").first()
         assert finding.resolved_at is not None
 
     def test_keeps_current_findings_open(self, db_session):
         make_finding(db_session, osv_id="GHSA-current")
-        key = ("baby-feelings/baby_grow", "PyPI", "cryptography", "GHSA-current")
+        key = ("baby-feelings/app-two", "PyPI", "cryptography", "GHSA-current")
         repository = DependencyFindingRepository(db_session)
         resolved, affected_repos = repository.resolve_stale(current_keys={key})
         assert resolved == 0
@@ -110,7 +110,7 @@ class TestResolveStaleFindings:
     def test_repo_owner_prefix_scopes_to_matching_repos_only(self, db_session):
         """repo_owner_prefix指定時、他オーナーの未解決findingには一切影響しない。"""
         make_finding(
-            db_session, repo_full_name="baby-feelings/baby_grow", osv_id="GHSA-baby-feelings",
+            db_session, repo_full_name="baby-feelings/app-two", osv_id="GHSA-baby-feelings",
         )
         make_finding(db_session, repo_full_name="octocat/hello-world", osv_id="GHSA-octocat")
 

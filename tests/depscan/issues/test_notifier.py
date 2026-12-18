@@ -20,7 +20,7 @@ from app.depscan.issues.notifier import notify_dependency_findings  # noqa: E402
 class TestNotifyDependencyFindings:
     def _finding_dict(self, **kwargs):
         base = {
-            "repo_full_name": "baby-feelings/baby_grow",
+            "repo_full_name": "baby-feelings/app-two",
             "package_name": "cryptography",
             "installed_version": "3.4.7",
             "severity": "HIGH",

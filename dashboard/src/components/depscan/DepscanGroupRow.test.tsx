@@ -6,7 +6,7 @@ import type { DependencyFindingOut } from '../../api/client'
 
 function makeFinding(overrides: Partial<DependencyFindingOut> = {}): DependencyFindingOut {
   return {
-    repo_full_name: 'baby-feelings/baby_grow',
+    repo_full_name: 'baby-feelings/app-two',
     ecosystem: 'PyPI',
     package_name: 'cryptography',
     installed_version: '3.4.7',
@@ -44,7 +44,7 @@ describe('DepscanGroupRow', () => {
   it('shows the repo, package, and total finding count collapsed by default', () => {
     const group = makeGroup([makeFinding({ osv_id: 'GHSA-1' }), makeFinding({ osv_id: 'GHSA-2' })])
     renderRow(group)
-    expect(screen.getByText('baby-feelings/baby_grow')).toBeInTheDocument()
+    expect(screen.getByText('baby-feelings/app-two')).toBeInTheDocument()
     expect(screen.getByText('cryptography')).toBeInTheDocument()
     expect(screen.getByText('計2件')).toBeInTheDocument()
     expect(screen.queryByText(/ロックファイル/)).not.toBeInTheDocument()
@@ -193,7 +193,7 @@ describe('DepscanGroupRow', () => {
   it('does not toggle the row when clicking the repo link itself', () => {
     const group = makeGroup([makeFinding()])
     renderRow(group)
-    const link = screen.getByText('baby-feelings/baby_grow').closest('a')!
+    const link = screen.getByText('baby-feelings/app-two').closest('a')!
     fireEvent.click(link)
     // stopPropagation on the link's onClick means the row's own toggle handler never fires
     expect(screen.queryByText(/ロックファイル/)).not.toBeInTheDocument()

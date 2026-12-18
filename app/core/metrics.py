@@ -1,6 +1,6 @@
 """運用監視のメトリクスエンドポイント（Prometheus形式）。
 
-crypto_forecast（backend/app/api/metrics.py）と同じ設計を踏襲する:
+別の自作アプリと同じ設計を踏襲する:
 他のAPIで使う X-API-KEY ヘッダーではなく Authorization: Bearer で保護する
 （Prometheusのスクレイプconfigが authorization.credentials でBearerトークンを
 ネイティブにサポートしているため）。METRICS_API_KEY 未設定時はエンドポイント
