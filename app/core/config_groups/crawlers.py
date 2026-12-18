@@ -2,6 +2,7 @@
 
 `Settings`（`app.core.config`）が、ほかの部品と一緒に継承する。環境変数名は、分ける前と同じ。
 """
+from pydantic import field_validator
 from pydantic_settings import BaseSettings
 
 
@@ -30,6 +31,9 @@ class CrawlerSettings(BaseSettings):
     # DEPSCAN データの保持期間（日数）: 解決済み（resolved_at 設定済み）のまま
     # この日数を超えて経過したレコードのみ定期削除する（未解決レコードは対象外）
     DEPSCAN_RETENTION_DAYS: int = 180
+    # OSV が依存に紐付けない KEV 勧告の候補（Issue #695）を探す、KEV 掲載日の範囲（日数）。
+    # これより古い掲載は、通常の照合に反映済みのはずなので見ない
+    UNMATCHED_KEV_WINDOW_DAYS: int = 90
 
     # 自アプリコード脆弱性診断（CODESCAN）設定
     # DEPSCAN の後段に配置: JST 0:40 = UTC 15:40
@@ -60,3 +64,11 @@ class CrawlerSettings(BaseSettings):
     # DEPSOPSの定期実行時刻（UTC）。DEPSOPSの後段: JST 1:40 = UTC 16:40
     USER_CRAWL_CRON_HOUR_UTC: int = 16
     USER_CRAWL_CRON_MINUTE_UTC: int = 40
+
+    @field_validator("UNMATCHED_KEV_WINDOW_DAYS")
+    @classmethod
+    def _validate_unmatched_kev_window_days(cls, value: int) -> int:
+        """範囲は 1 日以上にする（0 や負数だと、候補を一件も探さない設定になる）。"""
+        if value < 1:
+            raise ValueError(f"UNMATCHED_KEV_WINDOW_DAYS は 1 以上で指定してください: {value}")
+        return value

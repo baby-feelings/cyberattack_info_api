@@ -37,3 +37,16 @@ def test_settings_includes_every_group_field() -> None:
 @pytest.mark.parametrize("group", GROUPS)
 def test_every_group_is_part_of_settings(group: type) -> None:
     assert issubclass(Settings, group)
+
+
+@pytest.mark.parametrize("days", [0, -1])
+def test_unmatched_kev_window_must_be_at_least_one_day(days):
+    """範囲が 0 以下だと、KEV の候補を一件も探さない設定になるため、起動時に弾く。"""
+    from pydantic import ValidationError
+
+    with pytest.raises(ValidationError):
+        CrawlerSettings(UNMATCHED_KEV_WINDOW_DAYS=days)
+
+
+def test_unmatched_kev_window_default_is_positive():
+    assert CrawlerSettings().UNMATCHED_KEV_WINDOW_DAYS >= 1

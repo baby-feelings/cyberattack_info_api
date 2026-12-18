@@ -173,3 +173,57 @@ class TestInventorySaved:
         with patch("app.depscan.scan.crawler.notify_error") as notify:
             self._run(db_session)
         notify.assert_not_called()
+
+
+class TestUnmatchedKevCandidates:
+    """Issue #695: OSV が依存に紐付けない KEV 勧告の候補を、スキャンごとに管理者へ知らせる。"""
+
+    _DEPS = ({("npm", "vite", "8.3.4"): [("u/r", "package-lock.json")]}, 1, {"u/r": "public"})
+    _RECORD = {
+        "repo_full_name": "u/r", "ecosystem": "npm", "package_name": "vite",
+        "installed_version": "8.3.4", "osv_id": "GHSA-001", "severity": "HIGH",
+        "cvss_score": 7.5, "summary": "vuln", "fixed_versions": [],
+        "manifest_path": "package-lock.json", "detected_at": _NOW,
+        "cve_ids": ["CVE-2026-1"],
+    }
+
+    def _run(self, db_session, *, find, notify):
+        finder = MagicMock()
+        finder.find = find
+        with patch("app.depscan.scan.crawler.collect_dependencies", return_value=self._DEPS), \
+             patch("app.depscan.scan.crawler.build_findings", return_value=[dict(self._RECORD)]), \
+             patch("app.core.runner.crawler_runner.SessionLocal", return_value=db_session), \
+             patch("app.depscan.scan.crawler.apply_reachability"), \
+             patch("app.depscan.scan.crawler.notify_dependency_findings"), \
+             patch("app.depscan.scan.crawler.file_github_issues"), \
+             patch("app.depscan.scan.crawler.UnmatchedKevFinder", return_value=finder), \
+             patch("app.depscan.scan.crawler.notify_unmatched_kev", notify):
+            return fetch_and_scan_dependencies()
+
+    def test_candidates_are_notified_and_detected_cves_are_excluded(self, db_session):
+        find = MagicMock(return_value=["candidate"])
+        notify = MagicMock()
+
+        self._run(db_session, find=find, notify=notify)
+
+        # 今回の検知にすでにある CVE は、候補にしない
+        assert find.call_args.args[1] == {"CVE-2026-1"}
+        notify.assert_called_once_with(["candidate"])
+
+    def test_failure_does_not_fail_the_crawler(self, db_session):
+        find = MagicMock(side_effect=Exception("osv down"))
+        notify = MagicMock()
+
+        new_count, _, repos_scanned = self._run(db_session, find=find, notify=notify)
+
+        assert new_count == 1 and repos_scanned == 1
+        # 確認に失敗したときは、候補なし（空）として扱い、通知関数は何も送らない
+        notify.assert_called_once_with([])
+
+    def test_notify_failure_does_not_fail_the_crawler(self, db_session):
+        find = MagicMock(return_value=["candidate"])
+        notify = MagicMock(side_effect=Exception("slack down"))
+
+        new_count, _, _ = self._run(db_session, find=find, notify=notify)
+
+        assert new_count == 1

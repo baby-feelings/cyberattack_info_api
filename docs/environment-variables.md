@@ -21,6 +21,7 @@
 | `INACTIVE_REPOS` | - | 運用を止めたアプリのリポジトリ（カンマ区切りの `owner/name`）。ダッシュボードの DEPSCAN・DEPSOPS・CODESCAN で「運用中」「運用停止中」に分けて見られる（初期表示は運用中）。**スキャンは止めない**（止めるのは `SCAN_EXCLUDE_REPOS`）。載っていないリポジトリは運用中。取得のたびに照合するため、運用を再開するときは外して再起動（デプロイ）するだけで、過去の検知もすぐに入れ替わる。形式が不正なら起動時にエラー |
 | `DEPSCAN_CRON_HOUR_UTC` / `DEPSCAN_CRON_MINUTE_UTC` | - | DEPSCAN 実行時刻（時・分・UTC）（デフォルト: `15`時`10`分。OSVの後段） |
 | `DEPSCAN_RETENTION_DAYS` | - | DEPSCAN データの保持期間（日数・デフォルト: `180`）。解決済み（`resolved_at` 設定済み）のままこの日数を超えたレコードのみ自動削除（未解決レコードは対象外） |
+| `UNMATCHED_KEV_WINDOW_DAYS` | - | OSV が依存に紐付けない KEV 勧告の「要確認の候補」（#695）を探す、KEV 掲載日の範囲（日・デフォルト: `90`）。1 以上 |
 | `CODESCAN_CRON_HOUR_UTC` / `CODESCAN_CRON_MINUTE_UTC` | - | CODESCAN 実行時刻（時・分・UTC）（デフォルト: `15`時`40`分。DEPSCANの後段） |
 | `RUNTIME_CRON_HOUR_UTC` / `RUNTIME_CRON_MINUTE_UTC` | - | 言語・実行環境のバージョン監視（RUNTIME）の実行時刻（時・分・UTC）（デフォルト: `15`時`55`分。CODESCANの後段） |
 | `SLA_CRITICAL_DAYS` / `SLA_HIGH_DAYS` / `SLA_MEDIUM_DAYS` / `SLA_KEV_DAYS` | - | 脆弱性の対応期限（検知から解決までの日数。Issue #404）（デフォルト: `7`/`30`/`90`、KEV掲載済みは`7`）。LOW・重要度不明は期限なし。1以上 |
