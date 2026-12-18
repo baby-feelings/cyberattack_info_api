@@ -1,0 +1,51 @@
+import type { SlaReport } from '../../api/client'
+import { SLA_TEXT, SLA_TH as TH } from './slaConfig'
+
+// 影響判断の期限（CRITICAL・KEV）を超えて、解決も例外の登録も無い検知。判断の記録が要るもの
+export function SlaTriageSection({ report }: { report: SlaReport }) {
+  const t = SLA_TEXT.triage
+  const items = report.triage_overdue
+  return (
+    <section className="space-y-2">
+      <h3 className="text-sm font-semibold text-slate-300">{t.title}</h3>
+      <p className="text-xs text-slate-500" aria-label={t.label}>{t.rule(report.policy.triage_hours)}</p>
+      {items.length === 0 ? (
+        <p className="text-xs text-slate-400">{t.empty}</p>
+      ) : (
+        <div className="overflow-x-auto -mx-1 px-1">
+          <table aria-label={t.tableLabel} className="w-full text-sm min-w-[600px]">
+            <thead>
+              <tr className="border-b border-slate-800">
+                <th className={`${TH} w-24`}>{t.columns.severity}</th>
+                <th className={`${TH} w-48`}>{t.columns.repo}</th>
+                <th className={TH}>{t.columns.package}</th>
+                <th className={`${TH} w-28`}>{t.columns.over}</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-800/60">
+              {items.map(item => (
+                <tr key={`${item.repo_full_name}-${item.package_name}-${item.installed_version}-${item.osv_id}`}>
+                  <td className="py-2.5 pr-3 text-xs text-slate-300">
+                    {item.severity ?? SLA_TEXT.overdue.unknownSeverity}
+                    {item.is_kev && (
+                      <span className="ml-1 px-1 rounded text-[9px] font-bold bg-red-500/20 text-red-400 border border-red-500/40">
+                        {SLA_TEXT.overdue.kev}
+                      </span>
+                    )}
+                  </td>
+                  <td className="py-2.5 pr-3 text-xs text-slate-300 truncate max-w-[200px]">{item.repo_full_name}</td>
+                  <td className="py-2.5 pr-3 text-xs text-slate-200">
+                    {item.package_name}
+                    <span className="text-slate-500 tabular-nums"> {item.installed_version}</span>
+                    <p className="text-[10px] text-slate-600">{item.osv_id}</p>
+                  </td>
+                  <td className="py-2.5 text-xs text-red-400 font-semibold tabular-nums">{t.hoursOver(item.overdue_hours)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  )
+}

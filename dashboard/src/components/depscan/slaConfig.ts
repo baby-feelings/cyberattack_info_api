@@ -1,4 +1,4 @@
-// 対応状況（SLA）画面の文言・表の見出し・しきい値。画面（SlaPanel・SlaSections）には、文言を直書きしない。
+// 対応状況（SLA）画面の文言・表の見出し・しきい値。画面（SlaPanel・SlaSummarySections・SlaTables など）には、文言を直書きしない。
 export const SLA_TEXT = {
   label: '対応状況',
   description:
@@ -71,3 +71,8 @@ export const SLA_TEXT = {
 export const SLA_SKELETON_COLUMNS = ['w-40', 'w-24', 'w-24', 'w-32', 'flex-1']
 // 表の見出しセルの共通の見た目
 export const SLA_TH = 'text-left text-xs font-semibold text-slate-600 uppercase tracking-wider pb-2 pr-3'
+
+// 平均対応日数の表示（解決が0件のときは「—」）
+export function mttrText(mttr: number | null): string {
+  return mttr === null ? SLA_TEXT.noMttr : `${mttr} ${SLA_TEXT.unit.days}`
+}
