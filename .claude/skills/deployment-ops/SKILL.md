@@ -61,6 +61,14 @@ Issueを`gh issue create`で立てる（本文は`.github/resilience-drill-issue
 `git checkout origin/main -- dashboard/package-lock.json`で戻し、追加パッケージの
 エントリだけを手で足し込んで`npm ci --dry-run`で整合を確認すること。
 
+**依存の脆弱性を直すとき（DEPSCAN・OSV-Scannerの指摘。2026-12-18 に実施）:** ロックだけを更新するなら、
+Docker（`node:24`）で`npm update <pkg> --package-lock-only --ignore-scripts`を実行する（Windowsの`npm`は使わない）。
+`npm install <pkg>@<版>`は`package.json`も書き換える。マイナー更新まで進めたくないときは、修正版の**パッチ版を指定**する
+（`npm update`は`^`の範囲で最新まで上がる）。検証の`npm ci`は、**ワークツリーをbindマウントして動かさない**
+（Windowsのマウント上では、14分たっても終わらなかった）。`tar`でコンテナ内の別の場所にコピー（`node_modules`・`.git`を除く）
+してから実行すると、数分で終わる。ルートと`functions/`など、`package-lock.json`が複数あるリポジトリは、**全部**直す
+（todo-appは、DEPSCANの一覧に出ないルートの`semver`を、OSV-Scannerが指摘した）。
+
 ## CD（deploy.yml）— ダッシュボードのみ自動デプロイ
 `dashboard/` 配下に変更がある場合のみ、main ブランチへのマージ後に自動実行。
 - Vercel デプロイ: `VERCEL_TOKEN`/`VERCEL_ORG_ID`/`VERCEL_PROJECT_ID`（GitHub Secrets）
