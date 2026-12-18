@@ -2,6 +2,7 @@
 
 `Settings`（`app.core.config`）が、ほかの部品と一緒に継承する。環境変数名は、分ける前と同じ。
 """
+from pydantic import field_validator
 from pydantic_settings import BaseSettings
 
 
@@ -23,6 +24,10 @@ class AuthSettings(BaseSettings):
     # 空なら OAuth 機能は無効（従来の貼り付け方式のトークンのみ）。ドメイン変更時はこの値を
     # 新しい公開 URL（https://...、末尾スラッシュなし）にする
     MCP_OAUTH_ISSUER: str = ""
+    # MCP の返却データの、1 項目あたりの最大文字数（Issue #697）。脆弱性の詳細などの長い文章が、
+    # 利用側の AI エージェントのコンテキストを圧迫しないよう、超えた分は切り詰める
+    # （件数の上限とは別）
+    MCP_MAX_TEXT_CHARS: int = 4000
 
     # ユーザー別Slack通知登録（Issue #227）設定
     # ログイン時に取得したGitHubアクセストークンをDBへ暗号化保存するためのFernet鍵
@@ -37,3 +42,11 @@ class AuthSettings(BaseSettings):
     # 使われない OAuth 接続・登録の自動整理: 毎日 UTC 17:00（JST 翌日 2:00）
     OAUTH_CLEANUP_CRON_HOUR_UTC: int = 17
     OAUTH_CLEANUP_CRON_MINUTE_UTC: int = 0
+
+    @field_validator("MCP_MAX_TEXT_CHARS")
+    @classmethod
+    def _validate_mcp_max_text_chars(cls, value: int) -> int:
+        """100 文字以上にする（これより短いと、脆弱性の概要すら読めなくなる）。"""
+        if value < 100:
+            raise ValueError(f"MCP_MAX_TEXT_CHARS は 100 以上で指定してください: {value}")
+        return value
