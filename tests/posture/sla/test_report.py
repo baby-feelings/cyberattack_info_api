@@ -113,6 +113,71 @@ class TestOverdue:
         assert [i.package_name for i in report.overdue] == ["big", "small"]
 
 
+class TestTriageOverdue:
+    """影響判断（解決・例外登録）が 72 時間を過ぎた検知（Issue #708）。"""
+
+    def test_critical_open_past_72_hours_is_triage_overdue(self, db_session):
+        # 4 日 = 96 時間。期限（72 時間）を 24 時間超過
+        report = _report(db_session, [_finding(severity="CRITICAL", detected_days_ago=4)])
+
+        assert report.summary.triage_overdue == 1
+        item = report.triage_overdue[0]
+        assert item.triage_hours == 72
+        assert item.overdue_hours == 24
+        assert item.due_at == (NOW - timedelta(hours=24)).isoformat()
+
+    def test_critical_within_72_hours_is_not(self, db_session):
+        report = _report(db_session, [_finding(severity="CRITICAL", detected_days_ago=2)])
+
+        assert report.summary.triage_overdue == 0
+        assert report.triage_overdue == []
+
+    def test_high_without_kev_has_no_triage_deadline(self, db_session):
+        report = _report(db_session, [_finding(severity="HIGH", detected_days_ago=10)])
+
+        assert report.summary.triage_overdue == 0
+
+    def test_kev_listed_high_has_the_triage_deadline(self, db_session):
+        db_session.add(Vulnerability(
+            cve_id="CVE-2026-9", vendor_project="V", product="P", vulnerability_name="n",
+            description="d", required_action=None, date_added=date(2026, 10, 1),
+        ))
+        report = _report(db_session, [
+            _finding(severity="HIGH", detected_days_ago=5, cve_ids=["CVE-2026-9"]),
+        ])
+
+        assert report.summary.triage_overdue == 1
+        assert report.triage_overdue[0].is_kev is True
+
+    def test_resolved_is_not_triage_overdue(self, db_session):
+        report = _report(db_session, [
+            _finding(severity="CRITICAL", detected_days_ago=10, resolved_days_ago=1),
+        ])
+
+        assert report.summary.triage_overdue == 0
+
+    def test_excepted_finding_counts_as_judged(self, db_session):
+        # 例外（影響なし・受容・誤検知）の登録は、判断の記録。判断期限超過に数えない
+        db_session.add(FindingException(
+            kind="dependency", repo_full_name="u/app", finding_key="npm|pkg|GHSA-x",
+            status="not_affected", reason="使っていない機能", approver="u",
+        ))
+        report = _report(db_session, [_finding(severity="CRITICAL", detected_days_ago=10)])
+
+        assert report.summary.triage_overdue == 0
+
+    def test_sorted_by_hours_overdue_descending(self, db_session):
+        report = _report(db_session, [
+            _finding(severity="CRITICAL", detected_days_ago=4, osv_id="a", pkg="small"),
+            _finding(severity="CRITICAL", detected_days_ago=9, osv_id="b", pkg="big"),
+        ])
+
+        assert [i.package_name for i in report.triage_overdue] == ["big", "small"]
+
+    def test_policy_reports_the_triage_hours(self, db_session):
+        assert _report(db_session, []).policy.triage_hours == 72
+
+
 class TestMttr:
     def test_mttr_is_the_mean_days_from_detection_to_resolution(self, db_session):
         report = _report(db_session, [
@@ -230,10 +295,11 @@ class TestExclusionAndScope:
         report = build_report(db_session, _flt(), POLICY, window_days=90, now=NOW)
 
         assert report.summary.model_dump() == {
-            "open_with_deadline": 0, "overdue": 0, "resolved": 0, "mttr_days": None,
-            "median_days": None,
+            "open_with_deadline": 0, "overdue": 0, "triage_overdue": 0, "resolved": 0,
+            "mttr_days": None, "median_days": None,
         }
         assert report.by_severity == [] and report.by_repo == [] and report.overdue == []
+        assert report.triage_overdue == []
 
 
 class TestAging:

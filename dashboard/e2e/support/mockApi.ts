@@ -236,6 +236,7 @@ const HANDLERS: Record<string, Handler> = {
         summary: {
           open_with_deadline: repos.reduce((n, r) => n + r.open, 0),
           overdue: overdue.length,
+          triage_overdue: 0,
           resolved,
           mttr_days: resolved > 0 ? 7.2 : null,
           median_days: resolved > 0 ? 5 : null,
@@ -255,6 +256,7 @@ const HANDLERS: Record<string, Handler> = {
         ],
         by_repo: repos,
         overdue,
+        triage_overdue: [],
       },
     }
   },

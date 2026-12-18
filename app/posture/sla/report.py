@@ -22,6 +22,7 @@ from app.posture.sla.schemas import (
     SlaRepoStat,
     SlaSeverityStat,
     SlaSummary,
+    SlaTriageItem,
 )
 
 # 重要度の並び順（深刻な順）は SEVERITY_ORDER。ここに無い値（不明）は最後にまとめる
@@ -42,6 +43,8 @@ class SlaItem:
     resolved_at: datetime | None
     deadline_days: int | None
     reopened_at: datetime | None = None
+    # 影響判断の期限（時間。CRITICAL・KEV のみ）。未解決の例外なし検知だけが判断待ちになる
+    triage_hours: int | None = None
 
     @property
     def due_at(self) -> datetime | None:
@@ -59,6 +62,27 @@ class SlaItem:
 
     def is_overdue(self, now: datetime) -> bool:
         due = self.due_at
+        return self.resolved_at is None and due is not None and now > due
+
+    @property
+    def triage_due_at(self) -> datetime | None:
+        """影響判断の期限日時。対象外（CRITICAL でも KEV でもない）は None。"""
+        if self.triage_hours is None:
+            return None
+        return self.detected_at + timedelta(hours=self.triage_hours)
+
+    def triage_overdue_hours(self, now: datetime) -> int:
+        """影響判断の期限を超えた時間（未解決のみ。期限内・対象外・解決済みは 0）。
+
+        例外を登録した検知は `_to_items` が外すため、ここに残る未解決は「判断の記録が無い」もの。
+        """
+        due = self.triage_due_at
+        if self.resolved_at is not None or due is None or now <= due:
+            return 0
+        return max(int((now - due).total_seconds() // 3600), 0)
+
+    def is_triage_overdue(self, now: datetime) -> bool:
+        due = self.triage_due_at
         return self.resolved_at is None and due is not None and now > due
 
     def days_to_resolve(self) -> float | None:
@@ -101,6 +125,7 @@ def _to_items(
             resolved_at=as_utc(row.resolved_at) if row.resolved_at else None,
             deadline_days=policy.deadline_days(row.severity, is_kev=is_kev),
             reopened_at=as_utc(row.reopened_at) if row.reopened_at else None,
+            triage_hours=policy.triage_hours_for(row.severity, is_kev=is_kev),
         ))
     return items
 
@@ -168,6 +193,28 @@ def _overdue_items(items: list[SlaItem], now: datetime) -> list[SlaOverdueItem]:
     ]
 
 
+def _triage_overdue_items(items: list[SlaItem], now: datetime) -> list[SlaTriageItem]:
+    """影響判断の期限を超えている検知（超過時間が長い順）。"""
+    late = [i for i in items if i.is_triage_overdue(now)]
+    late.sort(key=lambda i: (-i.triage_overdue_hours(now), i.repo_full_name, i.package_name))
+    return [
+        SlaTriageItem(
+            repo_full_name=i.repo_full_name,
+            package_name=i.package_name,
+            installed_version=i.installed_version,
+            osv_id=i.osv_id,
+            severity=None if i.severity == _UNKNOWN_SEVERITY else i.severity,
+            is_kev=i.is_kev,
+            detected_at=i.detected_at.isoformat(),
+            # late の検知は期限を必ず持つ（is_triage_overdue が期限の有無を見ている）
+            triage_hours=i.triage_hours or 0,
+            due_at=(i.triage_due_at or i.detected_at).isoformat(),
+            overdue_hours=i.triage_overdue_hours(now),
+        )
+        for i in late
+    ]
+
+
 def _excepted_osv_ids(
     open_rows: list[DependencyFinding], excepted: set[tuple[str, str]],
 ) -> set[str]:
@@ -210,6 +257,7 @@ def build_report(
             1 for i in items if i.resolved_at is None and i.deadline_days is not None
         ),
         overdue=sum(1 for i in items if i.is_overdue(now)),
+        triage_overdue=sum(1 for i in items if i.is_triage_overdue(now)),
         resolved=sum(1 for i in items if i.resolved_at is not None),
         mttr_days=_mttr(items),
         median_days=median_days(items),
@@ -222,6 +270,7 @@ def build_report(
             high_days=policy.high_days,
             medium_days=policy.medium_days,
             kev_days=policy.kev_days,
+            triage_hours=policy.triage_hours,
             excluded_osv_ids=sorted(_excepted_osv_ids(open_rows, excepted)),
         ),
         summary=summary,
@@ -230,4 +279,5 @@ def build_report(
         by_severity=_severity_stats(items, policy, now),
         by_repo=_repo_stats(items, now),
         overdue=_overdue_items(items, now),
+        triage_overdue=_triage_overdue_items(items, now),
     )

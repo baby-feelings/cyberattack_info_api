@@ -162,8 +162,9 @@ OpenSSF malicious-packages 由来の勧告は、**脆弱性ではなくマルウ
   再発しなかった割合）。**再発は`dependency_findings.reopened_at`**（`upsert`が再発時に記録。導入前の再発は記録が無く合格に数える）
 - **受容した検知の除外**: 有効な例外（次節。#403）のある未解決の検知は、期限の計算から外す（解決済みは、MTTRのため残す）。
   除外中のOSV IDはレスポンスの`policy.excluded_osv_ids`と画面に出る（旧`SLA_EXCLUDE_OSV_IDS`は廃止）
-- API: `GET /api/sla`（`DepscanListFilter`を再利用。セッション認証時は`restrict_to_owner`で本人所有のみ）。
-  手動送信は`POST /admin/sla-digest`
+- 影響判断の期限（#708）: CRITICAL・KEV掲載済みを検知から72時間（`SLA_TRIAGE_HOURS`・`SlaPolicy.triage_hours_for`）。
+  判断=解決 or 例外登録（例外は`SlaItem`から外れる）。`triage_overdue`・週次まとめ・画面に出る
+- API: `GET /api/sla`（`DepscanListFilter`を再利用。セッション認証時は`restrict_to_owner`で本人所有のみ）。手動送信は`POST /admin/sla-digest`
 - 週次まとめ: `app/posture/sla/digest.py`の`run_sla_digest`を、`ScheduledJob`の`day_of_week`（毎週月曜 UTC 0:00）で実行。
   **管理者（`GITHUB_USERNAME`）自身の運用中リポジトリだけ**を集計し、管理者のWebhookにだけ送る
   （`SlaDigestNotifier`。期限超過が0件でも送る）。登録済み他ユーザー向けは対象外
