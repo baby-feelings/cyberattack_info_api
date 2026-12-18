@@ -25,14 +25,13 @@ export function DepscanPanel({ authToken }: { authToken?: string } = {}) {
   const {
     owner, severity, showResolved, showExcepted, operating, sortBy, handleSort, page, setPage,
     stats, loading, newDataAvailable,
-    load, handleOwner, handleSev, handleOperating, toggleShowResolved, toggleShowExcepted,
+    reload, handleOwner, handleSev, handleOperating, toggleShowResolved, toggleShowExcepted,
     owners, groups, totalPages, pageGroups, critCount, highCount,
     repos, activeRepo, handleRepo,
   } = useDepscanData(authToken)
 
   const actionable = critCount + highCount
   // 現在の絞り込み条件で取り直す（新着の更新・再読み込み・例外の変更後に使う）
-  const reload = () => load(owner, severity, showResolved, operating, showExcepted)
 
   return (
     <div className="rounded-2xl border border-slate-800 bg-slate-900 p-6 shadow-lg flex flex-col gap-5">

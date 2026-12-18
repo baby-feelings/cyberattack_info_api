@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useState } from 'react'
 import {
   fetchOsvList, fetchOsvStats,
   type OsvListResponse, type OsvStatsResponse,
 } from '../../api/client'
+import { useFetched } from '../../hooks/useFetched'
 import { useWatchKeywords } from '../../hooks/useWatchKeywords'
 import { useKeywordCounts } from '../shared/useKeywordCounts'
 
@@ -28,70 +29,27 @@ export function useOsvData() {
   const [sortBy, setSortBy] = useState<'modified' | 'cvss'>('modified')
   const [period, setPeriod] = useState(30)
   const [page, setPage] = useState(1)
-  const [result, setResult] = useState<OsvListResponse | null>(null)
-  const [stats, setStats] = useState<OsvStatsResponse | null>(null)
-  // 月別トレンド用の統計（期間に左右されない）。取得済みなら、期間を切り替えても取り直さない
-  const [trend, setTrend] = useState<OsvStatsResponse | null>(null)
-  const trendLoaded = useRef(false)
-  const [loading, setLoading] = useState(true)
-  const [statsLoading, setStatsLoading] = useState(true)
+  // 再読み込みのボタンを押すたびに増やし、一覧と統計を取り直す
+  const [attempt, setAttempt] = useState(0)
   const { keywords, add, remove } = useWatchKeywords()
 
   // 一覧（フィルタ・ページ）とグラフ用の統計は独立して取得する。統計はページ送り
-  // では変化しないため、ページ送りのたびにグラフが読み込み中表示に戻るのを防ぐ
-  const loadList = useCallback(async (
-    eco: string | null, sev: string | null, q: string,
-    p: number, sort: 'modified' | 'cvss', days: number,
-  ) => {
-    setLoading(true)
-    try {
-      const list = await fetchOsvList({ ecosystem: eco, severity: sev, search: q, page: p, perPage: PER_PAGE, sortBy: sort, days })
-      setResult(list)
-    } catch {
-      // エラーは握りつぶし（データなし状態として扱う）
-    } finally {
-      setLoading(false)
-    }
-  }, [])
+  // では変化しないため、ページ送りのたびにグラフが読み込み中表示に戻るのを防ぐ。
+  // 取得関数は、条件が変わると別の関数になり、useFetched が取り直す（取得中の表示も、ここから導く）
+  const fetchList = useCallback(() => fetchOsvList({
+    ecosystem, severity, search, page, perPage: PER_PAGE, sortBy, days: period,
+  }), [ecosystem, severity, search, page, sortBy, period])
+  const fetchStats = useCallback(() => fetchOsvStats(period), [period])
+  // 月別トレンド用の統計（期間に左右されない）。期間を切り替えても取り直さない（再読み込みのときだけ取り直す）
+  const fetchTrend = useCallback(() => fetchOsvStats(TREND_DAYS), [])
+  const { data: result, loading } = useFetched<OsvListResponse>(fetchList, attempt)
+  const { data: stats, loading: statsLoading } = useFetched<OsvStatsResponse>(fetchStats, attempt)
+  const { data: trendStats } = useFetched<OsvStatsResponse>(fetchTrend, attempt)
+  // 期間が 180 日のときは、その統計がそのままトレンドになる
+  const trend = period === TREND_DAYS ? stats : trendStats
 
-  const loadStats = useCallback(async (days: number, force = false) => {
-    setStatsLoading(true)
-    try {
-      const st = await fetchOsvStats(days)
-      setStats(st)
-      if (days === TREND_DAYS) {
-        setTrend(st)
-        trendLoaded.current = true
-      } else if (force || !trendLoaded.current) {
-        trendLoaded.current = true
-        try {
-          setTrend(await fetchOsvStats(TREND_DAYS))
-        } catch {
-          trendLoaded.current = false
-        }
-      }
-    } catch {
-      // エラーは握りつぶし（データなし状態として扱う）
-    } finally {
-      setStatsLoading(false)
-    }
-  }, [])
-
-  const load = useCallback((
-    eco: string | null, sev: string | null, q: string,
-    p: number, sort: 'modified' | 'cvss', days: number,
-  ) => {
-    loadList(eco, sev, q, p, sort, days)
-    loadStats(days, true)
-  }, [loadList, loadStats])
-
-  useEffect(() => {
-    loadList(ecosystem, severity, search, page, sortBy, period)
-  }, [loadList, ecosystem, severity, search, page, sortBy, period])
-
-  useEffect(() => {
-    loadStats(period)
-  }, [loadStats, period])
+  // 現在の条件のまま、一覧と統計を取り直す（再読み込みのボタン）
+  const reload = useCallback(() => setAttempt(n => n + 1), [])
 
   // キーワードごとの該当件数（期間内。エコシステム・重要度の絞り込みには左右されない）
   const countFor = useCallback(
@@ -139,7 +97,7 @@ export function useOsvData() {
   return {
     ecosystem, severity, search, sortBy, period, page, setPage,
     result, stats, trend, loading, statsLoading,
-    load, handleEco, handleSev, handleSearch, clearSearch, handleSortBy, handlePeriod,
+    reload, handleEco, handleSev, handleSearch, clearSearch, handleSortBy, handlePeriod,
     totalPages, critCount, highCount,
     keywords, keywordCounts, addKeyword: add, removeKeyword: remove,
   }

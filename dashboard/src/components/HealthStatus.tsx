@@ -1,6 +1,15 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useCallback, useState, type ReactNode } from 'react'
 import { Activity, Database, RefreshCw, CheckCircle, XCircle, Server } from 'lucide-react'
 import { fetchDbHealth, fetchHealth, type HealthResponse } from '../api/client'
+import { useFetched } from '../hooks/useFetched'
+
+// 1 回の確認の結果
+interface HealthCheck {
+  data: HealthResponse | null
+  error: boolean
+  dbConnected: boolean | null
+  checkedAt: Date
+}
 
 // 1 行（アイコン・名前・状態）。API と DB 接続で同じ見た目にそろえる
 function StatusRow({ icon, label, loading, ok, text }: {
@@ -46,31 +55,27 @@ function apiStatusText(error: boolean, data: HealthResponse | null): string {
 }
 
 export function HealthStatus() {
-  const [data, setData] = useState<HealthResponse | null>(null)
-  const [error, setError] = useState(false)
-  // DB の確認の結果（null＝まだ確認していない／確認できなかった）
-  const [dbConnected, setDbConnected] = useState<boolean | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [lastChecked, setLastChecked] = useState<Date | null>(null)
+  // 再確認のボタンを押すたびに増やし、取り直す
+  const [attempt, setAttempt] = useState(0)
 
   // API（/health。DB に触れない）と DB 接続（/health/db）を、別々に確認する。片方が失敗しても、
   // もう片方の結果は表示する。DB の確認は Neon を起こすため、画面を開いたときと再確認のときだけ行う
-  async function load() {
-    setLoading(true)
+  const check = useCallback(async () => {
     const [health, db] = await Promise.allSettled([fetchHealth(), fetchDbHealth()])
-    if (health.status === 'fulfilled') {
-      setData(health.value)
-      setError(false)
-    } else {
-      setData(null)
-      setError(true)
+    return {
+      data: health.status === 'fulfilled' ? health.value : null,
+      error: health.status !== 'fulfilled',
+      // DB の確認の結果（null＝確認できなかった）
+      dbConnected: db.status === 'fulfilled' ? db.value.db_connected : null,
+      checkedAt: new Date(),
     }
-    setDbConnected(db.status === 'fulfilled' ? db.value.db_connected : null)
-    setLoading(false)
-    setLastChecked(new Date())
-  }
-
-  useEffect(() => { load() }, [])
+  }, [])
+  const { data: checked, loading } = useFetched<HealthCheck>(check, attempt)
+  const data = checked?.data ?? null
+  const error = checked?.error ?? false
+  const dbConnected = checked?.dbConnected ?? null
+  const lastChecked = checked?.checkedAt ?? null
+  const load = () => setAttempt(n => n + 1)
 
   const isOk = !error && data?.status === 'ok'
   const isDbConnected = dbConnected === true

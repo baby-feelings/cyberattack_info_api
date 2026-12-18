@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useState } from 'react'
 import {
   fetchCodescanList, fetchCodescanStats,
-  type CodescanListResponse, type CodescanStatsResponse, type OperatingStatus,
+  type CodescanListResponse, type CodescanStatsResponse,
 } from '../../api/client'
+import { useFetched } from '../../hooks/useFetched'
 import { useFindingFilters } from '../shared/useFindingFilters'
 
 const PER_PAGE = 30
@@ -19,58 +20,25 @@ export function useCodescanData(authToken?: string) {
     handleSev, handleOperating, handleRepo, toggleShowExcepted,
   } = useFindingFilters({ resetRepoOnOperating: true })
   const [resolved, setResolved] = useState<boolean | null>(false)
-  const [result, setResult] = useState<CodescanListResponse | null>(null)
-  const [stats, setStats] = useState<CodescanStatsResponse | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [statsLoading, setStatsLoading] = useState(true)
+  // 再読み込みのボタンを押すたびに増やし、一覧と統計を取り直す
+  const [attempt, setAttempt] = useState(0)
 
   // 一覧（フィルタ・ページ）とグラフ用の統計は独立して取得する。統計はページ送り
-  // では変化しないため、ページ送りのたびにグラフが読み込み中表示に戻るのを防ぐ
-  const loadList = useCallback(async (
-    sev: string | null, res: boolean | null, p: number, op: OperatingStatus, repo: string | null,
-    withExcepted: boolean,
-  ) => {
-    setLoading(true)
-    try {
-      const list = await fetchCodescanList({
-        severity: sev, resolved: res, page: p, perPage: PER_PAGE, operating: op, repo,
-        includeExcepted: withExcepted, authToken,
-      })
-      setResult(list)
-    } catch {
-      // エラーは握りつぶし（データなし状態として扱う。他パネルと同じ方針）
-    } finally {
-      setLoading(false)
-    }
-  }, [authToken])
+  // では変化しないため、ページ送りのたびにグラフが読み込み中表示に戻るのを防ぐ。
+  // 取得関数は、条件が変わると別の関数になり、useFetched が取り直す（取得中の表示も、ここから導く）
+  const fetchList = useCallback(() => fetchCodescanList({
+    severity, resolved, page, perPage: PER_PAGE, operating, repo: selectedRepo,
+    includeExcepted: showExcepted, authToken,
+  }), [severity, resolved, page, operating, selectedRepo, showExcepted, authToken])
+  const fetchStats = useCallback(
+    () => fetchCodescanStats(authToken, operating),
+    [authToken, operating],
+  )
+  const { data: result, loading } = useFetched<CodescanListResponse>(fetchList, attempt)
+  const { data: stats, loading: statsLoading } = useFetched<CodescanStatsResponse>(fetchStats, attempt)
 
-  const loadStats = useCallback(async (op: OperatingStatus) => {
-    setStatsLoading(true)
-    try {
-      const st = await fetchCodescanStats(authToken, op)
-      setStats(st)
-    } catch {
-      // エラーは握りつぶし（データなし状態として扱う。他パネルと同じ方針）
-    } finally {
-      setStatsLoading(false)
-    }
-  }, [authToken])
-
-  const load = useCallback((
-    sev: string | null, res: boolean | null, p: number, op: OperatingStatus, repo: string | null,
-    withExcepted: boolean,
-  ) => {
-    loadList(sev, res, p, op, repo, withExcepted)
-    loadStats(op)
-  }, [loadList, loadStats])
-
-  useEffect(() => {
-    loadList(severity, resolved, page, operating, selectedRepo, showExcepted)
-  }, [loadList, severity, resolved, page, operating, selectedRepo, showExcepted])
-
-  useEffect(() => {
-    loadStats(operating)
-  }, [loadStats, operating])
+  // 現在の条件のまま、一覧と統計を取り直す（再読み込みのボタン）
+  const reload = useCallback(() => setAttempt(n => n + 1), [])
 
   function handleResolvedToggle(value: boolean | null) {
     setResolved(value)
@@ -83,7 +51,7 @@ export function useCodescanData(authToken?: string) {
   return {
     severity, resolved, showExcepted, page, setPage,
     result, stats, loading, statsLoading,
-    operating, load, handleSev, handleOperating, handleResolvedToggle, toggleShowExcepted,
+    operating, reload, handleSev, handleOperating, handleResolvedToggle, toggleShowExcepted,
     selectedRepo, handleRepo, totalPages, errorCount,
   }
 }

@@ -19,14 +19,14 @@ export function KevPanel() {
     rows, total, totalPages, stats, loading, statsLoading,
     periodTotal, epssHigh,
     keywords, keywordCounts, addKeyword, removeKeyword,
-    load, handleSearch, handlePeriod,
+    reload, handleSearch, handlePeriod,
   } = useKevData()
 
   const periodLabel = T.periodLabel(period)
 
   return (
     <div className="rounded-2xl border border-slate-800 bg-slate-900 p-6 shadow-lg flex flex-col gap-5">
-      <KevHeader busy={loading || statsLoading} onReload={() => load(search, page, period)} />
+      <KevHeader busy={loading || statsLoading} onReload={reload} />
 
       {/* グラフ。最初は表示し、見出しを押すと閉じられる */}
       <CollapsibleSection summary={T.charts}>

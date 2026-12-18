@@ -262,9 +262,12 @@ GitHub のセキュリティアラート（`/api/github-alerts`）・リポジ�
   上書きは`api.override(method, path, handler)`、リクエスト検証は`api.requestsTo`/`lastQuery`。
 - **`api`フィクスチャは`{ auto: true }`必須**。テストが引数に取らないとモックが有効化されず、
   実サーバーのSPAフォールバックHTMLを`res.json()`して「API」の行が「エラー」になる（実際にハマった）。
-- **ESLint**: `npm run lint`をCIで実行する（`--max-warnings 10`）。`react-hooks/set-state-in-effect`と
-  `react-refresh/only-export-components`は既存コードに多数あり、バグ検出ではないため警告に下げて件数を
-  固定した（歯止め。減らしたら上限も下げる）。`coverage/`等の生成物は対象外。
+- **ESLint**: `npm run lint`をCIで実行する（`--max-warnings 0`。警告ゼロが前提）。`react-hooks/set-state-in-effect`と
+  `react-refresh/only-export-components`は警告に下げてあるが、既存の分は解消済み（#716・本PR）。新しく出したら直す。
+  一覧・統計の取得は、共通フック`hooks/useFetched.ts`を使う（取得関数を`useCallback`で包み、条件を依存に入れる。
+  再読み込みは`reloadKey`を増やす。取得中は状態に持たず、結果と現在の関数の違いから導く。同じ取得は重複して走らせず、
+  失敗は前の結果を残す。`useKevData`・`useOsvData`・`useCodescanData`・`useDepscanData`・`useDependabotOps`・`HealthStatus`）。
+  `coverage/`等の生成物は対象外。
 - **シナリオ網羅率**: 網羅率の指標は「画面・機能・状態遷移のシナリオ」。`e2e/support/scenarios.ts`が
   カタログで、各テストは`scenario('KEV-01', ...)`でIDに紐づく。`scenario-coverage-reporter.ts`が
   合格数/総数を`playwright-report/scenario-coverage.html`に出力し、**90%未満なら全体を失敗**にする。

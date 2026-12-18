@@ -1,16 +1,19 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   fetchAllDepscanFindings, fetchDepscanStats, fetchCrawlerLogs,
-  type DependencyFindingOut, type DepscanStatsResponse, type OperatingStatus,
+  type DependencyFindingOut, type DepscanStatsResponse,
 } from '../../api/client'
 import {
   ownerOf, groupFindings, type FindingGroup, groupBestSeverityRank, groupLatestDetectedAt,
 } from './grouping'
 import { summarizeRepos } from './repoSummary'
 import type { DepscanSort } from './DepscanSortSelector'
+import { useFetched } from '../../hooks/useFetched'
 import { useFindingFilters } from '../shared/useFindingFilters'
 
 const PER_PAGE = 30
+// 取得前の既定値（毎回、新しい配列にすると、集計のたびに再計算されるため、1つに決める）
+const NO_FINDINGS: DependencyFindingOut[] = []
 // 新しいDEPSCANクロールが完了していないかを確認する間隔（ミリ秒）
 const UPDATE_CHECK_INTERVAL_MS = 120000
 
@@ -30,10 +33,9 @@ export function useDepscanData(authToken?: string) {
   const [showResolved, setShowResolved] = useState(false)
   // 並び順。既定は重要度順。検知日順のときは、検知日ごとの区切りを出す
   const [sortBy, setSortBy] = useState<DepscanSort>('severity')
-  const [findings, setFindings] = useState<DependencyFindingOut[]>([])
-  const [stats, setStats] = useState<DepscanStatsResponse | null>(null)
-  const [loading, setLoading] = useState(true)
   const [newDataAvailable, setNewDataAvailable] = useState(false)
+  // 再読み込みのボタンを押すたびに増やし、取り直す
+  const [attempt, setAttempt] = useState(0)
   // 表示中データの基準となる、最後に確認した最新クロールログID
   // （ポーリング用 effect から常に最新値を読めるよう state ではなく ref で持つ）
   const lastSeenLogIdRef = useRef<number | null>(null)
@@ -48,34 +50,33 @@ export function useDepscanData(authToken?: string) {
     }
   }, [])
 
-  const load = useCallback(async (
-    own: string | null, sev: string | null, resolved: boolean, op: OperatingStatus,
-    withExcepted: boolean,
-  ) => {
-    setLoading(true)
+  // 取得関数は、条件が変わると別の関数になり、useFetched が取り直す（取得中の表示も、ここから導く）
+  const fetchAll = useCallback(async () => {
     try {
       const [all, st] = await Promise.all([
         fetchAllDepscanFindings({
-          owner: own, severity: sev, resolved: resolved ? null : false, operating: op,
-          includeExcepted: withExcepted, authToken,
+          owner, severity, resolved: showResolved ? null : false, operating,
+          includeExcepted: showExcepted, authToken,
         }),
-        fetchDepscanStats(authToken, op),
+        fetchDepscanStats(authToken, operating),
       ])
-      setFindings(all)
-      setStats(st)
-    } catch {
-      // エラーは握りつぶし（データなし状態として扱う）
+      return { findings: all, stats: st }
     } finally {
-      setLoading(false)
+      // 表示したデータの基準として、この時点の最新クロールログIDを記録する（取得に失敗しても記録する）
+      void fetchLatestLogId().then(id => {
+        lastSeenLogIdRef.current = id
+        setNewDataAvailable(false)
+      })
     }
-    // 表示したデータの基準として、この時点の最新クロールログIDを記録する
-    lastSeenLogIdRef.current = await fetchLatestLogId()
-    setNewDataAvailable(false)
-  }, [authToken, fetchLatestLogId])
+  }, [owner, severity, showResolved, operating, showExcepted, authToken, fetchLatestLogId])
+  const { data: loaded, loading } = useFetched<{ findings: DependencyFindingOut[]; stats: DepscanStatsResponse }>(
+    fetchAll, attempt,
+  )
+  const findings = loaded?.findings ?? NO_FINDINGS
+  const stats = loaded?.stats ?? null
 
-  useEffect(() => {
-    load(owner, severity, showResolved, operating, showExcepted)
-  }, [load, owner, severity, showResolved, operating, showExcepted])
+  // 現在の条件のまま取り直す（再読み込みのボタン・例外の変更後）
+  const reload = useCallback(() => setAttempt(n => n + 1), [])
 
   // 定期的に新しい DEPSCAN クロールが完了していないか確認し、あればバナーで通知する
   // （バックグラウンドで自動更新はせず、ユーザーが更新ボタンを押すまで表示は変えない）
@@ -147,7 +148,7 @@ export function useDepscanData(authToken?: string) {
   return {
     owner, severity, showResolved, showExcepted, operating, sortBy, handleSort, page, setPage,
     findings, stats, loading, newDataAvailable,
-    load, handleOwner, handleSev, handleOperating, toggleShowResolved, toggleShowExcepted,
+    reload, handleOwner, handleSev, handleOperating, toggleShowResolved, toggleShowExcepted,
     owners, groups, totalPages, pageGroups, critCount, highCount,
     repos, activeRepo, handleRepo,
   }
