@@ -57,7 +57,7 @@ uvicorn app.main:app --reload --env-file .env.development  # 開発サーバー�
 pytest                                                 # テスト（カバレッジ付き）
 cd dashboard && npm run e2e                            # ダッシュボードE2E（Playwright。並列。`e2e:fast`/`e2e:serial`も可）
 ruff check app/ tests/                                 # Lint（`S`=bandit相当を含む）
-cd dashboard && npm run lint                           # ESLint（警告数の上限あり。package.json）
+cd dashboard && npm run lint                           # ESLint（警告 0 が前提。package.json）
 deploy/zap/run_zap_scan.ps1                            # OWASP ZAP（Docker Desktop。docs/zap-scan.md）
 mypy app/ --ignore-missing-imports                     # 型チェック
 pip install -r requirements-dev.txt                    # 開発依存（編集は`*.in`→`pip-compile`。deployment-ops）
