@@ -2,6 +2,7 @@
 from dataclasses import dataclass
 
 from app.core.config import settings
+from app.core.config_groups.posture import DEFAULT_SLA_TRIAGE_HOURS
 from app.core.findings.severity import Severity
 
 
@@ -20,7 +21,7 @@ class SlaPolicy:
     high_days: int
     medium_days: int
     kev_days: int
-    triage_hours: int = 72
+    triage_hours: int = DEFAULT_SLA_TRIAGE_HOURS
 
     @classmethod
     def from_settings(cls) -> "SlaPolicy":

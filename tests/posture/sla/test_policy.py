@@ -100,3 +100,14 @@ class TestSettingsValidation:
 
     def test_accepts_one_day(self):
         assert self._settings(SLA_HIGH_DAYS=1).SLA_HIGH_DAYS == 1
+
+
+def test_triage_hours_default_is_a_single_shared_value():
+    """影響判断の期限の既定値は 1 か所（定数）に置き、設定・方針・スキーマが同じ値を使う。"""
+    from app.core.config_groups.posture import DEFAULT_SLA_TRIAGE_HOURS, PostureSettings
+    from app.posture.sla.policy import SlaPolicy
+    from app.posture.sla.schemas import SlaPolicyOut
+
+    assert PostureSettings().SLA_TRIAGE_HOURS == DEFAULT_SLA_TRIAGE_HOURS
+    assert SlaPolicy(7, 30, 90, 7).triage_hours == DEFAULT_SLA_TRIAGE_HOURS
+    assert SlaPolicyOut.model_fields["triage_hours"].default == DEFAULT_SLA_TRIAGE_HOURS

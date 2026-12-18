@@ -8,6 +8,7 @@
 from typing import Any
 
 from app.core.notifications import recipients as recipient_resolver
+from app.core.config_groups.posture import DEFAULT_SLA_TRIAGE_HOURS
 from app.core.notifications.base import Notifier, overflow_lines
 from app.core.notifications.dashboard_links import DEPS_SLA
 from app.core.notifications.slack import truncate_for_slack
@@ -62,7 +63,7 @@ class SlaDigestNotifier(Notifier):
             f"MEDIUM {policy['medium_days']}日 / KEV掲載 {policy['kev_days']}日",
         ]
 
-        lines += self._triage_lines(triage, policy.get("triage_hours", 72))
+        lines += self._triage_lines(triage, policy.get("triage_hours", DEFAULT_SLA_TRIAGE_HOURS))
 
         if overdue:
             lines += ["", "*期限超過（超過日数が多い順）*"]

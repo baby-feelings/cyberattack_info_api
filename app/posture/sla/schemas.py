@@ -1,6 +1,8 @@
 """脆弱性への対応状況（SLA・MTTR）API の出力スキーマ。"""
 from pydantic import BaseModel, Field
 
+from app.core.config_groups.posture import DEFAULT_SLA_TRIAGE_HOURS
+
 
 class SlaPolicyOut(BaseModel):
     """適用中の対応期限（検知から解決までの目標日数）。"""
@@ -10,7 +12,7 @@ class SlaPolicyOut(BaseModel):
     medium_days: int = Field(description="MEDIUM の対応期限（日）")
     kev_days: int = Field(description="CISA KEV 掲載済みの対応期限（日。重要度によらず短縮）")
     triage_hours: int = Field(
-        72, description="影響判断の期限（時間）。CRITICAL と KEV 掲載済みが対象",
+        DEFAULT_SLA_TRIAGE_HOURS, description="影響判断の期限（時間）。CRITICAL と KEV 掲載済みが対象",
     )
     excluded_osv_ids: list[str] = Field(
         description="期限の計算から外している OSV ID（例外〈受容など〉にした検知）",

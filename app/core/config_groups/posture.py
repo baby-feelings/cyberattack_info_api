@@ -5,6 +5,9 @@
 from pydantic import field_validator
 from pydantic_settings import BaseSettings
 
+# 影響判断の期限（時間）の既定値。設定・方針・API のスキーマ・通知が、同じ値を参照する（Issue #708）
+DEFAULT_SLA_TRIAGE_HOURS = 72
+
 
 class PostureSettings(BaseSettings):
     # 脆弱性への対応期限（SLA。Issue #404）。検知日から、この日数以内に解決することを目標にする。
@@ -17,7 +20,7 @@ class PostureSettings(BaseSettings):
     SLA_MTTR_WINDOW_DAYS: int = 90
     # 影響判断の期限（時間。Issue #708）。CRITICAL と KEV 掲載済みの検知を、検知から
     # この時間以内に判断（解決 or 例外の登録）する。上の「解決までの期限」とは別の指標
-    SLA_TRIAGE_HOURS: int = 72
+    SLA_TRIAGE_HOURS: int = DEFAULT_SLA_TRIAGE_HOURS
     # 週次の対応状況まとめ（Slack）: 毎週月曜 UTC 0:00（JST 月曜 9:00）
     SLA_DIGEST_DAY_OF_WEEK: str = "mon"
     SLA_DIGEST_CRON_HOUR_UTC: int = 0
