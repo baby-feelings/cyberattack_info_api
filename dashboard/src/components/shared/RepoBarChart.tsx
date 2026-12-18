@@ -1,12 +1,8 @@
 import { BarChart2 } from 'lucide-react'
 import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip as ReTooltip, XAxis, YAxis } from 'recharts'
 import { ChartCard } from './VulnPanelParts'
+import { DEFAULT_REPO_CHART_COLORS, formatRepoTooltipValue } from './chartFormat'
 
-// 棒の色の既定のパレット（画面ごとに差し替えられる）
-export const DEFAULT_REPO_CHART_COLORS = [
-  '#7c3aed', '#0ea5e9', '#22d3ee', '#f59e0b',
-  '#f43f5e', '#8b5cf6', '#f97316', '#6366f1',
-]
 // 例外にした件数の積み上げの色
 const EXCEPTED_COLOR = '#475569'
 // 表示するリポジトリの数（件数の多い順）
@@ -17,11 +13,6 @@ export interface RepoBarDatum {
   repo_full_name: string
   count: number
   excepted_count?: number
-}
-
-// ツールチップの表示値フォーマッタ（テストで直接検証できるよう名前付き関数として切り出す）
-export function formatRepoTooltipValue(value: unknown, name: unknown): [string, string] {
-  return [String(value) + ' 件', String(name)]
 }
 
 // リポジトリ別件数の棒グラフ（上位8件）。DEPSCAN・CODESCAN・DEPSOPS の3画面で共通。

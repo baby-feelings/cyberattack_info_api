@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { render, screen } from '@testing-library/react'
-import { EcosystemBarChart, formatEcosystemTooltipValue } from './EcosystemBarChart'
+import { EcosystemBarChart } from './EcosystemBarChart'
+import { formatEcosystemTooltipValue } from '../shared/chartFormat'
 import type { OsvStatsResponse } from '../../api/client'
 
 const STATS: OsvStatsResponse = {

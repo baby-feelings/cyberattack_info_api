@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { render, screen } from '@testing-library/react'
-import { RepoBarChart, formatRepoTooltipValue } from './RepoBarChart'
+import { RepoBarChart } from './RepoBarChart'
+import { formatRepoTooltipValue } from './chartFormat'
 
 const DATA = [
   { repo_full_name: 'baby-feelings/a', count: 3, excepted_count: 1 },

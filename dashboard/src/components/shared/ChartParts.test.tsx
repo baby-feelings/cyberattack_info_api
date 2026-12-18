@@ -1,9 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { render, screen } from '@testing-library/react'
-import {
-  ChartCard, SeverityPieChart, MonthlyBarChart,
-  formatSeverityPieTooltipValue, formatMonthlyBarTooltipValue,
-} from './ChartParts'
+import { ChartCard, SeverityPieChart, MonthlyBarChart } from './ChartParts'
+import { formatSeverityPieTooltipValue, formatMonthlyBarTooltipValue } from './chartFormat'
 
 describe('tooltip formatters', () => {
   it('formatSeverityPieTooltipValue appends the unit and stringifies the name', () => {

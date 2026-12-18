@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { render, screen } from '@testing-library/react'
-import { VendorBarChart, formatVendorTooltipValue } from './VendorBarChart'
+import { VendorBarChart } from './VendorBarChart'
+import { formatVendorTooltipValue } from '../shared/chartFormat'
 import type { StatsResponse } from '../../api/client'
 
 const STATS: StatsResponse = {

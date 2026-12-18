@@ -2,17 +2,13 @@ import { Trophy } from 'lucide-react'
 import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip as ReTooltip, XAxis, YAxis } from 'recharts'
 import { type StatsResponse } from '../../api/client'
 import { ChartCard } from '../shared/VulnPanelParts'
+import { formatVendorTooltipValue } from '../shared/chartFormat'
 
 // ベンダー別棒グラフの色（順番で割り当て。OSV の EcosystemBarChart と同じパレット）
 const VENDOR_CHART_COLORS = [
   '#7c3aed', '#0ea5e9', '#22d3ee', '#f59e0b',
   '#f43f5e', '#8b5cf6', '#f97316', '#6366f1',
 ]
-
-// ツールチップの表示値フォーマッタ（テストで直接検証できるよう名前付き関数として切り出す）
-export function formatVendorTooltipValue(value: unknown): [string, string] {
-  return [String(value) + ' 件', '件数']
-}
 
 // ベンダー別棒グラフ（上位8件。OSV の EcosystemBarChart と同じくベンダーごとに色分け）
 export function VendorBarChart({ stats, loading }: { stats: StatsResponse | null; loading: boolean }) {

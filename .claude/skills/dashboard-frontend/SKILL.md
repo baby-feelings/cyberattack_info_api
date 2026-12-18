@@ -59,8 +59,9 @@ DEPSCANパネルのヘッダーは、1段目をタイトルと再読み込み、
 `ChartParts.tsx`（`ChartCard`/`SeverityPieChart`/`MonthlyBarChart`）・
 `TableControls.tsx`（`TableLoadingSkeleton`/`EmptyState`/`Pagination`/
 `SeverityFilterButtons`/`SearchBox`/`SortSelector`）に切り出し済み
-（`VulnPanelParts.tsx`は元々これら全てを持つ単一ファイルだったが、責務分割のため
-3ファイルに分割した。既存のexport名・props型は変えていない）。
+（`VulnPanelParts`は元々これら全てを持つ単一ファイルだったが、責務分割のため3ファイルに分割し、
+今は再exportだけの`.ts`。グラフのツールチップ整形・既定の色は`shared/chartFormat.ts`。部品の`.tsx`に
+関数・定数を混ぜるとESLintのreact-refreshが警告する）。
 `Pagination`は6画面（KEV/OSV/DEPSCAN/CODESCAN/DEPSOPSモーダル）で共通で、「« 最初」「← 前へ」
 「次へ →」「最後 »」の4ボタンとページ番号の直接入力（入力欄+「移動」。Enter可・範囲外は1〜最終ページに
 丸める・数字以外は入力不可）を持つ。既存のボタン名（`← 前へ`/`次へ →`）と`1 / 3`の表示テキストは
