@@ -282,3 +282,19 @@ GitHub のセキュリティアラート（`/api/github-alerts`）・リポジ�
 - E2Eで発見・修正した不具合: ハンバーガーメニューの外側クリックが効かなかった。透明オーバーレイ
   （`fixed inset-0`）が親ヘッダーの`backdrop-blur`（containing blockになる）の影響でヘッダー内しか
   覆えなかったため、`HeaderMenu.tsx`はドキュメントの`pointerdown`/Escapeで閉じる方式に変更した。
+
+## 刷新（Issue #726）: 見た目のトークンと概要の予報
+- **見た目の土台**（ダークのみ。明るいテーマは作らない）: `theme/tokens.css`の意味のトークン（`canvas`・`surface`・`line`・`ink`・`ink-muted`・
+  `accent`〈蛍光の緑。強調・正常・範囲内で0件・フォーカスだけ〉・`sev-info/notice/high/alert/critical`・`scan-*`・角丸は`rounded-ui`の1種類）。
+  クラスは意味のトークン（`bg-surface`・`text-sev-alert`）で書く。**Tailwindの色名の直指定・`rounded-2xl`・`uppercase tracking-*`は戻さない**
+  （`theme/noLegacyStyles.test.ts`が検査）。文字と地のコントラストは4.5:1以上（`tokens.contrast.test.ts`・`contrastPairs.ts`）。
+  グラフの色は`theme/chartColors.ts`の`ChartPalette`（`var(--color-…)`）、ロゴなど絵の色は`brandColors.ts`
+- **書体**: 自前配信（`@fontsource`。CSPの`font-src 'self'`のまま）。本文はBIZ UDPGothic、数字・CVE・ルールID・パス・日時は等幅（`font-mono`。BIZ UDGothic）
+- **見出し**: `shared/PromptHeading`（頭に`>`。読み上げからは外す）。動きは`theme/motion.css`の1つだけ（予報の1文が、最初に1度だけ打たれるように出る。
+  `OnceFlag`＝`sessionStorage`。`prefers-reduced-motion`では止めて即表示）
+- **概要の予報**（`components/overview/`）: 判定はクラスに集める（`Forecast`＝未解決の重大〈依存のCRITICAL・HIGH＋コードのERROR。例外を除く〉＋期限切れの合計。
+  取得できない出所があれば`unknown`で、0と言い切らない／`ThreatSnapshot`＝予報・重要度の4段〈情報・警告・重大・悪用確認済み〉・新しい脅威）。
+  画面（`ForecastBand`・`SeverityLadder`・`ThreatList`）は描くだけ。件数・文言・しきい値は`overviewConfig.ts`
+- **二重取得を避ける**: `useThreatSnapshot`が、DEPSCAN・CODESCANの統計とSLAを取り、`snapshot.sharedMetrics()`を`useOverviewData(token, shared)`へ渡す
+  （`SHARED_METRIC_IDS`の指標は、`useOverviewData`が取得しない）。同じAPIを2回取ると、E2Eの`OVW-04`（再読み込みで1回取り直す）が失敗する
+- ログイン前の見本（`OverviewLockedPreview`）にも、予報と4段の帯の枠（数値は出さない）を出す

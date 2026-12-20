@@ -15,16 +15,20 @@ import {
   CODESCAN_TEXT as T, SEVERITIES, SEVERITY_CLS, SEVERITY_LABELS,
 } from './codescan/codescanPanelConfig'
 import { CodescanHeader, CodescanTable, ResolvedFilter } from './codescan/CodescanSections'
+import { ScanToolStrip } from './codescan/ScanToolStrip'
 
 // authToken 指定時（GitHubログイン経由）は、サーバー側で require_api_key_or_session
 // によりログイン必須になる（Issue #219）。DepscanPanel と同じ props パターン。
 export function CodescanPanel({ authToken }: { authToken?: string } = {}) {
   const {
-    severity, resolved, showExcepted, operating, page, setPage,
+    severity, resolved, tool, showExcepted, operating, page, setPage,
     result, stats, loading, statsLoading,
-    reload, handleSev, handleOperating, handleResolvedToggle, toggleShowExcepted,
+    reload, handleSev, handleOperating, handleResolvedToggle, handleTool, toggleShowExcepted,
     selectedRepo, handleRepo, totalPages, errorCount,
   } = useCodescanData(authToken)
+
+  // 絞り込み中の種類の表示名（帯の区画のラベル。見つからなければ識別子のまま）
+  const toolLabel = tool ? (stats?.tools?.find(t => t.name === tool)?.label ?? tool) : null
 
   // 例外（受容・影響なしなど）にした未解決の件数。一覧には出るが、「対応が必要」の件数には含めない
   const exceptedTotal = stats?.excepted_total ?? 0
@@ -34,6 +38,9 @@ export function CodescanPanel({ authToken }: { authToken?: string } = {}) {
       <CodescanHeader busy={loading || statsLoading} onReload={reload} />
 
       <p className="text-[11px] text-ink-muted leading-relaxed">{T.note}</p>
+
+      {/* 検査の種類の帯。何を検査していて、それぞれ何件か。押すと、その種類で一覧を絞り込む */}
+      <ScanToolStrip tools={stats?.tools ?? []} selected={tool} onSelect={handleTool} loading={statsLoading} />
 
       {/* グラフ。最初は表示し、見出しを押すと閉じられる */}
       <CollapsibleSection summary={T.charts}>
@@ -52,6 +59,17 @@ export function CodescanPanel({ authToken }: { authToken?: string } = {}) {
         />
         <ResolvedFilter resolved={resolved} onChange={handleResolvedToggle} />
         <ExceptedToggle active={showExcepted} onToggle={toggleShowExcepted} count={exceptedTotal} />
+        {toolLabel && (
+          <span className="inline-flex items-center gap-1.5 border border-accent/40 px-2 py-1 text-[11px] text-ink">
+            <span>{T.filtering(toolLabel)}</span>
+            <button
+              type="button" onClick={() => handleTool(null)} aria-label={T.clearFilter}
+              className="text-ink-muted hover:text-ink"
+            >
+              ✕
+            </button>
+          </span>
+        )}
       </div>
 
       {/* いま対応が必要な件数（未解決の重大＝ERROR） */}

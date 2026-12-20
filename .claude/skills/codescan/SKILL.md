@@ -315,3 +315,12 @@ Terraform・Kubernetesは対象外（YAGNI。使うアプリが出たら`iac_rul
   （`test_crypto_scanner.py`。semgrepが無い環境では飛ばす）。`semgrep --test`は、ルールとサンプルを**同じフォルダ**に置かないと動かない
 - **「0件」の意味**: 検知0件は「このルールの範囲内で見つからない」であり、暗号の安全の証明ではない（TLSのプロトコル・暗号スイート、
   証明書チェーンの署名は対象外）
+
+## 検査の種類の登録と帯（Issue #726）
+- **登録**: `app/codescan/tool_catalog.py`の`ScanToolCatalog`（`default_catalog()`）が、検査の種類（`name`・`label`・`description`）を持つ。
+  ラベルと説明は**各スキャナー**（`scanners/*.py`のクラス属性）が持ち、種類を足すときはスキャナーに書いて登録に1行足す
+- **API**: 一覧は`tool`で絞り込む（`filters.py`の`CodescanListFilter`）。統計の`tools`は`ToolStatsBuilder`（`tool_stats.py`）が組み立てる
+  （登録順・0件でも含める・例外は`excepted_count`）。`tools`の件数は、`tool`の絞り込みに関わらず全種類（帯は常に全種類を見せる）
+- **ダッシュボード**: `components/codescan/ScanToolStrip.tsx`（帯）・`ScanToolTile.tsx`（区画。押すと絞り込み、もう一度で解除）。
+  0件は緑の「範囲内で 0 件」、例外だけなら「例外 N 件」。注意書き（0件は安全の証明ではない・TLSや証明書チェーンは対象外）は帯に1度だけ。
+  種類ごとの色・名前は`codescanPanelConfig.ts`の`TOOL_STYLE`・`TOOL_BADGE_LABELS`（`shared/ToolBadge.tsx`が一覧の行に使う）。E2Eは`COD-17`

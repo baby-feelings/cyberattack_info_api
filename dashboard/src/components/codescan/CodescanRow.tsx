@@ -3,6 +3,7 @@ import { ChevronDown, ChevronUp } from 'lucide-react'
 import { type CodeFindingOut } from '../../api/client'
 import { SeverityBadge } from '../shared/VulnPanelParts'
 import { ExceptionControl, ExceptionTag } from '../shared/ExceptionControl'
+import { ToolBadge } from '../shared/ToolBadge'
 
 // 重要度バッジのスタイル（Semgrep の ERROR/WARNING/INFO 用）
 const SEVERITY_CLS: Record<string, string> = {
@@ -16,28 +17,6 @@ const SEVERITY_LABELS: Record<string, string> = {
   ERROR: '重大',
   WARNING: '警告',
   INFO: '情報',
-}
-
-// 検知ツール種別を示す小さなバッジ（Semgrep / Gitleaks〈Issue #219〉/ Zizmor〈Issue #397。
-// GitHub Actions のワークフロー診断〉/ iac〈Issue #400。Firebase・Docker 等のインフラ設定の診断〉）。ツールごとに色を変える。未知のツールは名前のまま、地味な色で出す
-const TOOL_BADGE: Record<string, { label: string; cls: string }> = {
-  semgrep: { label: 'Semgrep', cls: 'bg-scan-code/15 text-scan-code border-scan-code/30' },
-  crypto: { label: '暗号', cls: 'bg-scan-crypto/15 text-scan-crypto border-scan-crypto/30' },
-  gitleaks: { label: 'Gitleaks', cls: 'bg-scan-secret/15 text-scan-secret border-scan-secret/30' },
-  zizmor: { label: 'Zizmor', cls: 'bg-scan-actions/15 text-scan-actions border-scan-actions/30' },
-  iac: { label: 'インフラ設定', cls: 'bg-scan-infra/15 text-scan-infra border-scan-infra/30' },
-}
-const UNKNOWN_TOOL_CLS = 'bg-line/40 text-ink-muted border-line'
-
-function ToolBadge({ tool }: { tool: string }) {
-  const badge = TOOL_BADGE[tool]
-  return (
-    <span
-      className={`inline-block px-1.5 py-0.5 rounded-ui text-[10px] font-medium border ${badge?.cls ?? UNKNOWN_TOOL_CLS}`}
-    >
-      {badge?.label ?? tool}
-    </span>
-  )
 }
 
 // CVSS 7.0以上を視覚的に強調するバッジ（Issue #203 の要件）

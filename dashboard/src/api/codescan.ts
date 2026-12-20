@@ -41,6 +41,18 @@ export interface CodescanSeverityStat {
   count: number
 }
 
+// 検査の種類ごとの件数（登録された種類は、0 件でも含まれる）
+export interface ScanToolStat {
+  // 検知の tool 列と同じ識別子（semgrep / crypto / gitleaks / zizmor / iac）
+  name: string
+  label: string
+  description: string
+  // 対応が必要な件数（例外を除く）
+  count: number
+  // 例外にした未解決の件数
+  excepted_count: number
+}
+
 export interface CodescanStatsResponse {
   // 対応が必要な未解決の総件数（例外を除く）
   total: number
@@ -48,6 +60,8 @@ export interface CodescanStatsResponse {
   excepted_total: number
   repos: CodescanRepoStat[]
   severities: CodescanSeverityStat[]
+  // 検査の種類別。古い API には無い
+  tools?: ScanToolStat[]
 }
 
 export interface CodescanListResponse {
@@ -63,6 +77,8 @@ export async function fetchCodescanList(params: {
   repo?: string | null
   owner?: string | null
   severity?: string | null
+  // 検査の種類（semgrep など）。省略・null なら、すべて
+  tool?: string | null
   resolved?: boolean | null
   minCvss?: number | null
   operating?: OperatingStatus
@@ -77,6 +93,7 @@ export async function fetchCodescanList(params: {
   if (params.owner) p.set('owner', params.owner)
   if (params.operating && params.operating !== 'all') p.set('operating', params.operating)
   if (params.severity) p.set('severity', params.severity)
+  if (params.tool) p.set('tool', params.tool)
   if (params.includeExcepted === false) p.set('include_excepted', 'false')
   if (params.resolved !== null && params.resolved !== undefined) {
     p.set('resolved', String(params.resolved))

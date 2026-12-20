@@ -20,6 +20,8 @@ export function useCodescanData(authToken?: string) {
     handleSev, handleOperating, handleRepo, toggleShowExcepted,
   } = useFindingFilters({ resetRepoOnOperating: true })
   const [resolved, setResolved] = useState<boolean | null>(false)
+  // 絞り込み中の検査の種類（null = すべて）。帯の区画を押して切り替える
+  const [tool, setTool] = useState<string | null>(null)
   // 再読み込みのボタンを押すたびに増やし、一覧と統計を取り直す
   const [attempt, setAttempt] = useState(0)
 
@@ -27,9 +29,9 @@ export function useCodescanData(authToken?: string) {
   // では変化しないため、ページ送りのたびにグラフが読み込み中表示に戻るのを防ぐ。
   // 取得関数は、条件が変わると別の関数になり、useFetched が取り直す（取得中の表示も、ここから導く）
   const fetchList = useCallback(() => fetchCodescanList({
-    severity, resolved, page, perPage: PER_PAGE, operating, repo: selectedRepo,
+    severity, resolved, tool, page, perPage: PER_PAGE, operating, repo: selectedRepo,
     includeExcepted: showExcepted, authToken,
-  }), [severity, resolved, page, operating, selectedRepo, showExcepted, authToken])
+  }), [severity, resolved, tool, page, operating, selectedRepo, showExcepted, authToken])
   const fetchStats = useCallback(
     () => fetchCodescanStats(authToken, operating),
     [authToken, operating],
@@ -45,13 +47,19 @@ export function useCodescanData(authToken?: string) {
     setPage(1)
   }
 
+  // 種類を切り替える。選んでいるアプリは保ち、ページだけ 1 に戻す（帯は全種類を見せるので、統計は取り直さない）
+  function handleTool(name: string | null) {
+    setTool(name)
+    setPage(1)
+  }
+
   const totalPages = result ? Math.ceil(result.total / PER_PAGE) : 0
   const errorCount = stats?.severities.find(s => s.severity === 'ERROR')?.count ?? 0
 
   return {
-    severity, resolved, showExcepted, page, setPage,
+    severity, resolved, tool, showExcepted, page, setPage,
     result, stats, loading, statsLoading,
-    operating, reload, handleSev, handleOperating, handleResolvedToggle, toggleShowExcepted,
+    operating, reload, handleSev, handleOperating, handleResolvedToggle, handleTool, toggleShowExcepted,
     selectedRepo, handleRepo, totalPages, errorCount,
   }
 }

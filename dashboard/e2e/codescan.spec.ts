@@ -349,3 +349,32 @@ scenario('COD-16', '検知日（新しい順）ごとの区切りが入る', asy
   await expect(dividers.first()).toBeVisible()
   await expect(table.locator('tr').nth(1)).toHaveAttribute('data-divider', 'true')
 })
+
+scenario('COD-17', '検査の種類の帯が出て、押すと種類で絞り込まれ、解除で戻る。0 件は「範囲内で 0 件」と出る', async ({ page, api }) => {
+  const table = await openCodescan(page)
+  const strip = page.getByRole('region', { name: '検査の種類' })
+  const gitleaksOpen = open.filter((f) => f.tool === 'gitleaks').length
+
+  // 5 種類すべてが並ぶ。検知のない種類（暗号など）は、0 件でも「範囲内で 0 件」と出る
+  await expect(strip.getByRole('button')).toHaveCount(5)
+  await expect(strip.getByRole('button', { name: /暗号/ })).toContainText('範囲内で 0 件')
+  await expect(strip.getByRole('button', { name: /シークレット/ })).toContainText(`${gitleaksOpen} 件`)
+  // 注意書きは、帯に 1 度だけ
+  await expect(page.getByText(/安全の証明ではありません/)).toHaveCount(1)
+
+  // 押すと、その種類で絞り込まれる（行はすべて Gitleaks）。絞り込み中の表示も出る
+  await strip.getByRole('button', { name: /シークレット/ }).click()
+  await expect(strip.getByRole('button', { name: /シークレット/ })).toHaveAttribute('aria-pressed', 'true')
+  expect(api.lastQuery('/api/codescan')?.get('tool')).toBe('gitleaks')
+  await expect(page.getByText('絞り込み: シークレット')).toBeVisible()
+  await expect(dataRows(table)).toHaveCount(Math.min(gitleaksOpen, PER_PAGE) + 1)
+
+  // もう一度押すと解除され、すべての種類に戻る
+  await strip.getByRole('button', { name: /シークレット/ }).click()
+  expect(api.lastQuery('/api/codescan')?.has('tool')).toBe(false)
+  await expect(page.getByText('絞り込み: シークレット')).toHaveCount(0)
+  await expect(dataRows(table)).toHaveCount(PER_PAGE + 1)
+
+  // 種類の帯の件数は、絞り込みで変わらない（統計は取り直さない）
+  await expect(strip.getByRole('button', { name: /シークレット/ })).toContainText(`${gitleaksOpen} 件`)
+})
