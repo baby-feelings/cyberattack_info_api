@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session
 from app.auth.api_key import require_api_key, require_api_key_or_session
 from app.core.database import get_db
 from app.core.findings.operating_status import OperatingQuery, apply_operating_status
+from app.core.findings.owner_scope import owner_prefix
 from app.core.runner.background import run_in_background
 from app.posture.github_alerts.crawler import fetch_and_store_github_alerts
 from app.posture.github_alerts.models import SOURCE_UNAVAILABLE, GithubAlert, GithubAlertSource
@@ -69,7 +70,7 @@ def trigger_github_alerts_crawl(
 
 def _owned(forced_owner: str | None, column: Any) -> Any:
     """セッション認証時の、本人所有のリポジトリの条件（API キーは、絞り込まない）。"""
-    return column.like(f"{forced_owner}/%") if forced_owner else True
+    return column.startswith(owner_prefix(forced_owner), autoescape=True) if forced_owner else True
 
 
 @router.get(

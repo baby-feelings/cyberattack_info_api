@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session
 from app.auth.api_key import require_api_key_or_session
 from app.core.database import get_db
 from app.core.findings.operating_status import OperatingQuery, apply_operating_status
+from app.core.findings.owner_scope import restrict_to_owner
 from app.core.schemas import SeverityStat
 from app.depscan.api.priority import count_kev_listed
 from app.depscan.models import DependencyFinding
@@ -43,8 +44,7 @@ def get_depscan_stats(
     リポジトリのみに強制的に絞り込む。
     """
     base = db.query(DependencyFinding).filter(DependencyFinding.resolved_at.is_(None))
-    if forced_owner is not None:
-        base = base.filter(DependencyFinding.repo_full_name.like(f"{forced_owner}/%"))
+    base = restrict_to_owner(base, DependencyFinding.repo_full_name, forced_owner)
     base = apply_operating_status(base, DependencyFinding.repo_full_name, operating)
     # 例外（受容など）にした検知は、「要対応」の集計から外す（一覧では確認できる）
     base = not_excepted(base, KIND_DEPENDENCY)

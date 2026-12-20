@@ -1,12 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { exchangeAuthCode, refreshSession, UnauthorizedError } from '../api/client'
+import { STORAGE_TOKEN_KEY, STORAGE_USER_KEY } from '../api/shared'
 
-// localStorage のキー名は DEPSCAN 導入時から変更しない。DEPSCAN/CODESCAN の
+// localStorage のキー名（api/shared.ts）は DEPSCAN 導入時から変更しない。DEPSCAN/CODESCAN の
 // 両タブがこのフックを通じて同じキーを参照することで、「どちらのタブで
 // ログインしても両方閲覧可能」というセッション共有要件が自然に満たされる
 // （Issue #219）。
-const STORAGE_TOKEN_KEY = 'depscan_session_token'
-const STORAGE_USER_KEY = 'depscan_session_user'
 
 // セッションを延長する最小の間隔。開いている間に何度もタブを切り替えても、API は1時間に1回だけ呼ぶ
 const REFRESH_MIN_INTERVAL_MS = 60 * 60 * 1000

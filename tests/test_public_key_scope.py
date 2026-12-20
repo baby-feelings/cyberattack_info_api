@@ -76,7 +76,7 @@ class TestCrawlerLogsErrorMessage:
     def _log(self, db_session):
         t = datetime(2026, 6, 15, 19, 0, 0, tzinfo=UTC)
         db_session.add(CrawlerLog(
-            crawler_type="DEPSOPS", status="error", started_at=t, finished_at=t,
+            crawler_type="KEV", status="error", started_at=t, finished_at=t,
             duration_seconds=1.0, inserted=0, updated=0, deleted=0,
             error_message="GitHub 404: baby-feelings/private-repo",
         ))
@@ -93,3 +93,52 @@ class TestCrawlerLogsErrorMessage:
         self._log(db_session)
         res = client.get("/api/crawler-logs", headers=ADMIN)
         assert "private-repo" in res.json()[0]["error_message"]
+
+
+class TestCrawlerLogsTypes:
+    """公開キーには KEV / OSV の行だけを返す（Issue #739）。内部ジョブの情報は見せない。"""
+
+    def _logs(self, db_session):
+        t = datetime(2026, 6, 15, 19, 0, 0, tzinfo=UTC)
+        for kind in ("KEV", "OSV", "DEPSCAN", "CODESCAN", "DEPSOPS"):
+            db_session.add(CrawlerLog(
+                crawler_type=kind, status="success", started_at=t, finished_at=t,
+                duration_seconds=1.0, inserted=0, updated=0, deleted=0,
+            ))
+        db_session.commit()
+
+    @staticmethod
+    def _types(res):
+        return {row["crawler_type"] for row in res.json()}
+
+    def test_public_key_sees_only_kev_and_osv(self, client, db_session):
+        self._logs(db_session)
+        res = client.get("/api/crawler-logs", headers=PUBLIC)
+        assert res.status_code == 200
+        assert self._types(res) == {"KEV", "OSV"}
+
+    def test_public_key_cannot_ask_for_internal_type(self, client, db_session):
+        self._logs(db_session)
+        res = client.get("/api/crawler-logs?crawler_type=DEPSCAN", headers=PUBLIC)
+        assert res.status_code == 403
+
+    def test_public_key_can_ask_for_kev(self, client, db_session):
+        self._logs(db_session)
+        res = client.get("/api/crawler-logs?crawler_type=kev", headers=PUBLIC)
+        assert res.status_code == 200 and self._types(res) == {"KEV"}
+
+    def test_admin_key_sees_every_type(self, client, db_session):
+        self._logs(db_session)
+        res = client.get("/api/crawler-logs", headers=ADMIN)
+        assert self._types(res) == {"KEV", "OSV", "DEPSCAN", "CODESCAN", "DEPSOPS"}
+
+    def test_session_sees_every_type_but_not_error_message(self, client, db_session):
+        self._logs(db_session)
+        res = client.get("/api/crawler-logs", headers=_session("alice"))
+        assert res.status_code == 200
+        assert self._types(res) == {"KEV", "OSV", "DEPSCAN", "CODESCAN", "DEPSOPS"}
+        assert all(row["error_message"] is None for row in res.json())
+
+    def test_invalid_credentials_are_rejected(self, client):
+        assert client.get("/api/crawler-logs", headers={"X-API-KEY": "wrong"}).status_code == 403
+        assert client.get("/api/crawler-logs").status_code == 403

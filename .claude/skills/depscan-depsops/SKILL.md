@@ -486,8 +486,13 @@ Vite の `VITE_` 接頭辞の環境変数はビルド時にJSバンドルへ平�
 リポジトリ名・PRタイトル・資産の重要度を返す`/api/depsops`・`/api/depsops/stats`・
 `/api/depscan/assets`は、公開キーでは取得できない（Issue #737）。`require_api_key_or_session`
 （管理者キーは全件、ログインのセッションは本人所有のリポジトリだけ）で保護し、ダッシュボードは
-セッショントークンで呼ぶ。`/api/crawler-logs`の`error_message`は、公開キーには返さない
-（管理者キーのときだけ返す。内部のリポジトリ名などが混ざるため）。
+セッショントークンで呼ぶ。`/api/crawler-logs`は、公開キーには KEV・OSV の行だけを返す（DEPSCAN など内部ジョブの行は、
+管理者キーかログインのセッションだけ。公開キーで他の種別を指定すると 403）。`error_message`は、
+管理者キーのときだけ返す（内部のリポジトリ名などが混ざるため）。認証は`resolve_read_access`
+（'admin'/'session'/'public'）。ダッシュボードの「最終取得」は、保存済みのセッショントークンが
+あればそれで呼び、拒否されたら公開キーで取り直す（Issue #739）。
+ownerの絞り込みは、すべて`owner_scope.restrict_to_owner`（`startswith`+`autoescape`）に統一。
+MCPの`enforce_owner`は、決まったキーに加えて、応答の深い位置の`repo_full_name`も検証する。
 
 ## 未解決が残る典型パターンと修正の手順（2026-10の一括対応で判明）
 - **修正版なし**（`fixed_versions`が空）: `braces`・`sprintf-js`等。更新では直らない。ライブラリ側の

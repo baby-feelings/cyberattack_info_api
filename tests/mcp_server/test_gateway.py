@@ -41,6 +41,17 @@ class TestEnforceOwner:
         with pytest.raises(ToolError):
             enforce_owner(Principal("user", "alice"), payload)
 
+    def test_checks_repo_names_under_unknown_keys(self):
+        # 新しい私的ツールが、決まったキー（OWNED_ROW_KEYS）以外に他人のリポジトリを載せても、
+        # 検証の追加漏れで素通りしない（Issue #739）。深い位置も走査する
+        payload = {"summary": {"items": [{"repo_full_name": "bob/app"}]}}
+        with pytest.raises(ToolError):
+            enforce_owner(Principal("user", "alice"), payload)
+
+    def test_allows_own_repos_under_unknown_keys(self):
+        payload = {"summary": {"items": [{"repo_full_name": "alice/app"}]}}
+        enforce_owner(Principal("user", "alice"), payload)
+
     def test_allows_own_repos(self):
         enforce_owner(Principal("user", "alice"), {"data": [{"repo_full_name": "alice/app"}]})
 

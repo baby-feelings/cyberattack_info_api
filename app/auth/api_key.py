@@ -71,6 +71,33 @@ def require_public_api_key(api_key: str = Security(_api_key_header)) -> str:
     )
 
 
+def resolve_read_access(
+    api_key: str = Security(_api_key_header),
+    authorization: str = Security(bearer_header),
+) -> str:
+    """読み取り専用 API の呼び出し元を、権限の強い順に 'admin' / 'session' / 'public' で返す。
+
+    - 'admin': 管理者用 `API_KEY`
+    - 'session': GitHub ログインのセッション JWT（有効なもの）
+    - 'public': ダッシュボードの JS に埋め込まれる `PUBLIC_API_KEY`（誰でも取り出せる）
+    どれにも当たらなければ 403。公開キーでは見せられない情報の出し分けに使う（Issue #739）。
+    """
+    if api_key and hmac.compare_digest(api_key, settings.API_KEY):
+        return "admin"
+    if authorization and authorization.lower().startswith("bearer "):
+        if decode_session_token(authorization[len("bearer "):].strip()) is not None:
+            return "session"
+    public_key = settings.PUBLIC_API_KEY
+    if api_key and public_key and hmac.compare_digest(api_key, public_key):
+        return "public"
+    logger.warning("Unauthorized read API access attempt")
+    raise HTTPException(
+        status_code=status.HTTP_403_FORBIDDEN,
+        detail="Invalid or missing credentials. Provide X-API-KEY or "
+        "Authorization: Bearer <session token>.",
+    )
+
+
 def require_api_key_or_session(
     api_key: str = Security(_api_key_header),
     authorization: str = Security(bearer_header),

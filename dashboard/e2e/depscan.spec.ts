@@ -348,8 +348,11 @@ scenario('DEP-15', 'リクエストにBearerトークンが付与される（X-A
     expect(req.headers['authorization'], path).toBe('Bearer test-session-token')
     expect(req.headers['x-api-key'], path).toBeUndefined()
   }
-  // ログインユーザー向けではない公開エンドポイントは従来どおり公開キー
-  expect(api.requestsTo('/api/crawler-logs')[0].headers['x-api-key']).toBe('e2e-public-key')
+  // 「最終取得」（crawler-logs）も、ログイン中はセッショントークンで呼ぶ（公開キーには KEV・OSV の行しか
+  // 返らないため。Issue #739）
+  const [logsReq] = api.requestsTo('/api/crawler-logs')
+  expect(logsReq.headers['authorization']).toBe('Bearer test-session-token')
+  expect(logsReq.headers['x-api-key']).toBeUndefined()
   // 全件取得は API の最大 per_page=200 で行う
   expect(api.requestsTo('/api/depscan')[0].query.get('per_page')).toBe('200')
 })

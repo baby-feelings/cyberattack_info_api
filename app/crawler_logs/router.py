@@ -2,15 +2,14 @@
 
 GET /api/crawler-logs  – 実行履歴一覧（種別・件数・所要時間・成否）
 """
-import hmac
 import logging
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import status as http_status
 from sqlalchemy.orm import Session
 
-from app.auth.api_key import require_public_api_key
-from app.core.config import settings
+from app.auth.api_key import resolve_read_access
 from app.core.database import get_db
 from app.crawler_logs.models import CrawlerLog
 from app.crawler_logs.schemas import CrawlerLogOut
@@ -21,6 +20,11 @@ router = APIRouter(
     prefix="/api/crawler-logs",
     tags=["crawler-logs"],
 )
+
+# 公開キー（JS に埋め込まれ、誰でも取り出せる）に見せるクローラーの種類。
+# それ以外（DEPSCAN・CODESCAN・DEPSOPS など）は、内部のジョブの実行状況なので、
+# 管理者キーかログインのセッションにだけ見せる（Issue #739）
+PUBLIC_CRAWLER_TYPES = ("KEV", "OSV")
 
 
 def _to_out(record: CrawlerLog, *, show_error: bool) -> CrawlerLogOut:
@@ -54,7 +58,7 @@ def _to_out(record: CrawlerLog, *, show_error: bool) -> CrawlerLogOut:
 )
 def list_crawler_logs(
     db: Annotated[Session, Depends(get_db)],
-    api_key: Annotated[str, Depends(require_public_api_key)],
+    access: Annotated[str, Depends(resolve_read_access)],
     crawler_type: str | None = Query(
         None, description="絞り込み: KEV / OSV（省略時は両方）"
     ),
@@ -65,6 +69,15 @@ def list_crawler_logs(
 ) -> list[CrawlerLogOut]:
     """クローラー実行ログを新しい順に一覧返す。"""
     query = db.query(CrawlerLog)
+
+    # 公開キーには、KEV / OSV の行だけを返す（それ以外の種別を指定したら 403）
+    if access == "public":
+        if crawler_type and crawler_type.upper() not in PUBLIC_CRAWLER_TYPES:
+            raise HTTPException(
+                status_code=http_status.HTTP_403_FORBIDDEN,
+                detail="This crawler type requires an admin key or a login session.",
+            )
+        query = query.filter(CrawlerLog.crawler_type.in_(PUBLIC_CRAWLER_TYPES))
 
     # クローラー種別フィルタ（大文字統一）
     if crawler_type:
@@ -85,5 +98,5 @@ def list_crawler_logs(
         crawler_type, status, limit, len(records),
     )
     # 管理者キーのときだけ、エラー文を返す（公開キーには返さない）
-    show_error = hmac.compare_digest(api_key, settings.API_KEY)
+    show_error = access == "admin"
     return [_to_out(r, show_error=show_error) for r in records]
