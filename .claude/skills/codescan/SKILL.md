@@ -300,3 +300,18 @@ Terraform・Kubernetesは対象外（YAGNI。使うアプリが出たら`iac_rul
 - **レコード**: `rule_id`=`iac:<ルール名>`・`tool`=`"iac"`・`cwe_ids`あり・CVSSなし。メッセージに「対策:」（修正方法）を含める
 - 意図的な指摘（公開してよいルール・開発用composeの公開ポート等）は、**例外（受容・影響なし。#403）**で管理する
 - ダッシュボードは`CodescanRow.tsx`のツールバッジ（インフラ設定）
+
+## 弱い暗号の棚卸し（`crypto`。Issue #726）
+- **仕組み**: `scanners/crypto.py`の`CryptoScanner`が、自作ルール`app/codescan/crypto_rules/weak-crypto.yml`をSemgrepで実行する。
+  Semgrepの実行・変換は共通の土台`SemgrepBasedScanner`（`semgrep.py`）にあり、`SemgrepScanner`（標準ルール）と`CryptoScanner`は**兄弟**
+  （継承しない。一方の`run`をモックしても他方に効かない）。ルール・除外パス（`CRYPTO_EXCLUDED_PATHS`）・`rule_id`の接頭辞は`crypto.py`の定数
+- **検知**: MD5/SHA-1・DES/3DES/RC4/Blowfish・ECB・RSA 2048ビット未満・証明書検証の無効化（`verify=False`・`rejectUnauthorized: false`・
+  Dartの`badCertificateCallback`）・固定IV/ソルト・秘密っぽい変数名への`random`/`Math.random()`。言語はPython・JS/TS（Dartは証明書検証のみ）
+- **レコード**: `tool`=`"crypto"`・`rule_id`=`crypto:<ルール名>`・ERROR（壊れた暗号・検証の無効化・短い鍵）かWARNING（用途しだい）。
+  標準ルール（`p/security-audit`）と一部重なるが、`rule_id`が違うため別々に記録される
+- **誤検知の除外**: テスト・モック・依存・生成物のパスは検査しない。非セキュリティ用途のMD5/SHA-1は、Pythonは`usedforsecurity=False`、
+  それ以外は行末に`# nosemgrep: <ルールID>`、または例外（受容・影響なし）で管理する
+- **ルールの検証**: `tests/codescan/crypto_samples/`の`# ruleid:`（検知する）・`# ok:`（検知しない）を`semgrep --test`で検証する
+  （`test_crypto_scanner.py`。semgrepが無い環境では飛ばす）。`semgrep --test`は、ルールとサンプルを**同じフォルダ**に置かないと動かない
+- **「0件」の意味**: 検知0件は「このルールの範囲内で見つからない」であり、暗号の安全の証明ではない（TLSのプロトコル・暗号スイート、
+  証明書チェーンの署名は対象外）

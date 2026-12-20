@@ -1,0 +1,209 @@
+# 弱い暗号の使い方の検査ルール（Issue #726。CODESCAN の `crypto` スキャナーが Semgrep で読む）。
+#
+# 対象: MD5/SHA-1・DES/3DES/RC4・ECB モード・短い RSA 鍵・証明書検証の無効化・固定 IV・
+#       セキュリティ用途の弱い乱数。言語は Python・JavaScript/TypeScript（Dart は証明書検証のみ）。
+# 誤検知の扱い:
+#   - テスト・モック・依存・生成物のパスは、検査しない（`CryptoScanner` の `--exclude`。`scanners/crypto.py`）。
+#   - 非セキュリティ用途（キャッシュキー・ETag など）の MD5/SHA-1 は、
+#     Python は `usedforsecurity=False`、それ以外は行末の `# nosemgrep: <ルール ID>` で除外する。
+#   - `tests/codescan/crypto_samples/` のサンプルと、`test_crypto_rules.py` が、ルールの動作を固定する。
+# 重要度: 暗号が壊れている（ECB・DES・RC4・検証の無効化・短い鍵）は ERROR、
+#         用途で変わる（MD5/SHA-1・乱数・固定 IV）は WARNING。
+rules:
+  # ---- MD5 / SHA-1 ----
+  - id: weak-hash-python
+    languages: [python]
+    severity: WARNING
+    message: >-
+      MD5・SHA-1 は衝突が見つかっており、署名・パスワード・改ざん検知には使えません。
+      SHA-256 以上（パスワードは bcrypt・argon2）にしてください。
+      セキュリティ用途でなければ `usedforsecurity=False` を付けます。
+    metadata: {cwe: ["CWE-328: Use of Weak Hash"], owasp: ["A02:2021 - Cryptographic Failures"]}
+    patterns:
+      - pattern-either:
+          - pattern: hashlib.md5(...)
+          - pattern: hashlib.sha1(...)
+          - pattern: hashlib.new("md5", ...)
+          - pattern: hashlib.new("sha1", ...)
+      - pattern-not: hashlib.md5(..., usedforsecurity=False)
+      - pattern-not: hashlib.sha1(..., usedforsecurity=False)
+      - pattern-not: hashlib.new("md5", ..., usedforsecurity=False)
+      - pattern-not: hashlib.new("sha1", ..., usedforsecurity=False)
+  - id: weak-hash-js
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: >-
+      MD5・SHA-1 は衝突が見つかっており、署名・パスワード・改ざん検知には使えません。
+      SHA-256 以上（パスワードは bcrypt・argon2）にしてください。
+    metadata: {cwe: ["CWE-328: Use of Weak Hash"], owasp: ["A02:2021 - Cryptographic Failures"]}
+    pattern-either:
+      - pattern: $C.createHash("md5")
+      - pattern: $C.createHash("sha1")
+      - pattern: $C.createHmac("md5", ...)
+      - pattern: $C.createHmac("sha1", ...)
+  # ---- DES / 3DES / RC4 / Blowfish ----
+  - id: weak-cipher-python
+    languages: [python]
+    severity: ERROR
+    message: >-
+      DES・3DES・RC4・Blowfish は、鍵や状態が短く、現在は安全ではありません。AES-GCM か ChaCha20-Poly1305 にしてください。
+    metadata: {cwe: ["CWE-327: Use of a Broken or Risky Cryptographic Algorithm"], owasp: ["A02:2021 - Cryptographic Failures"]}
+    pattern-either:
+      - pattern: DES.new(...)
+      - pattern: DES3.new(...)
+      - pattern: ARC4.new(...)
+      - pattern: ARC2.new(...)
+      - pattern: Blowfish.new(...)
+      - pattern: algorithms.TripleDES(...)
+      - pattern: algorithms.ARC4(...)
+      - pattern: algorithms.Blowfish(...)
+  - id: weak-cipher-js
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: >-
+      DES・3DES・RC4 は安全ではありません。`createCipher` は固定の IV で鍵も弱く、廃止されています。AES-GCM にしてください。
+    metadata: {cwe: ["CWE-327: Use of a Broken or Risky Cryptographic Algorithm"], owasp: ["A02:2021 - Cryptographic Failures"]}
+    patterns:
+      - pattern-either:
+          - pattern: $C.createCipheriv($ALG, ...)
+          - pattern: $C.createDecipheriv($ALG, ...)
+      - metavariable-regex:
+          metavariable: $ALG
+          regex: '^["''](?i)(des|des3|des-.*|des-ede.*|rc4.*|rc2.*|bf.*|blowfish.*)["'']$'
+  # ---- ECB モード ----
+  - id: ecb-mode-python
+    languages: [python]
+    severity: ERROR
+    message: >-
+      ECB は同じ平文が同じ暗号文になり、データの構造が漏れます。GCM などの認証付きモードにしてください。
+    metadata: {cwe: ["CWE-327: Use of a Broken or Risky Cryptographic Algorithm"], owasp: ["A02:2021 - Cryptographic Failures"]}
+    pattern-either:
+      - pattern: $M.MODE_ECB
+      - pattern: modes.ECB(...)
+  - id: ecb-mode-js
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: >-
+      ECB は同じ平文が同じ暗号文になり、データの構造が漏れます。GCM などの認証付きモードにしてください。
+    metadata: {cwe: ["CWE-327: Use of a Broken or Risky Cryptographic Algorithm"], owasp: ["A02:2021 - Cryptographic Failures"]}
+    patterns:
+      - pattern-either:
+          - pattern: $C.createCipheriv($ALG, ...)
+          - pattern: $C.createDecipheriv($ALG, ...)
+      - metavariable-regex:
+          metavariable: $ALG
+          regex: '^["''](?i).*-ecb["'']$'
+  # ---- 短い RSA 鍵（2048 ビット未満） ----
+  - id: short-rsa-key-python
+    languages: [python]
+    severity: ERROR
+    message: RSA 鍵は 2048 ビット以上にしてください（1024 ビット以下は破られるおそれがあります）。
+    metadata: {cwe: ["CWE-326: Inadequate Encryption Strength"], owasp: ["A02:2021 - Cryptographic Failures"]}
+    patterns:
+      - pattern-either:
+          - pattern: rsa.generate_private_key(..., key_size=$N, ...)
+          - pattern: RSA.generate($N, ...)
+          - pattern: rsa.newkeys($N, ...)
+      - metavariable-comparison:
+          metavariable: $N
+          comparison: $N < 2048
+  - id: short-rsa-key-js
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: RSA 鍵は 2048 ビット以上にしてください（1024 ビット以下は破られるおそれがあります）。
+    metadata: {cwe: ["CWE-326: Inadequate Encryption Strength"], owasp: ["A02:2021 - Cryptographic Failures"]}
+    patterns:
+      - pattern: '$C.generateKeyPairSync("rsa", {..., modulusLength: $N, ...})'
+      - metavariable-comparison:
+          metavariable: $N
+          comparison: $N < 2048
+  # ---- 証明書検証の無効化 ----
+  - id: tls-verify-disabled-python
+    languages: [python]
+    severity: ERROR
+    message: >-
+      証明書の検証を無効にすると、中間者攻撃を受けます。検証を有効に戻し、必要なら自己署名の CA を `verify=` に渡してください。
+    metadata: {cwe: ["CWE-295: Improper Certificate Validation"], owasp: ["A07:2021 - Identification and Authentication Failures"]}
+    pattern-either:
+      - pattern: $F(..., verify=False, ...)
+      - pattern: ssl._create_unverified_context(...)
+      - pattern: $CTX.verify_mode = ssl.CERT_NONE
+      - pattern: $CTX.check_hostname = False
+  - id: tls-verify-disabled-js
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: >-
+      証明書の検証を無効にすると、中間者攻撃を受けます。`rejectUnauthorized: false`・`NODE_TLS_REJECT_UNAUTHORIZED=0` をやめてください。
+    metadata: {cwe: ["CWE-295: Improper Certificate Validation"], owasp: ["A07:2021 - Identification and Authentication Failures"]}
+    pattern-either:
+      - pattern: "{..., rejectUnauthorized: false, ...}"
+      - pattern: process.env.NODE_TLS_REJECT_UNAUTHORIZED = "0"
+  - id: tls-verify-disabled-dart
+    languages: [dart]
+    severity: ERROR
+    message: >-
+      `badCertificateCallback` が常に true を返すと、すべての証明書を受け入れ、中間者攻撃を受けます。
+    metadata: {cwe: ["CWE-295: Improper Certificate Validation"], owasp: ["A07:2021 - Identification and Authentication Failures"]}
+    pattern: $C.badCertificateCallback = ($A, $B, $D) => true
+  # ---- 固定 IV ----
+  - id: static-iv-python
+    languages: [python]
+    severity: WARNING
+    message: >-
+      IV・nonce を固定値にすると、同じ平文が同じ暗号文になり、GCM では鍵も漏れます。暗号化のたびに `os.urandom` で作ってください。
+    metadata: {cwe: ["CWE-329: Generation of Predictable IV with CBC Mode"], owasp: ["A02:2021 - Cryptographic Failures"]}
+    pattern-either:
+      - pattern: AES.new($KEY, $MODE, "...")
+      - pattern: AES.new($KEY, $MODE, b"...")
+      - pattern: AES.new($KEY, $MODE, iv="...")
+      - pattern: AES.new($KEY, $MODE, iv=b"...")
+      - pattern: AES.new($KEY, $MODE, nonce=b"...")
+      - pattern: modes.CBC(b"...")
+      - pattern: modes.GCM(b"...")
+  - id: static-iv-js
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: >-
+      IV を固定値にすると、同じ平文が同じ暗号文になります。暗号化のたびに `crypto.randomBytes` で作ってください。
+    metadata: {cwe: ["CWE-329: Generation of Predictable IV with CBC Mode"], owasp: ["A02:2021 - Cryptographic Failures"]}
+    pattern-either:
+      - pattern: $C.createCipheriv($ALG, $KEY, "...")
+      - pattern: $C.createCipheriv($ALG, $KEY, Buffer.from("...", ...))
+  # ---- 固定ソルト ----
+  - id: static-salt-python
+    languages: [python]
+    severity: WARNING
+    message: ソルトを固定値にすると、同じパスワードが同じハッシュになります。ユーザーごとに `os.urandom(16)` で作ってください。
+    metadata: {cwe: ["CWE-760: Use of a One-Way Hash with a Predictable Salt"], owasp: ["A02:2021 - Cryptographic Failures"]}
+    pattern-either:
+      - pattern: hashlib.pbkdf2_hmac($H, $P, "...", ...)
+      - pattern: hashlib.pbkdf2_hmac($H, $P, b"...", ...)
+      - pattern: hashlib.scrypt($P, salt=b"...", ...)
+  # ---- セキュリティ用途の弱い乱数 ----
+  - id: weak-random-python
+    languages: [python]
+    severity: WARNING
+    message: >-
+      `random` は予測できます。トークン・パスワード・ソルト・ワンタイムコードには `secrets` を使ってください。
+    metadata: {cwe: ["CWE-338: Use of Cryptographically Weak PRNG"], owasp: ["A02:2021 - Cryptographic Failures"]}
+    patterns:
+      - pattern-either:
+          - pattern: $V = random.$F(...)
+          - pattern: $V = "...".join(random.$F(...) for ... in ...)
+      - metavariable-regex:
+          metavariable: $V
+          regex: '(?i).*(token|secret|password|passwd|salt|nonce|otp|api_?key|session|csrf|reset).*'
+  - id: weak-random-js
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: >-
+      `Math.random()` は予測できます。トークン・パスワード・ソルト・ワンタイムコードには `crypto.randomBytes`・`crypto.getRandomValues` を使ってください。
+    metadata: {cwe: ["CWE-338: Use of Cryptographically Weak PRNG"], owasp: ["A02:2021 - Cryptographic Failures"]}
+    patterns:
+      - pattern-either:
+          - pattern: const $V = <... Math.random() ...>
+          - pattern: let $V = <... Math.random() ...>
+          - pattern: $V = <... Math.random() ...>
+      - metavariable-regex:
+          metavariable: $V
+          regex: '(?i).*(token|secret|password|passwd|salt|nonce|otp|api_?key|session|csrf|reset).*'

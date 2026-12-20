@@ -12,6 +12,7 @@ _SEVERITY_ORDER = ("ERROR", "WARNING", "INFO")
 # スキャナー名（検知の "tool"）の表示名
 _TOOL_LABELS = {
     "semgrep": "Semgrep",
+    "crypto": "弱い暗号",
     "gitleaks": "Gitleaks",
     "zizmor": "Zizmor",
     "iac": "インフラ設定",

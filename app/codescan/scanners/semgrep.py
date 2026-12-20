@@ -4,6 +4,7 @@ import json
 import logging
 import os
 import subprocess
+from abc import ABC
 from typing import Any
 
 from app.codescan.cvss import calculate_base_score
@@ -23,10 +24,35 @@ _SEMGREP_SUBPROCESS_TIMEOUT_SECONDS = 300
 _SEMGREP_RULE_TIMEOUT_SECONDS = "120"
 
 
-class SemgrepScanner(Scanner):
-    """Semgrep（`p/security-audit` + `p/secrets`）によるコードパターン検知。"""
+class SemgrepBasedScanner(Scanner, ABC):
+    """Semgrep を実行して `CodeFinding` 相当のレコードにする、共通の土台（Template Method）。
 
-    name = "semgrep"
+    ルールの集合（`configs`）・検査しないパス（`excludes`）・ルール ID の整形（`rule_id_of`）を
+    サブクラスで差し替える。標準ルールの `SemgrepScanner` と、弱い暗号の `CryptoScanner` は
+    兄弟であり、互いの継承関係を持たない（一方の `run` をモックしても、他方に影響しない）。
+    """
+
+    #: Semgrep に渡すルールの集合（レジストリの名前、またはルールファイルのパス）
+    configs: tuple[str, ...]
+    #: 検査しないパスのパターン（`--exclude`）。空なら除外しない
+    excludes: tuple[str, ...] = ()
+
+    @staticmethod
+    def rule_id_of(check_id: str) -> str:
+        """Semgrep の `check_id` を、保存する `rule_id` にする（既定はそのまま）。"""
+        return check_id
+
+    def command(self, target_dir: str) -> list[str]:
+        """実行する Semgrep のコマンド行を組み立てる（引数は固定値と一時ディレクトリのみ）。"""
+        return [
+            "semgrep",
+            *(f"--config={config}" for config in self.configs),
+            *(f"--exclude={pattern}" for pattern in self.excludes),
+            "--json",
+            "--timeout", _SEMGREP_RULE_TIMEOUT_SECONDS,
+            "--quiet",
+            target_dir,
+        ]
 
     def run(self, target_dir: str) -> dict[str, Any]:
         """Semgrep を実行し JSON 出力をパースして返す薄いラッパー。
@@ -39,15 +65,7 @@ class SemgrepScanner(Scanner):
         # S603/S607: semgrep は Dockerfile が /usr/local/bin に symlink する専用 venv の CLI を
         # PATH 経由で呼ぶ設計（引数は固定値と一時ディレクトリのみで、ユーザー入力を含まない）
         result = subprocess.run(  # noqa: S603
-            [  # noqa: S607
-                "semgrep",
-                "--config=p/security-audit",
-                "--config=p/secrets",
-                "--json",
-                "--timeout", _SEMGREP_RULE_TIMEOUT_SECONDS,
-                "--quiet",
-                target_dir,
-            ],
+            self.command(target_dir),
             capture_output=True,
             timeout=_SEMGREP_SUBPROCESS_TIMEOUT_SECONDS,
             text=True,
@@ -101,7 +119,7 @@ class SemgrepScanner(Scanner):
                 "file_path": rel_path,
                 "line_start": int(item.get("start", {}).get("line", 0)),
                 "line_end": int(item.get("end", {}).get("line", 0)),
-                "rule_id": str(item.get("check_id", "")),
+                "rule_id": self.rule_id_of(str(item.get("check_id", ""))),
                 "message": str(extra.get("message") or "").strip(),
                 "severity": severity,
                 "cwe_ids": cwe_list,
@@ -109,8 +127,15 @@ class SemgrepScanner(Scanner):
                 "code_snippet": snippet,
                 "cvss_score": cvss_score,
                 "cvss_vector": cvss_vector,
-                "tool": "semgrep",
+                "tool": self.name,
                 "detected_at": now,
             })
 
         return records
+
+
+class SemgrepScanner(SemgrepBasedScanner):
+    """Semgrep の標準ルール（`p/security-audit` + `p/secrets`）によるコードパターン検知。"""
+
+    name = "semgrep"
+    configs = ("p/security-audit", "p/secrets")
