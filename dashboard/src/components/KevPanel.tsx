@@ -12,6 +12,7 @@ import { WatchKeywords } from './shared/WatchKeywords'
 import { CollapsibleSection } from './shared/CollapsibleSection'
 import { KEV_TEXT as T } from './kev/kevPanelConfig'
 import { KevHeader, KevTable } from './kev/KevSections'
+import { ChartPalette } from '../theme/chartColors'
 
 export function KevPanel() {
   const {
@@ -25,7 +26,7 @@ export function KevPanel() {
   const periodLabel = T.periodLabel(period)
 
   return (
-    <div className="rounded-2xl border border-slate-800 bg-slate-900 p-6 shadow-lg flex flex-col gap-5">
+    <div className="rounded-ui border border-line bg-surface p-6 shadow-lg flex flex-col gap-5">
       <KevHeader busy={loading || statsLoading} onReload={reload} />
 
       {/* グラフ。最初は表示し、見出しを押すと閉じられる */}
@@ -33,10 +34,10 @@ export function KevPanel() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <VendorBarChart stats={stats} loading={statsLoading} />
           <MonthlyBarChart
-            icon={<BarChart2 size={13} className="text-slate-400" />}
+            icon={<BarChart2 size={13} className="text-ink-muted" />}
             title={T.monthlyTitle}
             data={recentMonths(stats?.monthly_trend ?? [])}
-            barColor="#7c3aed"
+            barColor={ChartPalette.color('accent')}
             height={160}
             loading={statsLoading}
           />
@@ -51,7 +52,7 @@ export function KevPanel() {
           onChange={handleSearch}
           onClear={() => handleSearch('')}
           placeholder={T.searchPlaceholder}
-          searchIcon={<Search size={11} className="text-slate-500 shrink-0" />}
+          searchIcon={<Search size={11} className="text-ink-muted shrink-0" />}
           clearIcon={<X size={10} />}
         />
       </div>

@@ -45,7 +45,7 @@ export function LastFetched({ crawlerType }: { crawlerType: FetchedCrawlerType }
             <time dateTime={(state === 'failed' ? latest : lastSuccess)?.finished_at}>{headline}</time>
           ) : headline}
         </p>
-        {detail && <p className="mt-0.5 text-xs tabular-nums text-slate-400">{detail}</p>}
+        {detail && <p className="mt-0.5 text-xs tabular-nums text-ink-muted">{detail}</p>}
       </div>
     </div>
   )

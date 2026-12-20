@@ -13,7 +13,7 @@ export function ReloadButton({ onReload, busy, label = '再読み込み' }: {
       type="button"
       onClick={onReload}
       disabled={busy}
-      className="shrink-0 text-slate-500 hover:text-slate-300 transition-colors disabled:opacity-40 p-1 rounded"
+      className="shrink-0 text-ink-muted hover:text-ink transition-colors disabled:opacity-40 p-1 rounded-ui"
       title={label}
       aria-label={label}
     >

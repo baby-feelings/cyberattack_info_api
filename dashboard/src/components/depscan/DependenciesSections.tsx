@@ -6,10 +6,10 @@ import { DEPENDENCIES_TEXT as T, ECOSYSTEMS, INPUT_CLS, TH } from './dependencie
 // 未解決の検知がある版は赤く目立たせる（対応が必要な版を一目で区別するため）
 export function OpenVulnBadge({ count }: { count: number | null }) {
   if (!count) {
-    return <span className="text-[10px] text-slate-600">{T.noFinding}</span>
+    return <span className="text-[10px] text-ink-muted">{T.noFinding}</span>
   }
   return (
-    <span className="inline-block px-1.5 py-0.5 rounded text-xs font-medium bg-red-500/15 text-red-400 border border-red-500/30 whitespace-nowrap">
+    <span className="inline-block px-1.5 py-0.5 rounded-ui text-xs font-medium bg-sev-alert/15 text-sev-alert border border-sev-alert/30 whitespace-nowrap">
       {T.openFindings(count)}
     </span>
   )
@@ -18,11 +18,11 @@ export function OpenVulnBadge({ count }: { count: number | null }) {
 // 左のアプリ一覧に出すバッジ。脆弱性のある依存の数を目立たせ、無いアプリは依存の総数を薄く出す
 export function RepoBadge({ stat }: { stat: RepoDependencyRepoStat }) {
   if (stat.vulnerable === 0) {
-    return <span className="text-slate-500 tabular-nums" title={T.repoTotalTitle}>{stat.total}</span>
+    return <span className="text-ink-muted tabular-nums" title={T.repoTotalTitle}>{stat.total}</span>
   }
   return (
     <span
-      className="px-1.5 rounded-full bg-red-500/15 text-red-400 font-semibold tabular-nums"
+      className="px-1.5 rounded-full bg-sev-alert/15 text-sev-alert font-semibold tabular-nums"
       title={T.repoVulnerableTitle}
     >
       {stat.vulnerable}
@@ -47,7 +47,7 @@ export function DependenciesSearchForm({
 }) {
   return (
     <form onSubmit={onSubmit} className="flex flex-wrap items-end gap-3" role="search">
-      <label className="flex flex-col gap-1 text-xs text-slate-400">
+      <label className="flex flex-col gap-1 text-xs text-ink-muted">
         {T.packageName}
         <input
           type="text"
@@ -57,7 +57,7 @@ export function DependenciesSearchForm({
           className={`${INPUT_CLS} w-48`}
         />
       </label>
-      <label className="flex flex-col gap-1 text-xs text-slate-400">
+      <label className="flex flex-col gap-1 text-xs text-ink-muted">
         {T.version}
         <input
           type="text"
@@ -67,7 +67,7 @@ export function DependenciesSearchForm({
           className={`${INPUT_CLS} w-32`}
         />
       </label>
-      <label className="flex flex-col gap-1 text-xs text-slate-400">
+      <label className="flex flex-col gap-1 text-xs text-ink-muted">
         {T.ecosystem}
         <select
           value={ecosystem ?? ''}
@@ -80,7 +80,7 @@ export function DependenciesSearchForm({
       </label>
       <button
         type="submit"
-        className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium whitespace-nowrap bg-violet-600 text-white hover:bg-violet-500 transition-colors"
+        className="flex items-center gap-1.5 px-3 py-1.5 rounded-ui text-sm font-medium whitespace-nowrap bg-accent text-canvas hover:bg-accent/85 transition-colors"
       >
         <Search size={14} />
         {T.search}
@@ -89,10 +89,10 @@ export function DependenciesSearchForm({
         type="button"
         onClick={onToggleVulnerable}
         aria-pressed={vulnerableOnly}
-        className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap border transition-colors ${
+        className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-ui text-xs font-medium whitespace-nowrap border transition-colors ${
           vulnerableOnly
-            ? 'bg-red-500/15 text-red-400 border-red-500/30'
-            : 'bg-slate-800/60 text-slate-500 border-slate-700 hover:text-slate-300'
+            ? 'bg-sev-alert/15 text-sev-alert border-sev-alert/30'
+            : 'bg-line/60 text-ink-muted border-line hover:text-ink'
         }`}
       >
         <Bug size={12} />
@@ -108,7 +108,7 @@ export function DependenciesTable({ items, showRepo }: { items: RepoDependencyOu
     <div className="overflow-x-auto -mx-1 px-1">
       <table aria-label={T.tableLabel} className="w-full text-sm min-w-[640px]">
         <thead>
-          <tr className="border-b border-slate-800">
+          <tr className="border-b border-line">
             {showRepo && <th className={`${TH} w-52`}>{T.columns.app}</th>}
             <th className={`${TH} w-48`}>{T.columns.package}</th>
             <th className={`${TH} w-28`}>{T.columns.version}</th>
@@ -116,21 +116,21 @@ export function DependenciesTable({ items, showRepo }: { items: RepoDependencyOu
             <th className={TH}>{T.columns.lockfile}</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-slate-800/60">
+        <tbody className="divide-y divide-line/60">
           {items.map(item => (
             <tr key={`${item.repo_full_name}-${item.ecosystem}-${item.package_name}-${item.version}-${item.manifest_path}`}>
               {showRepo && (
                 <td className="py-2.5 pr-3">
-                  <p className="text-slate-300 text-xs truncate max-w-[220px]">{item.repo_full_name}</p>
+                  <p className="text-ink text-xs truncate max-w-[220px]">{item.repo_full_name}</p>
                 </td>
               )}
               <td className="py-2.5 pr-3">
-                <p className="text-slate-200 text-xs break-all">{item.package_name}</p>
-                <p className="text-[10px] text-slate-500">{item.ecosystem}</p>
+                <p className="text-ink text-xs break-all">{item.package_name}</p>
+                <p className="text-[10px] text-ink-muted">{item.ecosystem}</p>
               </td>
-              <td className="py-2.5 pr-3 text-xs text-slate-300 tabular-nums">{item.version}</td>
+              <td className="py-2.5 pr-3 text-xs text-ink tabular-nums">{item.version}</td>
               <td className="py-2.5 pr-3"><OpenVulnBadge count={item.open_vulnerabilities} /></td>
-              <td className="py-2.5 text-xs text-slate-500 break-all">{item.manifest_path}</td>
+              <td className="py-2.5 text-xs text-ink-muted break-all">{item.manifest_path}</td>
             </tr>
           ))}
         </tbody>

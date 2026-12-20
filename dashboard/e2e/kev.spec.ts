@@ -330,7 +330,7 @@ scenario('KEV-14', '自分のスタックのキーワードを登録すると、
   await expect(group.getByRole('button', { name: /^cisco\s*\d+$/ })).toBeVisible()
   await page.getByRole('textbox', { name: 'キーワードを追加' }).fill('nginx')
   await page.getByRole('textbox', { name: 'キーワードを追加' }).press('Enter')
-  await expect(group.getByRole('button', { name: /^nginx\s*\d+$/ }).getByText('0')).toHaveClass(/text-emerald-400/)
+  await expect(group.getByRole('button', { name: /^nginx\s*\d+$/ }).getByText('0')).toHaveClass(/text-accent/)
 
   // 削除できる
   await group.getByRole('button', { name: 'nginxを削除' }).click()

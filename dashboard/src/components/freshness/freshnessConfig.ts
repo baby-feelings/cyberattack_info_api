@@ -57,8 +57,8 @@ export const FRESHNESS_TEXT = {
 
 // 状態ごとの見た目（Tailwind のクラス）。異常のときだけ点を脈打たせる（動きを減らす設定では止める）
 export const FRESHNESS_STYLE: Record<FreshnessState, { dot: string; text: string }> = {
-  fresh: { dot: 'bg-emerald-400', text: 'text-slate-300' },
-  stale: { dot: 'bg-amber-400 motion-safe:animate-pulse', text: 'text-amber-300' },
-  failed: { dot: 'bg-red-400 motion-safe:animate-pulse', text: 'text-red-300' },
-  unknown: { dot: 'bg-slate-600', text: 'text-slate-500' },
+  fresh: { dot: 'bg-accent', text: 'text-ink' },
+  stale: { dot: 'bg-sev-notice motion-safe:animate-pulse', text: 'text-sev-notice' },
+  failed: { dot: 'bg-sev-alert motion-safe:animate-pulse', text: 'text-sev-alert' },
+  unknown: { dot: 'bg-line', text: 'text-ink-muted' },
 }

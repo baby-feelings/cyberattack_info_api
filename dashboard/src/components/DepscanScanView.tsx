@@ -53,16 +53,16 @@ export function DepscanScanView({ session, onSessionExpired }: {
   return (
     <div className="flex flex-col gap-3">
       {scanStatus?.status === 'error' && (
-        <div className="flex items-center gap-2 text-xs text-red-400 bg-red-950/40 border border-red-800/50 rounded-lg px-3 py-2">
+        <div className="flex items-center gap-2 text-xs text-sev-alert bg-sev-alert/40 border border-sev-alert/50 rounded-ui px-3 py-2">
           <AlertTriangle size={13} className="shrink-0" />
           <span>スキャン中にエラーが発生しました: {scanStatus.error_message ?? '不明なエラー'}</span>
         </div>
       )}
 
       {isScanning ? (
-        <div className="rounded-2xl border border-slate-800 bg-slate-900 p-10 shadow-lg flex flex-col items-center gap-3 text-center">
-          <Loader2 size={24} className="text-violet-400 animate-spin" />
-          <p className="text-sm text-slate-400">
+        <div className="rounded-ui border border-line bg-surface p-10 shadow-lg flex flex-col items-center gap-3 text-center">
+          <Loader2 size={24} className="text-accent animate-spin" />
+          <p className="text-sm text-ink-muted">
             {session.username} のリポジトリをスキャン中です…しばらくお待ちください
           </p>
         </div>

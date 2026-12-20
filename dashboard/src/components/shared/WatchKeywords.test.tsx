@@ -21,8 +21,8 @@ function setup(overrides: Partial<Parameters<typeof WatchKeywords>[0]> = {}) {
 describe('WatchKeywords', () => {
   it('shows a count for each keyword: red when there are hits, green for zero', () => {
     setup()
-    expect(screen.getByText('3')).toHaveClass('text-red-400')
-    expect(screen.getByText('0')).toHaveClass('text-emerald-400')
+    expect(screen.getByText('3')).toHaveClass('text-sev-alert')
+    expect(screen.getByText('0')).toHaveClass('text-accent')
     expect(screen.getByText('33')).toBeInTheDocument()
   })
 

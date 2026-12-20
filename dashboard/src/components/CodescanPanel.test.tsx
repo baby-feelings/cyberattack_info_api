@@ -159,7 +159,7 @@ describe('CodescanPanel', () => {
 
     render(<CodescanPanel />)
     await waitFor(() => expect(screen.getByText('9.1')).toBeInTheDocument())
-    expect(screen.getByText('9.1').className).toContain('bg-red-600')
+    expect(screen.getByText('9.1').className).toContain('bg-sev-alert')
   })
 
   it('shows "未算出" when CVSS score is null', async () => {

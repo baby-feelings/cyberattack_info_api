@@ -4,7 +4,7 @@ import { OsvRow } from './OsvRow'
 import type { OsvVulnerabilityOut } from '../../api/client'
 
 const SEVERITY_CLS: Record<string, string> = {
-  CRITICAL: 'bg-red-500/15 text-red-400 border-red-500/30',
+  CRITICAL: 'bg-sev-alert/15 text-sev-alert border-sev-alert/30',
 }
 
 function makeItem(overrides: Partial<OsvVulnerabilityOut> = {}): OsvVulnerabilityOut {

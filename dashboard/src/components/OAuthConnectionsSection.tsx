@@ -52,10 +52,10 @@ export function OAuthConnectionsSection({ authToken }: { authToken: string }) {
   }
 
   return (
-    <div className="pt-5 border-t border-slate-800 space-y-3">
+    <div className="pt-5 border-t border-line space-y-3">
       <div>
-        <h3 className="text-sm font-medium text-slate-200 mb-1">OAuth で接続（推奨）</h3>
-        <p className="text-xs text-slate-500 leading-relaxed">
+        <h3 className="text-sm font-medium text-ink mb-1">OAuth で接続（推奨）</h3>
+        <p className="text-xs text-ink-muted leading-relaxed">
           AIエージェント（Claude Code など）を、トークンの貼り付けなしで接続できます。
           次のコマンドで登録し、初回の接続時にブラウザで許可してください。
           アクセス権は自動で更新されます。
@@ -64,17 +64,17 @@ export function OAuthConnectionsSection({ authToken }: { authToken: string }) {
 
       <code
         aria-label="OAuth の登録コマンド"
-        className="block px-3 py-2 rounded-lg bg-slate-800 border border-slate-700 text-xs text-slate-200 font-mono break-all select-all"
+        className="block px-3 py-2 rounded-ui bg-line border border-line text-xs text-ink font-mono break-all select-all"
       >
         {ADD_COMMAND}
       </code>
 
-      {error && <p className="text-xs text-rose-400">{error}</p>}
+      {error && <p className="text-xs text-sev-alert">{error}</p>}
 
       {connections.length > 0 && (
         <div>
-          <h4 className="text-xs text-slate-500 mb-1">接続中のアプリ</h4>
-          <p className="text-xs text-slate-500 leading-relaxed mb-1.5">
+          <h4 className="text-xs text-ink-muted mb-1">接続中のアプリ</h4>
+          <p className="text-xs text-ink-muted leading-relaxed mb-1.5">
             アプリ名は登録時の自己申告で、確認されたものではありません。
             心当たりがない接続は解除してください。
             接続後に一度も使われない接続は、{UNUSED_DAYS}日後に自動で解除されます。
@@ -83,23 +83,23 @@ export function OAuthConnectionsSection({ authToken }: { authToken: string }) {
             {connections.map((c) => (
               <li
                 key={c.client_id}
-                className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-slate-800/60 border border-slate-800"
+                className="flex items-center justify-between gap-2 px-3 py-2 rounded-ui bg-line/60 border border-line"
               >
                 <div className="min-w-0 text-xs leading-relaxed">
-                  <div className="text-slate-200 break-words">{c.client_name}</div>
-                  <div className="text-slate-500">
+                  <div className="text-ink break-words">{c.client_name}</div>
+                  <div className="text-ink-muted">
                     {c.connected_at ? `接続 ${dateOf(c.connected_at)}` : ''}
                     {' '}・
                     {c.last_used_at
                       ? `最終使用 ${dateOf(c.last_used_at)}`
-                      : <span className="text-amber-400/90">未使用</span>}
+                      : <span className="text-sev-notice/90">未使用</span>}
                     {c.expires_at ? ` ・許可の期限 ${dateOf(c.expires_at)}` : ''}
                   </div>
                 </div>
                 <button
                   onClick={() => void handleDisconnect(c)}
                   aria-label={`${c.client_name} の接続を解除する`}
-                  className="shrink-0 px-2.5 py-1 rounded-md border border-slate-700 hover:border-rose-500/60 hover:text-rose-400 text-slate-400 text-xs transition-colors"
+                  className="shrink-0 px-2.5 py-1 rounded-ui border border-line hover:border-sev-alert/60 hover:text-sev-alert text-ink-muted text-xs transition-colors"
                 >
                   接続解除
                 </button>

@@ -8,9 +8,9 @@ export function CollapsibleSection({ summary, children }: { summary: string; chi
     <details
       open={open}
       onToggle={e => setOpen(e.currentTarget.open)}
-      className="border-b border-slate-800 pb-3"
+      className="border-b border-line pb-3"
     >
-      <summary className="cursor-pointer text-xs text-slate-500 hover:text-slate-300 select-none">
+      <summary className="cursor-pointer text-xs text-ink-muted hover:text-ink select-none">
         {summary}
       </summary>
       {open && <div className="mt-3">{children}</div>}

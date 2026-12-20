@@ -12,15 +12,15 @@ import {
 } from './grouping'
 
 const REACHABILITY_LABELS: Record<string, { label: string; cls: string }> = {
-  reachable: { label: '到達可能', cls: 'bg-red-500/15 text-red-400 border-red-500/30' },
-  unreachable: { label: '未使用の可能性', cls: 'bg-slate-700/40 text-slate-400 border-slate-600' },
-  unknown: { label: '不明', cls: 'bg-slate-800 text-slate-500 border-slate-700' },
+  reachable: { label: '到達可能', cls: 'bg-sev-alert/15 text-sev-alert border-sev-alert/30' },
+  unreachable: { label: '未使用の可能性', cls: 'bg-line/40 text-ink-muted border-line' },
+  unknown: { label: '不明', cls: 'bg-line text-ink-muted border-line' },
 }
 
 function ReachabilityBadge({ reachability }: { reachability: string | null }) {
   const info = REACHABILITY_LABELS[reachability ?? 'unknown'] ?? REACHABILITY_LABELS.unknown
   return (
-    <span className={`inline-block px-1.5 py-0.5 rounded text-[10px] font-medium border whitespace-nowrap ${info.cls}`}>
+    <span className={`inline-block px-1.5 py-0.5 rounded-ui text-[10px] font-medium border whitespace-nowrap ${info.cls}`}>
       {info.label}
     </span>
   )
@@ -32,13 +32,13 @@ function ReachabilityBadge({ reachability }: { reachability: string | null }) {
 function RepoVisibilityBadge({ visibility }: { visibility: 'public' | 'private' | null }) {
   if (visibility === null) return null
   return visibility === 'public' ? (
-    <span className="inline-block px-1 py-0.5 rounded text-[9px] font-medium bg-amber-500/15 text-amber-400 border border-amber-500/30 whitespace-nowrap">
+    <span className="inline-block px-1 py-0.5 rounded-ui text-[9px] font-medium bg-sev-notice/15 text-sev-notice border border-sev-notice/30 whitespace-nowrap">
       Public
     </span>
   ) : (
     <span
       title="非公開リポジトリです。GitHub のリンクは、サインインしていないと 404 になります"
-      className="inline-block px-1 py-0.5 rounded text-[9px] font-medium bg-slate-700/40 text-slate-500 border border-slate-600 whitespace-nowrap"
+      className="inline-block px-1 py-0.5 rounded-ui text-[9px] font-medium bg-line/40 text-ink-muted border border-line whitespace-nowrap"
     >
       Private
     </span>
@@ -64,7 +64,7 @@ function MaliciousBadge({ show }: { show: boolean }) {
   return (
     <span
       title="脆弱性ではなくマルウェアです。該当バージョンを削除し、認証情報を再発行してください"
-      className="inline-flex items-center px-1 py-0.5 rounded text-[9px] font-bold bg-fuchsia-500/20 text-fuchsia-300 border border-fuchsia-500/50 whitespace-nowrap"
+      className="inline-flex items-center px-1 py-0.5 rounded-ui text-[9px] font-bold bg-sev-critical/20 text-sev-critical border border-sev-critical/50 whitespace-nowrap"
     >
       🛑 悪意あり
     </span>
@@ -76,7 +76,7 @@ function MaliciousBadge({ show }: { show: boolean }) {
 function KevListedBadge({ show }: { show: boolean }) {
   if (!show) return null
   return (
-    <span className="inline-flex items-center px-1 py-0.5 rounded text-[9px] font-bold bg-red-500/20 text-red-400 border border-red-500/40 whitespace-nowrap">
+    <span className="inline-flex items-center px-1 py-0.5 rounded-ui text-[9px] font-bold bg-sev-alert/20 text-sev-alert border border-sev-alert/40 whitespace-nowrap">
       KEV
     </span>
   )
@@ -89,7 +89,7 @@ function PriorityReasonBadges({ reasons }: { reasons: string[] }) {
       {reasons.map(reason => (
         <span
           key={reason}
-          className="inline-block px-1 py-0.5 rounded text-[9px] font-medium bg-violet-500/15 text-violet-400 border border-violet-500/30 whitespace-nowrap"
+          className="inline-block px-1 py-0.5 rounded-ui text-[9px] font-medium bg-accent/15 text-accent border border-accent/30 whitespace-nowrap"
         >
           {PRIORITY_REASON_LABELS[reason] ?? reason}
         </span>
@@ -129,7 +129,7 @@ export function DepscanGroupRow({
     <>
       <tr
         aria-expanded={open}
-        className="hover:bg-slate-800/40 transition-colors cursor-pointer"
+        className="hover:bg-line/40 transition-colors cursor-pointer"
         onClick={() => setOpen(o => !o)}
       >
         <td className="py-2.5 pr-3 w-20">
@@ -141,7 +141,7 @@ export function DepscanGroupRow({
               <ExceptionTag exception={group.findings[0].exception} />
             )}
           </div>
-          <span className="block text-[10px] text-slate-600 mt-0.5 tabular-nums">
+          <span className="block text-[10px] text-ink-muted mt-0.5 tabular-nums">
             計{group.findings.length}件
           </span>
         </td>
@@ -153,7 +153,7 @@ export function DepscanGroupRow({
               href={githubRepoUrl(group.repo_full_name)}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 text-slate-300 hover:text-white text-xs transition-colors truncate max-w-[160px]"
+              className="inline-flex items-center gap-1 text-ink hover:text-ink text-xs transition-colors truncate max-w-[160px]"
               onClick={e => e.stopPropagation()}
             >
               {group.repo_full_name}
@@ -162,7 +162,7 @@ export function DepscanGroupRow({
             <RepoVisibilityBadge visibility={group.findings[0].repo_visibility} />
           </div>
           {groupIsResolved(group) && (
-            <span className="inline-flex items-center gap-0.5 mt-0.5 text-[10px] text-emerald-500">
+            <span className="inline-flex items-center gap-0.5 mt-0.5 text-[10px] text-accent">
               <CheckCircle2 size={9} /> 解決済み
             </span>
           )}
@@ -170,19 +170,19 @@ export function DepscanGroupRow({
 
         {/* パッケージ */}
         <td className="py-2.5 pr-3 w-40">
-          <p className="text-slate-300 font-mono text-xs">{group.package_name}</p>
-          <p className="text-slate-600 text-[10px] mt-0.5 font-mono">{group.installed_version}</p>
+          <p className="text-ink font-mono text-xs">{group.package_name}</p>
+          <p className="text-ink-muted text-[10px] mt-0.5 font-mono">{group.installed_version}</p>
         </td>
 
         {/* 修正版 */}
         <td className="py-2.5 pr-3 w-32">
           {fixedVersions.length > 0 ? (
-            <p className="text-emerald-500 text-[10px] font-mono">
+            <p className="text-accent text-[10px] font-mono">
               {fixedVersions[0]}
               {fixedVersions.length > 1 && ` +${fixedVersions.length - 1}`}
             </p>
           ) : (
-            <span className="text-slate-700 text-xs">未提供</span>
+            <span className="text-ink-muted text-xs">未提供</span>
           )}
         </td>
 
@@ -191,40 +191,40 @@ export function DepscanGroupRow({
           <ReachabilityBadge reachability={reachability} />
         </td>
 
-        <td className="py-2.5 text-xs text-slate-600 tabular-nums whitespace-nowrap w-24">
+        <td className="py-2.5 text-xs text-ink-muted tabular-nums whitespace-nowrap w-24">
           {latestDate}
         </td>
 
         <td className="py-2.5 pl-2 text-right w-5">
           {open
-            ? <ChevronUp size={12} className="text-slate-500 ml-auto" />
-            : <ChevronDown size={12} className="text-slate-500 ml-auto" />}
+            ? <ChevronUp size={12} className="text-ink-muted ml-auto" />
+            : <ChevronDown size={12} className="text-ink-muted ml-auto" />}
         </td>
       </tr>
 
       {/* 展開: 個々のCVE一覧 */}
       {open && (
-        <tr className="bg-slate-800/30">
-          <td colSpan={showRepo ? 7 : 6} className="px-4 py-3 text-xs text-slate-400">
-            <p className="text-slate-500 mb-2">
-              ロックファイル: <span className="font-mono text-slate-400">{group.findings[0].manifest_path}</span>
+        <tr className="bg-line/30">
+          <td colSpan={showRepo ? 7 : 6} className="px-4 py-3 text-xs text-ink-muted">
+            <p className="text-ink-muted mb-2">
+              ロックファイル: <span className="font-mono text-ink-muted">{group.findings[0].manifest_path}</span>
             </p>
             <div className="space-y-2.5">
               {group.findings
                 .slice()
                 .sort((a, b) => severityRank(a.severity) - severityRank(b.severity))
                 .map(f => (
-                  <div key={f.osv_id} className="flex flex-col gap-1 border-l-2 border-slate-700 pl-2.5">
+                  <div key={f.osv_id} className="flex flex-col gap-1 border-l-2 border-line pl-2.5">
                     <div className="flex items-center gap-2">
                       <SeverityBadge severity={f.severity} classMap={SEVERITY_CLS} />
                       {f.cvss_score != null && (
-                        <span className="text-[10px] text-slate-600 tabular-nums">{f.cvss_score.toFixed(1)}</span>
+                        <span className="text-[10px] text-ink-muted tabular-nums">{f.cvss_score.toFixed(1)}</span>
                       )}
                       <a
                         href={osvUrl(f.osv_id)}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 text-violet-400 hover:text-violet-300 font-mono text-[10px]"
+                        className="inline-flex items-center gap-1 text-accent hover:text-accent font-mono text-[10px]"
                       >
                         {f.osv_id}
                         <ExternalLink size={8} />
@@ -234,9 +234,9 @@ export function DepscanGroupRow({
                     <PriorityReasonBadges reasons={f.priority_reasons} />
                     {f.fixed_versions.length > 0 && (
                       <p className="flex flex-wrap items-center gap-1">
-                        <span className="text-slate-500">修正版:</span>
+                        <span className="text-ink-muted">修正版:</span>
                         {f.fixed_versions.map(v => (
-                          <span key={v} className="text-emerald-500 font-mono text-[10px]">{v}</span>
+                          <span key={v} className="text-accent font-mono text-[10px]">{v}</span>
                         ))}
                       </p>
                     )}

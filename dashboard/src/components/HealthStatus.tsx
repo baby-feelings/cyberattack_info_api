@@ -24,20 +24,20 @@ function StatusRow({ icon, label, loading, ok, text }: {
     <div
       role="group"
       aria-label={label}
-      className="flex items-center justify-between rounded-xl bg-slate-800/60 px-3 py-2.5"
+      className="flex items-center justify-between rounded-ui bg-line/60 px-3 py-2.5"
     >
       <div className="flex items-center gap-2">
         {icon}
-        <span className="text-sm text-slate-400">{label}</span>
+        <span className="text-sm text-ink-muted">{label}</span>
       </div>
       <div className="flex items-center gap-1.5">
         {!loading && (
           ok
-            ? <CheckCircle size={14} className="text-emerald-400" />
-            : <XCircle size={14} className="text-red-400" />
+            ? <CheckCircle size={14} className="text-accent" />
+            : <XCircle size={14} className="text-sev-alert" />
         )}
         <span className={`text-sm font-medium ${
-          loading ? 'text-slate-600' : ok ? 'text-emerald-400' : 'text-red-400'
+          loading ? 'text-ink-muted' : ok ? 'text-accent' : 'text-sev-alert'
         }`}>
           {loading ? '—' : text}
         </span>
@@ -81,18 +81,18 @@ export function HealthStatus() {
   const isDbConnected = dbConnected === true
 
   return (
-    <div className="h-full rounded-2xl border border-slate-800 bg-slate-900 p-4 shadow-lg flex flex-col gap-3">
+    <div className="h-full rounded-ui border border-line bg-surface p-4 shadow-lg flex flex-col gap-3">
 
       {/* ヘッダー */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <Activity size={15} className="text-slate-400" />
-          <span className="text-sm font-semibold text-slate-400 uppercase tracking-wider">サーバー稼働状況</span>
+          <Activity size={15} className="text-ink-muted" />
+          <span className="text-sm font-semibold text-ink-muted">サーバー稼働状況</span>
         </div>
         <button
           onClick={load}
           disabled={loading}
-          className="text-slate-500 hover:text-slate-300 transition-colors disabled:opacity-40 p-1 rounded"
+          className="text-ink-muted hover:text-ink transition-colors disabled:opacity-40 p-1 rounded-ui"
           title="再確認"
         >
           <RefreshCw size={13} className={loading ? 'animate-spin' : ''} />
@@ -102,14 +102,14 @@ export function HealthStatus() {
       {/* 状態の行（API・DB 接続） */}
       <div className="flex flex-col gap-2 flex-1">
         <StatusRow
-          icon={<Server size={14} className="text-slate-500" />}
+          icon={<Server size={14} className="text-ink-muted" />}
           label="API"
           loading={loading}
           ok={isOk}
           text={apiStatusText(error, data)}
         />
         <StatusRow
-          icon={<Database size={14} className="text-slate-500" />}
+          icon={<Database size={14} className="text-ink-muted" />}
           label="DB 接続"
           loading={loading}
           ok={isDbConnected}
@@ -119,7 +119,7 @@ export function HealthStatus() {
 
       {/* 最終確認時刻 */}
       {lastChecked && (
-        <p className="text-xs text-slate-600 text-right">
+        <p className="text-xs text-ink-muted text-right">
           最終確認: {lastChecked.toLocaleTimeString('ja-JP')}
         </p>
       )}

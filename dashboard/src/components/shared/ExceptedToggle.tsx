@@ -10,10 +10,10 @@ export function ExceptedToggle({
     <button
       onClick={onToggle}
       aria-pressed={active}
-      className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
+      className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-ui text-xs font-medium border transition-colors ${
         active
-          ? 'bg-slate-600/30 text-slate-200 border-slate-500/50'
-          : 'bg-slate-800/60 text-slate-500 border-slate-700 hover:text-slate-300'
+          ? 'bg-line/30 text-ink border-line/50'
+          : 'bg-line/60 text-ink-muted border-line hover:text-ink'
       }`}
     >
       <Icon size={12} />

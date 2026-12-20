@@ -30,10 +30,10 @@ export function CodescanPanel({ authToken }: { authToken?: string } = {}) {
   const exceptedTotal = stats?.excepted_total ?? 0
 
   return (
-    <div className="rounded-2xl border border-slate-800 bg-slate-900 p-6 shadow-lg flex flex-col gap-5">
+    <div className="rounded-ui border border-line bg-surface p-6 shadow-lg flex flex-col gap-5">
       <CodescanHeader busy={loading || statsLoading} onReload={reload} />
 
-      <p className="text-[11px] text-slate-600 leading-relaxed">{T.note}</p>
+      <p className="text-[11px] text-ink-muted leading-relaxed">{T.note}</p>
 
       {/* グラフ。最初は表示し、見出しを押すと閉じられる */}
       <CollapsibleSection summary={T.charts}>
@@ -65,7 +65,7 @@ export function CodescanPanel({ authToken }: { authToken?: string } = {}) {
       {/* 例外は、「対応が必要」の件数には含めない。一覧は、初期は例外を除き、切り替えで含める。
           グラフと左のアプリ一覧では、灰色の「例外」として併記する。この違いを明記する */}
       {exceptedTotal > 0 && (
-        <p className="text-xs text-slate-500" data-testid="excepted-note">
+        <p className="text-xs text-ink-muted" data-testid="excepted-note">
           {T.excepted(exceptedTotal, showExcepted)}
         </p>
       )}

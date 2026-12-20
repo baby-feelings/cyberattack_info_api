@@ -19,12 +19,12 @@ export function SiteMonitorSection({ source, onRetry }: { source: Source<SiteChe
       onRetry={onRetry}
     >
       {(sites) => sites.length === 0 ? (
-        <p className="text-sm text-slate-400">{POSTURE_TEXT.sites.empty}</p>
+        <p className="text-sm text-ink-muted">{POSTURE_TEXT.sites.empty}</p>
       ) : (
         <div className="relative overflow-x-auto">
           <table aria-label={POSTURE_TEXT.sites.title} className="min-w-full text-sm">
             <thead>
-              <tr className="text-left text-xs text-slate-400">
+              <tr className="text-left text-xs text-ink-muted">
                 <th scope="col" className="px-3 py-2 font-medium">{POSTURE_TEXT.sites.columns.url}</th>
                 <th scope="col" className="px-3 py-2 font-medium">{POSTURE_TEXT.sites.columns.source}</th>
                 <th scope="col" className="px-3 py-2 font-medium">{POSTURE_TEXT.sites.columns.tls}</th>
@@ -35,20 +35,20 @@ export function SiteMonitorSection({ source, onRetry }: { source: Source<SiteChe
               {sites.map((site) => {
                 const href = safeHttpUrl(site.url)
                 return (
-                  <tr key={site.url} className="border-t border-slate-800 align-top">
-                    <td className="px-3 py-2 text-slate-200 whitespace-nowrap">
+                  <tr key={site.url} className="border-t border-line align-top">
+                    <td className="px-3 py-2 text-ink whitespace-nowrap">
                       {href ? (
-                        <a href={href} target="_blank" rel="noopener noreferrer" className="text-sky-400 hover:underline">{site.url}</a>
+                        <a href={href} target="_blank" rel="noopener noreferrer" className="text-sev-info hover:underline">{site.url}</a>
                       ) : site.url}
                     </td>
-                    <td className="px-3 py-2 text-slate-300 whitespace-nowrap">{sourceLabel(site.source)}</td>
-                    <td className="px-3 py-2 text-slate-300 tabular-nums whitespace-nowrap">
+                    <td className="px-3 py-2 text-ink whitespace-nowrap">{sourceLabel(site.source)}</td>
+                    <td className="px-3 py-2 text-ink tabular-nums whitespace-nowrap">
                       {site.tlsDaysLeft === null ? '—' : `${site.tlsDaysLeft}${POSTURE_TEXT.sites.tlsUnit}`}
                     </td>
                     {/* 検知の列に幅の下限を付ける（無いと、スマホ幅で、1文字ずつ折り返して縦に伸びる） */}
                     <td className="px-3 py-2 min-w-[16rem]">
                       {site.findings.length === 0 ? (
-                        <span className="text-slate-400">{POSTURE_TEXT.sites.noFindings}</span>
+                        <span className="text-ink-muted">{POSTURE_TEXT.sites.noFindings}</span>
                       ) : (
                         <ul className="flex flex-col gap-0.5">
                           {site.findings.map((finding, index) => {

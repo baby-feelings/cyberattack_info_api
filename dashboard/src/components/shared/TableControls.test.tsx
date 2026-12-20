@@ -6,8 +6,8 @@ import {
 } from './TableControls'
 
 const CLASS_MAP = {
-  CRITICAL: 'bg-red-500/15 text-red-400 border-red-500/30',
-  HIGH: 'bg-orange-500/15 text-orange-400 border-orange-500/30',
+  CRITICAL: 'bg-sev-alert/15 text-sev-alert border-sev-alert/30',
+  HIGH: 'bg-sev-high/15 text-sev-high border-sev-high/30',
 }
 
 describe('TableLoadingSkeleton', () => {
@@ -164,8 +164,8 @@ describe('SeverityFilterButtons', () => {
         classMap={CLASS_MAP}
       />,
     )
-    expect(screen.getByText('CRITICAL').className).toContain('text-red-400')
-    expect(screen.getByText('HIGH').className).toContain('text-slate-500')
+    expect(screen.getByText('CRITICAL').className).toContain('text-sev-alert')
+    expect(screen.getByText('HIGH').className).toContain('text-ink-muted')
   })
 
   it('marks ALL active with the default activeAllClass when nothing is selected', () => {
@@ -177,7 +177,7 @@ describe('SeverityFilterButtons', () => {
         classMap={CLASS_MAP}
       />,
     )
-    expect(screen.getByText('ALL').className).toContain('bg-slate-700')
+    expect(screen.getByText('ALL').className).toContain('bg-line')
   })
 
   it('accepts a custom activeAllClass', () => {
@@ -187,10 +187,10 @@ describe('SeverityFilterButtons', () => {
         active={null}
         onSelect={vi.fn()}
         classMap={CLASS_MAP}
-        activeAllClass="bg-violet-600 text-white"
+        activeAllClass="bg-accent text-canvas"
       />,
     )
-    expect(screen.getByText('ALL').className).toContain('bg-violet-600')
+    expect(screen.getByText('ALL').className).toContain('bg-accent')
   })
 })
 
@@ -236,21 +236,21 @@ describe('SearchBox', () => {
 describe('SortSelector', () => {
   it('calls onChange with the clicked sort key', () => {
     const onChange = vi.fn()
-    render(<SortSelector sortBy="modified" onChange={onChange} activeClass="bg-violet-600" />)
+    render(<SortSelector sortBy="modified" onChange={onChange} activeClass="bg-accent" />)
     fireEvent.click(screen.getByText('CVSS'))
     expect(onChange).toHaveBeenCalledWith('cvss')
   })
 
   it('calls onChange with "modified" when the 更新日 button is clicked', () => {
     const onChange = vi.fn()
-    render(<SortSelector sortBy="cvss" onChange={onChange} activeClass="bg-violet-600" />)
+    render(<SortSelector sortBy="cvss" onChange={onChange} activeClass="bg-accent" />)
     fireEvent.click(screen.getByText('更新日'))
     expect(onChange).toHaveBeenCalledWith('modified')
   })
 
   it('applies the active class to the currently selected sort', () => {
-    render(<SortSelector sortBy="cvss" onChange={vi.fn()} activeClass="bg-violet-600" />)
-    expect(screen.getByText('CVSS').className).toContain('bg-violet-600')
-    expect(screen.getByText('更新日').className).not.toContain('bg-violet-600')
+    render(<SortSelector sortBy="cvss" onChange={vi.fn()} activeClass="bg-accent" />)
+    expect(screen.getByText('CVSS').className).toContain('bg-accent')
+    expect(screen.getByText('更新日').className).not.toContain('bg-accent')
   })
 })

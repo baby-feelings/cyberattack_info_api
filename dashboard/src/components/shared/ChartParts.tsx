@@ -4,6 +4,7 @@ import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid,
 } from 'recharts'
 import { formatSeverityPieTooltipValue, formatMonthlyBarTooltipValue } from './chartFormat'
+import { ChartPalette } from '../../theme/chartColors'
 
 // OsvPanel で共有する、脆弱性一覧パネルのチャート系パーツ群
 // （チャートカードの外枠・重要度別円グラフ・月別トレンド棒グラフ）。
@@ -26,19 +27,19 @@ export function ChartCard({
   footer?: ReactNode
 }) {
   return (
-    <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4 flex flex-col gap-3">
+    <div className="rounded-ui border border-line bg-surface/60 p-4 flex flex-col gap-3">
       <div className="flex flex-col gap-0.5">
         <div className="flex items-center gap-2">
           {icon}
-          <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">{title}</span>
+          <span className="text-xs font-semibold text-ink-muted">{title}</span>
         </div>
         {description && (
-          <p className="text-[10px] text-slate-600 leading-snug">{description}</p>
+          <p className="text-[10px] text-ink-muted leading-snug">{description}</p>
         )}
       </div>
       <div style={{ height }}>
         {loading || isEmpty ? (
-          <div className="h-full flex items-center justify-center text-xs text-slate-600">
+          <div className="h-full flex items-center justify-center text-xs text-ink-muted">
             {loading ? '読み込み中...' : 'データなし'}
           </div>
         ) : children}
@@ -65,12 +66,12 @@ export function SeverityPieChart({
   const legend = (
     <div className="flex flex-wrap gap-2">
       {chartData.map(d => (
-        <span key={d.name} className="flex items-center gap-1 text-[11px] text-slate-400">
+        <span key={d.name} className="flex items-center gap-1 text-[11px] text-ink-muted">
           <span
             className="inline-block w-2 h-2 rounded-full"
-            style={{ background: colorMap[d.name] ?? '#475569' }}
+            style={{ background: colorMap[d.name] ?? ChartPalette.muted }}
           />
-          {d.name} <span className="text-slate-600">{d.value}</span>
+          {d.name} <span className="text-ink-muted">{d.value}</span>
         </span>
       ))}
     </div>
@@ -97,11 +98,11 @@ export function SeverityPieChart({
             dataKey="value"
           >
             {chartData.map((entry) => (
-              <Cell key={entry.name} fill={colorMap[entry.name] ?? '#475569'} />
+              <Cell key={entry.name} fill={colorMap[entry.name] ?? ChartPalette.muted} />
             ))}
           </Pie>
           <ReTooltip
-            contentStyle={{ background: '#1e293b', border: '1px solid #334155', borderRadius: 8, fontSize: 12 }}
+            contentStyle={ChartPalette.tooltipStyle}
             formatter={formatSeverityPieTooltipValue}
           />
         </PieChart>
@@ -127,22 +128,22 @@ export function MonthlyBarChart({
     <ChartCard icon={icon} title={title} loading={loading} isEmpty={data.length === 0} height={height}>
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={data} margin={{ top: 4, right: 4, left: -20, bottom: 0 }}>
-          <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" vertical={false} />
+          <CartesianGrid strokeDasharray="3 3" stroke={ChartPalette.grid} vertical={false} />
           <XAxis
             dataKey="year_month"
-            tick={{ fill: '#475569', fontSize: 10 }}
+            tick={{ fill: ChartPalette.tick, fontSize: 10 }}
             tickLine={false}
             axisLine={false}
             interval="preserveStartEnd"
           />
           <YAxis
-            tick={{ fill: '#475569', fontSize: 10 }}
+            tick={{ fill: ChartPalette.tick, fontSize: 10 }}
             tickLine={false}
             axisLine={false}
             allowDecimals={false}
           />
           <ReTooltip
-            contentStyle={{ background: '#1e293b', border: '1px solid #334155', borderRadius: 8, fontSize: 12 }}
+            contentStyle={ChartPalette.tooltipStyle}
             formatter={formatMonthlyBarTooltipValue}
           />
           <Bar dataKey="count" fill={barColor} radius={[3, 3, 0, 0]} />

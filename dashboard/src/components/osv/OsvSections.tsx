@@ -14,8 +14,8 @@ export function OsvHeader({
   return (
     <div className="flex items-center justify-between">
       <div className="flex items-center gap-2">
-        <Shield size={16} className="text-slate-400" />
-        <span className="text-sm font-semibold text-slate-400 uppercase tracking-wider">{T.title(period)}</span>
+        <Shield size={16} className="text-ink-muted" />
+        <span className="text-sm font-semibold text-ink-muted">{T.title(period)}</span>
       </div>
       <ReloadButton onReload={onReload} busy={busy} label={T.reload} />
     </div>
@@ -35,10 +35,10 @@ export function EcosystemFilter({
             key={eco}
             onClick={() => onSelect(eco)}
             aria-pressed={active}
-            className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-colors ${
+            className={`px-2.5 py-1 rounded-ui text-xs font-medium transition-colors ${
               active
-                ? 'bg-violet-600 text-white shadow'
-                : 'bg-slate-800 text-slate-400 hover:text-slate-300 hover:bg-slate-700'
+                ? 'bg-accent text-canvas shadow'
+                : 'bg-line text-ink-muted hover:text-ink hover:bg-line'
             }`}
           >
             {eco}
@@ -61,7 +61,7 @@ export function OsvTable({ result, sortBy }: { result: OsvListResponse; sortBy: 
     <div className="overflow-x-auto -mx-1 px-1">
       <table aria-label={T.tableLabel} className="w-full text-sm min-w-[700px]">
         <thead>
-          <tr className="border-b border-slate-800">
+          <tr className="border-b border-line">
             <th className={`${TH} w-20`}>{T.columns.severity}</th>
             <th className={`${TH} w-44`}>{T.columns.osvId}</th>
             <th className={`${TH} w-24`}>{T.columns.ecosystem}</th>
@@ -71,7 +71,7 @@ export function OsvTable({ result, sortBy }: { result: OsvListResponse; sortBy: 
             <th className="w-5" />
           </tr>
         </thead>
-        <tbody className="divide-y divide-slate-800/60">
+        <tbody className="divide-y divide-line/60">
           {result.data.map((item, i) => (
             <Fragment key={`${item.osv_id}-${item.ecosystem}-${item.package_name}-${i}`}>
               {/* 更新日順のときだけ、更新日ごとに区切る（CVSS 順では日付が混ざるため出さない） */}

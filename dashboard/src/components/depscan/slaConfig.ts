@@ -70,7 +70,7 @@ export const SLA_TEXT = {
 // 取得中の表の骨組みの列幅
 export const SLA_SKELETON_COLUMNS = ['w-40', 'w-24', 'w-24', 'w-32', 'flex-1']
 // 表の見出しセルの共通の見た目
-export const SLA_TH = 'text-left text-xs font-semibold text-slate-600 uppercase tracking-wider pb-2 pr-3'
+export const SLA_TH = 'text-left text-xs font-semibold text-ink-muted pb-2 pr-3'
 
 // 平均対応日数の表示（解決が0件のときは「—」）
 export function mttrText(mttr: number | null): string {

@@ -17,7 +17,7 @@ export function SlaPanel({ authToken }: { authToken?: string }) {
 
   return (
     <PanelFrame label={SLA_TEXT.label} icon={Timer} onReload={reload} reloading={loading}>
-      <p className="text-xs text-slate-500">{SLA_TEXT.description}</p>
+      <p className="text-xs text-ink-muted">{SLA_TEXT.description}</p>
 
       <LastFetched crawlerType={SCREEN_FETCH_SOURCE.sla} />
 

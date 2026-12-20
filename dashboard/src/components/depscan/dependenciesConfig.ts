@@ -7,9 +7,9 @@ export const PER_PAGE = 20
 export const ECOSYSTEMS = ['npm', 'PyPI', 'Pub']
 
 export const INPUT_CLS =
-  'rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-sm text-slate-200 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-violet-500'
+  'rounded-ui border border-line bg-line px-3 py-1.5 text-sm text-ink placeholder:text-ink-muted focus:outline-none focus:ring-2 focus:ring-accent'
 
-export const TH = 'text-left text-xs font-semibold text-slate-600 uppercase tracking-wider pb-2 pr-3'
+export const TH = 'text-left text-xs font-semibold text-ink-muted pb-2 pr-3'
 
 // 表示に使う条件。変わるたびに取り直す（入力欄の文字は「検索」で確定するまで含めない）
 export interface Filters {

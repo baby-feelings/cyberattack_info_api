@@ -1,8 +1,8 @@
 // CODESCAN（検知）の画面の、文言・色・既定値（画面は、これを読んで描くだけ）
 export const SEVERITY_CLS: Record<string, string> = {
-  ERROR: 'bg-red-500/15 text-red-400 border-red-500/30',
-  WARNING: 'bg-yellow-500/15 text-yellow-400 border-yellow-500/30',
-  INFO: 'bg-blue-500/15 text-blue-400 border-blue-500/30',
+  ERROR: 'bg-sev-alert/15 text-sev-alert border-sev-alert/30',
+  WARNING: 'bg-sev-notice/15 text-sev-notice border-sev-notice/30',
+  INFO: 'bg-sev-info/15 text-sev-info border-sev-info/30',
 }
 
 export const SEVERITIES = ['ALL', 'ERROR', 'WARNING', 'INFO']
@@ -21,7 +21,7 @@ export const RESOLVED_OPTIONS: { label: string; value: boolean | null }[] = [
   { label: '全件', value: null },
 ]
 
-export const TH = 'text-left text-xs font-semibold text-slate-600 uppercase tracking-wider pb-2 pr-3'
+export const TH = 'text-left text-xs font-semibold text-ink-muted pb-2 pr-3'
 
 export const CODESCAN_TEXT = {
   title: 'CODESCAN（Semgrep + Gitleaks + Zizmor + インフラ設定）',

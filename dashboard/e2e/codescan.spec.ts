@@ -184,8 +184,8 @@ scenario('COD-10', 'CVSS 7.0以上のバッジ強調・未算出表示・ツー�
   const rows = dataRows(table)
 
   // 7.0以上は赤バッジ、それ未満は強調なし
-  await expect(rows.nth(1).getByText('8.6')).toHaveClass(/text-red-300/)
-  await expect(rows.nth(3).getByText('4.3')).not.toHaveClass(/text-red-300/)
+  await expect(rows.nth(1).getByText('8.6')).toHaveClass(/text-sev-alert/)
+  await expect(rows.nth(3).getByText('4.3')).not.toHaveClass(/text-sev-alert/)
   // CVSSが算出できなかった検知は「未算出」
   await expect(rows.nth(2).getByText('未算出')).toBeVisible()
 

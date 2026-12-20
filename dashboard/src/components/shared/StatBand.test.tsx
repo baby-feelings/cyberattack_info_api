@@ -10,7 +10,7 @@ describe('StatBand', () => {
     ]} />)
     expect(screen.getByText('33')).toBeInTheDocument()
     expect(screen.getByText('件が追加')).toBeInTheDocument()
-    expect(screen.getByText('9')).toHaveClass('text-red-400')
+    expect(screen.getByText('9')).toHaveClass('text-sev-alert')
   })
 
   it('shows zero as a number', () => {

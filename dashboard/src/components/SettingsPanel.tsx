@@ -25,17 +25,17 @@ export function SettingsPanel({ onClose }: { onClose: () => void }) {
         role="dialog"
         aria-modal="true"
         aria-labelledby="settings-title"
-        className="w-full max-w-lg mt-8 sm:mt-16 rounded-2xl border border-slate-800 bg-slate-900 p-6 shadow-2xl"
+        className="w-full max-w-lg mt-8 sm:mt-16 rounded-ui border border-line bg-surface p-6 shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between mb-5">
           <div className="flex items-center gap-2">
-            <Bell size={18} className="text-violet-400" />
-            <h2 id="settings-title" className="text-base font-semibold text-white">設定</h2>
+            <Bell size={18} className="text-accent" />
+            <h2 id="settings-title" className="text-base font-semibold text-ink">設定</h2>
           </div>
           <button
             onClick={onClose}
-            className="text-slate-500 hover:text-slate-300 transition-colors p-1 rounded"
+            className="text-ink-muted hover:text-ink transition-colors p-1 rounded-ui"
             aria-label="閉じる"
           >
             <X size={18} />
@@ -43,15 +43,15 @@ export function SettingsPanel({ onClose }: { onClose: () => void }) {
         </div>
 
         {!checked ? (
-          <p className="text-sm text-slate-500">確認中...</p>
+          <p className="text-sm text-ink-muted">確認中...</p>
         ) : !session ? (
           <div className="space-y-3">
-            <p className="text-sm text-slate-400">
+            <p className="text-sm text-ink-muted">
               Slack通知の登録にはGitHubアカウントでのログインが必要です。
             </p>
             <a
               href={githubLoginUrl()}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-violet-600 hover:bg-violet-500 text-white text-sm font-medium transition-colors"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-ui bg-accent hover:bg-accent/85 text-canvas text-sm font-medium transition-colors"
             >
               GitHubでログイン
             </a>
@@ -61,18 +61,18 @@ export function SettingsPanel({ onClose }: { onClose: () => void }) {
             <NotificationSettingsForm authToken={session.token} username={session.username} />
             {/* 推奨の接続方法（OAuth）を先に、OAuth 非対応のクライアント向けのトークンを後に置く */}
             <OAuthConnectionsSection authToken={session.token} />
-            <div className="pt-5 border-t border-slate-800">
+            <div className="pt-5 border-t border-line">
               <McpTokenSection authToken={session.token} />
             </div>
           </div>
         )}
 
         {session && (
-          <div className="mt-6 pt-4 border-t border-slate-800 flex items-center justify-between">
-            <span className="text-xs text-slate-500">{session.username} でログイン中</span>
+          <div className="mt-6 pt-4 border-t border-line flex items-center justify-between">
+            <span className="text-xs text-ink-muted">{session.username} でログイン中</span>
             <button
               onClick={handleLogoutClick}
-              className="text-xs text-slate-500 hover:text-rose-400 transition-colors"
+              className="text-xs text-ink-muted hover:text-sev-alert transition-colors"
             >
               ログアウト
             </button>
@@ -140,13 +140,13 @@ function NotificationSettingsForm({ authToken, username }: { authToken: string; 
     }
   }
 
-  if (loading) return <p className="text-sm text-slate-500">読み込み中...</p>
+  if (loading) return <p className="text-sm text-ink-muted">読み込み中...</p>
 
   return (
     <div className="space-y-4">
       <div>
-        <h3 className="text-sm font-medium text-slate-200 mb-1">Slack通知</h3>
-        <p className="text-xs text-slate-500 leading-relaxed">
+        <h3 className="text-sm font-medium text-ink mb-1">Slack通知</h3>
+        <p className="text-xs text-ink-muted leading-relaxed">
           {username} さん自身のGitHubリポジトリに対するDEPSCAN・CODESCAN・DEPSOPSの
           検知結果を、登録したSlack Webhookへ通知します（悪意あるパッケージは、
           緊急の通知として先に届きます）。加えて、KEV・OSVの最新脅威情報も通知されます。
@@ -154,7 +154,7 @@ function NotificationSettingsForm({ authToken, username }: { authToken: string; 
       </div>
 
       <div>
-        <label className="block text-xs text-slate-500 mb-1.5" htmlFor="slack-webhook-url">
+        <label className="block text-xs text-ink-muted mb-1.5" htmlFor="slack-webhook-url">
           Slack Incoming Webhook URL
         </label>
         <input
@@ -163,20 +163,20 @@ function NotificationSettingsForm({ authToken, username }: { authToken: string; 
           placeholder="https://hooks.slack.com/services/..."
           value={webhookUrl}
           onChange={(e) => setWebhookUrl(e.target.value)}
-          className="w-full px-3 py-2 rounded-lg bg-slate-800 border border-slate-700 text-sm text-slate-200 placeholder:text-slate-600 focus:outline-none focus:border-violet-500"
+          className="w-full px-3 py-2 rounded-ui bg-line border border-line text-sm text-ink placeholder:text-ink-muted focus:outline-none focus:border-accent"
         />
       </div>
 
-      {error && <p className="text-xs text-rose-400">{error}</p>}
+      {error && <p className="text-xs text-sev-alert">{error}</p>}
       {saved && !error && (
-        <p className="text-xs text-emerald-400">テスト送信に成功し、登録しました。</p>
+        <p className="text-xs text-accent">テスト送信に成功し、登録しました。</p>
       )}
 
       <div className="flex items-center gap-2">
         <button
           onClick={handleSave}
           disabled={saving || !webhookUrl.trim()}
-          className="px-4 py-2 rounded-lg bg-violet-600 hover:bg-violet-500 disabled:opacity-40 disabled:cursor-not-allowed text-white text-sm font-medium transition-colors"
+          className="px-4 py-2 rounded-ui bg-accent hover:bg-accent/85 disabled:opacity-40 disabled:cursor-not-allowed text-canvas text-sm font-medium transition-colors"
         >
           {saving ? '送信中...' : 'テスト送信して保存'}
         </button>
@@ -184,7 +184,7 @@ function NotificationSettingsForm({ authToken, username }: { authToken: string; 
           <button
             onClick={handleUnregister}
             disabled={saving}
-            className="px-4 py-2 rounded-lg border border-slate-700 hover:border-rose-500/50 hover:text-rose-400 disabled:opacity-40 text-slate-400 text-sm font-medium transition-colors"
+            className="px-4 py-2 rounded-ui border border-line hover:border-sev-alert/50 hover:text-sev-alert disabled:opacity-40 text-ink-muted text-sm font-medium transition-colors"
           >
             登録解除
           </button>

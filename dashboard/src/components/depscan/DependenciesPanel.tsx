@@ -22,7 +22,7 @@ export function DependenciesPanel({ authToken }: { authToken?: string }) {
       onReload={d.reload}
       reloading={d.loading}
     >
-      <p className="text-xs text-slate-500">{T.intro}</p>
+      <p className="text-xs text-ink-muted">{T.intro}</p>
 
       <LastFetched crawlerType={SCREEN_FETCH_SOURCE.dependencies} />
 
@@ -35,7 +35,7 @@ export function DependenciesPanel({ authToken }: { authToken?: string }) {
           selected={filters.repo}
           onSelect={repo => update({ repo })}
           allBadge={
-            <span className="text-slate-500 tabular-nums">
+            <span className="text-ink-muted tabular-nums">
               {d.repos.reduce((n, r) => n + r.total, 0)}
             </span>
           }

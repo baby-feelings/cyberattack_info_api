@@ -12,8 +12,8 @@ export function KevHeader({ busy, onReload }: { busy: boolean; onReload: () => v
   return (
     <div className="flex items-center justify-between">
       <div className="flex items-center gap-2">
-        <Shield size={16} className="text-slate-400" />
-        <span className="text-sm font-semibold text-slate-400 uppercase tracking-wider">{T.title}</span>
+        <Shield size={16} className="text-ink-muted" />
+        <span className="text-sm font-semibold text-ink-muted">{T.title}</span>
       </div>
       <ReloadButton onReload={onReload} busy={busy} label={T.reload} />
     </div>
@@ -26,7 +26,7 @@ export function KevTable({ rows }: { rows: VulnerabilityOut[] }) {
     <div className="overflow-x-auto -mx-1 px-1">
       <table aria-label={T.tableLabel} className="w-full text-sm min-w-[700px]">
         <thead>
-          <tr className="border-b border-slate-800">
+          <tr className="border-b border-line">
             <th className={`${TH} w-36`}>{T.columns.cve}</th>
             <th className={`${TH} w-28`}>{T.columns.epss}</th>
             <th className={`${TH} w-40`}>{T.columns.vendor}</th>
@@ -36,7 +36,7 @@ export function KevTable({ rows }: { rows: VulnerabilityOut[] }) {
             <th className="w-5" />
           </tr>
         </thead>
-        <tbody className="divide-y divide-slate-800/60">
+        <tbody className="divide-y divide-line/60">
           {rows.map((item, i) => (
             <Fragment key={item.cve_id}>
               {isNewDay(rows[i - 1]?.date_added, item.date_added) && (

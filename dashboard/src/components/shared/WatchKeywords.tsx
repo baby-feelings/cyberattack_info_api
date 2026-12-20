@@ -18,8 +18,8 @@ interface WatchKeywordsProps {
 
 // 件数のバッジ。該当ありは赤、0 件は緑（安心の印）、取得中・失敗は「—」
 function CountPill({ count }: { count: number | undefined }) {
-  if (count === undefined) return <span className="text-slate-600">—</span>
-  const cls = count > 0 ? 'bg-red-500/15 text-red-400' : 'bg-emerald-500/15 text-emerald-400'
+  if (count === undefined) return <span className="text-ink-muted">—</span>
+  const cls = count > 0 ? 'bg-sev-alert/15 text-sev-alert' : 'bg-accent/15 text-accent'
   return <span className={`px-1.5 rounded-full font-semibold tabular-nums ${cls}`}>{count}</span>
 }
 
@@ -38,17 +38,17 @@ export function WatchKeywords({
     if (result === null) setDraft('')
   }
 
-  const chipBase = 'flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs transition-colors'
+  const chipBase = 'flex items-center gap-1.5 rounded-ui border px-2.5 py-1 text-xs transition-colors'
   const chipCls = (on: boolean) => (on
-    ? `${chipBase} border-violet-500/60 bg-violet-500/10 text-slate-100`
-    : `${chipBase} border-slate-700 bg-slate-800/60 text-slate-300 hover:bg-slate-800`)
+    ? `${chipBase} border-accent/60 bg-accent/10 text-ink`
+    : `${chipBase} border-line bg-line/60 text-ink hover:bg-line`)
 
   return (
     <div className="flex flex-col gap-2">
       <div role="group" aria-label="自分のスタックのキーワード" className="flex flex-wrap items-center gap-1.5">
         <button onClick={() => onSelect(null)} aria-pressed={activeKey === ''} className={chipCls(activeKey === '')}>
           すべて
-          {total !== null && <span className="text-slate-500 tabular-nums">{total}</span>}
+          {total !== null && <span className="text-ink-muted tabular-nums">{total}</span>}
         </button>
 
         {keywords.map(keyword => {
@@ -62,7 +62,7 @@ export function WatchKeywords({
               <button
                 onClick={() => onRemove(keyword)}
                 aria-label={`${keyword}を削除`}
-                className="p-0.5 rounded text-slate-500 hover:text-slate-200"
+                className="p-0.5 rounded-ui text-ink-muted hover:text-ink"
               >
                 <X size={10} />
               </button>
@@ -72,24 +72,24 @@ export function WatchKeywords({
 
         <form
           onSubmit={e => { e.preventDefault(); submit() }}
-          className="flex items-center gap-1 rounded-lg border border-dashed border-slate-700 px-2 py-1"
+          className="flex items-center gap-1 rounded-ui border border-dashed border-line px-2 py-1"
         >
           <input
             value={draft}
             onChange={e => setDraft(e.target.value)}
             placeholder="製品名を追加"
             aria-label="キーワードを追加"
-            className="bg-transparent text-xs text-slate-300 placeholder:text-slate-600 outline-none w-24"
+            className="bg-transparent text-xs text-ink placeholder:text-ink-muted outline-none w-24"
           />
-          <button type="submit" aria-label="キーワードを追加する" className="text-slate-500 hover:text-slate-200">
+          <button type="submit" aria-label="キーワードを追加する" className="text-ink-muted hover:text-ink">
             <Plus size={12} />
           </button>
         </form>
       </div>
 
-      {error && <p role="alert" className="text-[11px] text-amber-400">{error}</p>}
+      {error && <p role="alert" className="text-[11px] text-sev-notice">{error}</p>}
       {keywords.length === 0 && (
-        <p className="text-[11px] text-slate-600">
+        <p className="text-[11px] text-ink-muted">
           使っている製品名（例: Python・nginx）を追加すると、該当する脆弱性の件数がここに出ます。
         </p>
       )}

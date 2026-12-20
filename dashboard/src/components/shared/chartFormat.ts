@@ -2,6 +2,8 @@
 // 部品（.tsx）と分けて置く（部品のファイルに関数・定数を混ぜると、ESLint の react-refresh の警告になる）。
 
 // ツールチップの表示値フォーマッタ（テストで直接検証できるよう名前付き関数として切り出す）
+import { ChartPalette } from '../../theme/chartColors'
+
 export function formatVendorTooltipValue(value: unknown): [string, string] {
   return [String(value) + ' 件', '件数']
 }
@@ -23,10 +25,8 @@ export function formatMonthlyBarTooltipValue(value: unknown): [string, string] {
 }
 
 // 棒の色の既定のパレット（画面ごとに差し替えられる）
-export const DEFAULT_REPO_CHART_COLORS = [
-  '#7c3aed', '#0ea5e9', '#22d3ee', '#f59e0b',
-  '#f43f5e', '#8b5cf6', '#f97316', '#6366f1',
-]
+// 色の定義は theme/chartColors.ts の ChartPalette に集めている
+export const DEFAULT_REPO_CHART_COLORS = ChartPalette.SERIES
 
 // ツールチップの表示値フォーマッタ（テストで直接検証できるよう名前付き関数として切り出す）
 export function formatRepoTooltipValue(value: unknown, name: unknown): [string, string] {

@@ -4,17 +4,17 @@ export function Tile({ label, value, tone = 'neutral', hint }: {
   label: string; value: string; tone?: 'neutral' | 'danger'; hint?: string
 }) {
   const cls = tone === 'danger'
-    ? 'border-red-500/30 bg-red-500/10 text-red-300'
-    : 'border-slate-800 bg-slate-900 text-slate-200'
+    ? 'border-sev-alert/30 bg-sev-alert/10 text-sev-alert'
+    : 'border-line bg-surface text-ink'
   return (
-    <div className={`rounded-xl border px-4 py-3 ${cls}`} title={hint}>
-      <p className="text-[11px] text-slate-500">{label}</p>
+    <div className={`rounded-ui border px-4 py-3 ${cls}`} title={hint}>
+      <p className="text-[11px] text-ink-muted">{label}</p>
       <p className="text-xl font-bold tabular-nums mt-0.5">{value}</p>
     </div>
   )
 }
 
 export function OverdueBadge({ count }: { count: number }) {
-  if (count === 0) return <span className="text-slate-600 tabular-nums">0</span>
-  return <span className="text-red-400 font-semibold tabular-nums">{count}</span>
+  if (count === 0) return <span className="text-ink-muted tabular-nums">0</span>
+  return <span className="text-sev-alert font-semibold tabular-nums">{count}</span>
 }
