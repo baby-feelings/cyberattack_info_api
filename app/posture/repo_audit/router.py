@@ -16,6 +16,7 @@ from sqlalchemy.orm import Session
 from app.auth.api_key import require_api_key, require_api_key_or_session
 from app.core.database import get_db
 from app.core.findings.operating_status import OperatingQuery, apply_operating_status
+from app.core.findings.owner_scope import restrict_to_owner
 from app.core.runner.background import run_in_background
 from app.posture.repo_audit.checks import NG
 from app.posture.repo_audit.crawler import fetch_and_audit_repos
@@ -67,8 +68,7 @@ def get_repo_audit(
     operating: OperatingQuery = "all",
 ) -> RepoAuditResponse:
     query = db.query(RepoAudit)
-    if forced_owner:
-        query = query.filter(RepoAudit.repo_full_name.like(f"{forced_owner}/%"))
+    query = restrict_to_owner(query, RepoAudit.repo_full_name, forced_owner)
     query = apply_operating_status(query, RepoAudit.repo_full_name, operating)
     rows = [
         RepoAuditOut(

@@ -24,6 +24,21 @@ export const DEFAULT_PER_PAGE = 50
 // これらは、GitHub ログインのセッショントークン（authToken）で呼ぶ。
 export const API_KEY = import.meta.env.VITE_PUBLIC_API_KEY || ''
 
+// GitHub ログインのセッションを、localStorage に保存するキー名。DEPSCAN 導入時から変更しない
+// （DEPSCAN/CODESCAN など、どのタブでログインしても共有される。Issue #219）
+export const STORAGE_TOKEN_KEY = 'depscan_session_token'
+export const STORAGE_USER_KEY = 'depscan_session_user'
+
+// 保存済みのセッショントークン（ログインしていない・localStorage が使えないときは null）。
+// 「最終取得」の表示のように、画面の部品がトークンを受け取らずに API を呼ぶ場面で使う
+export function readStoredSessionToken(): string | null {
+  try {
+    return localStorage.getItem(STORAGE_TOKEN_KEY)
+  } catch {
+    return null
+  }
+}
+
 // セッショントークンが無効・期限切れの場合（401）を、それ以外のエラー
 // （ネットワーク瞬断・サーバー一時エラー等）と区別するための専用エラー型。
 // 呼び出し側は Unauthorized のみをログアウトのトリガーとして扱うべきで、

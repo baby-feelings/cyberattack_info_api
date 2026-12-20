@@ -21,6 +21,7 @@ from mcp.server.fastmcp.exceptions import ToolError
 from app.auth.api_key import API_KEY_HEADER
 from app.auth.session import create_session_token
 from app.core.config import settings
+from app.core.findings.owner_scope import owner_prefix
 from app.mcp_server.auth import Principal
 from app.mcp_server.untrusted_text import UntrustedTextGuard
 
@@ -65,13 +66,31 @@ def credentials_for(principal: Principal, *, private: bool) -> dict[str, str]:
     )
 
 
+def _repo_names(node: Any) -> list[str]:
+    """応答の中（深い位置も含む）の、`repo_full_name` の値をすべて集める。"""
+    if isinstance(node, dict):
+        found = [str(v) for k, v in node.items() if k == "repo_full_name"]
+        return found + [name for v in node.values() for name in _repo_names(v)]
+    if isinstance(node, list):
+        return [name for item in node for name in _repo_names(item)]
+    return []
+
+
 def enforce_owner(principal: Principal, payload: dict[str, Any]) -> None:
-    """user の応答に他人のリポジトリが混じっていないことを検証する（多層防御・fail closed）。"""
+    """user の応答に他人のリポジトリが混じっていないことを検証する（多層防御・fail closed）。
+
+    決まったキー（OWNED_ROW_KEYS）の行は、`repo_full_name` が無い行も不正とみなす。
+    それに加えて、どのキーの下でも（深い位置でも）`repo_full_name` が他人のものなら不正とする。
+    新しい私的ツールが別のキーで返しても、検証の追加漏れで素通りしないため（Issue #739）。
+    """
     if principal.kind != "user":
         return
-    prefix = f"{principal.username}/"
+    prefix = owner_prefix(principal.username)
     rows = [row for key in OWNED_ROW_KEYS for row in payload.get(key, [])]
-    if any(not str(row.get("repo_full_name", "")).startswith(prefix) for row in rows):
+    names = _repo_names(payload)
+    if any(not str(row.get("repo_full_name", "")).startswith(prefix) for row in rows) or any(
+        not name.startswith(prefix) for name in names
+    ):
         logger.error("MCP owner isolation violated for user=%s", principal.username)
         raise ToolError("アクセス権のないデータが含まれていたため、応答を返せません。")
 
