@@ -1,16 +1,20 @@
 /* 動きは 1 つだけ: 概要の「今朝の予報」の 1 文が、最初に 1 度だけ打たれるように出る。
-   文字数は --chars で渡す（要素のインラインの style）。動きを減らす設定のときは、止めて、すぐ全体を出す。 */
+   1 文を文字ごとの要素に分け、--i（何文字目か）と --chars（全体の文字数）から、出す時刻をずらす。
+   幅の切り抜きにすると、スマホで折り返した文が、1 行目の途中で切れて見えるため、使わない。
+   動きを減らす設定のときは、止めて、すぐ全体を出す。 */
 @keyframes forecast-type {
-  from { clip-path: inset(0 100% 0 0); }
-  to { clip-path: inset(0 0 0 0); }
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
-.forecast-typing {
-  animation: forecast-type 900ms steps(var(--chars), end) 1 both;
+.forecast-char {
+  /* 全体で 900ms をかけて、1 文字ずつ順に現れる（各文字は、一瞬で出る） */
+  animation: forecast-type 1ms linear 1 both;
+  animation-delay: calc(var(--i) * 900ms / var(--chars));
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .forecast-typing {
+  .forecast-char {
     animation: none;
   }
 }

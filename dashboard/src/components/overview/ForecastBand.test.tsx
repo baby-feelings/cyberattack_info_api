@@ -25,11 +25,17 @@ describe('ForecastBand', () => {
     expect(screen.queryByText(FORECAST_TEXT.none)).toBeNull()
   })
 
-  it('animate のときだけ、打たれる動きのクラスと文字数を付ける', () => {
+  it('animate のときだけ、1 文を文字ごとに分け、順番に出す（折り返しても切れない）', () => {
     const { rerender } = render(<ForecastBand forecast={forecast([0])} animate />)
-    const text = screen.getByText(FORECAST_TEXT.none)
+    // 読み上げ用に、全文をラベルに持つ。1 文字ずつの要素は、読み上げから外す
+    const text = screen.getByLabelText(FORECAST_TEXT.none)
     expect(text).toHaveClass('forecast-typing')
     expect(text.style.getPropertyValue('--chars')).toBe(String(FORECAST_TEXT.none.length))
+    const chars = text.querySelectorAll('.forecast-char')
+    expect(chars).toHaveLength(FORECAST_TEXT.none.length)
+    expect([...chars].map((c) => c.textContent).join('')).toBe(FORECAST_TEXT.none)
+    expect((chars[3] as HTMLElement).style.getPropertyValue('--i')).toBe('3')
+    for (const c of chars) expect(c).toHaveAttribute('aria-hidden', 'true')
     rerender(<ForecastBand forecast={forecast([0])} animate={false} />)
     expect(screen.getByText(FORECAST_TEXT.none)).not.toHaveClass('forecast-typing')
   })
