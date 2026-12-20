@@ -1,0 +1,29 @@
+/* ダッシュボードの色のトークン（ダークのみ）。画面のクラスは、色の名前（slate-900 など）ではなく、
+   ここの意味（canvas・surface・ink・sev-*）を使う。値を変えるときは、tokens.contrast.test.ts が、
+   文字と地のコントラストを検査する。 */
+@theme {
+  /* 地・面・線・文字 */
+  --color-canvas: #0A0F14;
+  --color-surface: #101820;
+  --color-line: #1F2D38;
+  --color-ink: #D6E4EC;
+  --color-ink-muted: #7F93A3;
+  /* 強調（蛍光の緑）: 強調・正常・範囲内で 0 件・フォーカスだけに使う */
+  --color-accent: #3DDC97;
+
+  /* 重要度（情報 < 警告 < 重大 < 悪用確認済み） */
+  --color-sev-info: #6FA8DC;
+  --color-sev-notice: #F0BE4A;
+  --color-sev-alert: #F2685C;
+  --color-sev-critical: #D17BE6;
+
+  /* 検査の種類（重要度と別系統の小さな点・バッジ） */
+  --color-scan-code: #7DD3C0;
+  --color-scan-secret: #E8A0BF;
+  --color-scan-actions: #A8B5FF;
+  --color-scan-infra: #C9B28A;
+  --color-scan-crypto: #8FD9F2;
+
+  /* 角丸は 1 種類だけ（角を立て、細い罫線で区切る） */
+  --radius-ui: 2px;
+}

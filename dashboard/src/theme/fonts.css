@@ -1,0 +1,12 @@
+/* 書体は自前で配信する（CSP の font-src 'self'）。日本語の書体は、使う文字の分だけ読み込まれる。
+   等幅は数字・英字だけなので、ラテン文字の分だけを読み込む。
+   読み込めなかったときは、フォールバックで読める。 */
+@import '@fontsource/biz-udpgothic/400.css';
+@import '@fontsource/biz-udpgothic/700.css';
+@import '@fontsource/biz-udgothic/latin-400.css';
+
+@theme {
+  --font-sans: 'BIZ UDPGothic', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  /* 数字・CVE・ルール ID・パス・日時に使う等幅 */
+  --font-mono: 'BIZ UDGothic', ui-monospace, 'Cascadia Mono', Consolas, monospace;
+}
