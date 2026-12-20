@@ -30,6 +30,8 @@ from app.codescan.schemas import (
     CodescanCrawlResponse,
     RepoStat,
 )
+from app.codescan.tool_catalog import default_catalog
+from app.codescan.tool_stats import ToolStatsBuilder
 from app.core.database import get_db
 from app.core.findings.operating_status import OperatingQuery, apply_operating_status
 from app.core.pagination import DEFAULT_PER_PAGE, MAX_PER_PAGE, paginate
@@ -113,14 +115,15 @@ def list_codescan(
     )
 
 
+def _count_by(query: Any, column: Any) -> dict[str, int]:
+    """検知のクエリを、指定した列（リポジトリ名・ツール名）ごとの件数に集計する。"""
+    rows = query.with_entities(column, func.count(CodeFinding.id)).group_by(column).all()
+    return {row[0]: row[1] for row in rows}
+
+
 def _count_by_repo(query: Any) -> dict[str, int]:
     """検知のクエリを、リポジトリ名ごとの件数に集計する。"""
-    rows = (
-        query.with_entities(CodeFinding.repo_full_name, func.count(CodeFinding.id))
-        .group_by(CodeFinding.repo_full_name)
-        .all()
-    )
-    return {row[0]: row[1] for row in rows}
+    return _count_by(query, CodeFinding.repo_full_name)
 
 
 @router.get(
@@ -147,10 +150,14 @@ def get_codescan_stats(
     # 例外（受容など）にした検知は、「要対応」の件数・重要度別から外す。
     # ただし一覧には出るため、リポジトリ別では、例外の件数も別に数える（画面の食い違いを防ぐ）
     all_counts = _count_by_repo(base)
+    all_tool_counts = _count_by(base, CodeFinding.tool)
     base = not_excepted(base, KIND_CODE)
     total = base.count()
 
     action_counts = _count_by_repo(base)
+    tool_stats = ToolStatsBuilder(default_catalog()).build(
+        all_tool_counts, _count_by(base, CodeFinding.tool),
+    )
     repos = sorted(
         (
             RepoStat(
@@ -181,4 +188,5 @@ def get_codescan_stats(
     )
     return CodeFindingStatsResponse(
         total=total, excepted_total=excepted_total, repos=repos, severities=severities,
+        tools=tool_stats,
     )

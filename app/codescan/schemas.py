@@ -66,6 +66,16 @@ class RepoStat(BaseModel):
     excepted_count: int = Field(0, description="例外（受容・影響なしなど）にした未解決の件数")
 
 
+class ToolStat(BaseModel):
+    """検査の種類（ツール）1 つの件数。0 件でも返す（「範囲内で 0 件」を示すため）。"""
+
+    name: str = Field(description="種類の識別子（`CodeFinding.tool` と同じ）")
+    label: str = Field(description="画面に出す短い名前")
+    description: str = Field(description="何を検査するかの 1 行説明")
+    count: int = Field(description="対応が必要な未解決の件数（例外を除く）")
+    excepted_count: int = Field(0, description="例外にした未解決の件数")
+
+
 class CodeFindingStatsResponse(BaseModel):
     """CODESCAN 統計エンドポイントのレスポンス。"""
 
@@ -73,6 +83,9 @@ class CodeFindingStatsResponse(BaseModel):
     excepted_total: int = Field(0, description="例外（受容・影響なしなど）にした未解決の総件数")
     repos: list[RepoStat] = Field(description="リポジトリ別件数（例外のみのリポジトリも含む）")
     severities: list[SeverityStat] = Field(description="重要度別件数")
+    tools: list[ToolStat] = Field(
+        default_factory=list, description="検査の種類別件数（登録された種類は 0 件でも含む）",
+    )
 
 
 class CodescanCrawlResponse(BaseModel):
