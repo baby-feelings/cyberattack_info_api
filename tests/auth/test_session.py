@@ -16,6 +16,8 @@ from app.auth.session import (  # noqa: E402
     refresh_session_token,
 )
 
+_AUD = "cyberattack-info-session"
+
 
 class TestCreateAndDecodeSessionToken:
     def test_roundtrip(self):
@@ -62,7 +64,9 @@ class TestRefreshSessionToken:
 
             assert new is not None
             assert decode_session_token(new) == "octocat"
-            exp = jwt.decode(new, "secret", algorithms=["HS256"])["exp"]
+            exp = jwt.decode(
+                new, "secret", algorithms=["HS256"], audience=_AUD,
+            )["exp"]
             # 新しい有効期限は、約7日後まで延びている
             assert exp - now.timestamp() > timedelta(days=6).total_seconds()
 
@@ -73,7 +77,9 @@ class TestRefreshSessionToken:
             new = refresh_session_token(token)
 
             assert new is not None
-            payload = jwt.decode(new, "secret", algorithms=["HS256"])
+            payload = jwt.decode(
+                new, "secret", algorithms=["HS256"], audience=_AUD,
+            )
             assert payload["login_at"] == int(login.timestamp())
 
     def test_rejects_when_login_is_older_than_absolute_limit(self):
@@ -107,3 +113,36 @@ class TestRefreshSessionToken:
             assert refresh_session_token(no_sub) is None
         with patch("app.auth.session.settings.SESSION_SECRET_KEY", ""):
             assert refresh_session_token("anything") is None
+
+
+class TestSessionAudience:
+    """セッショントークンは、用途（aud）で他のトークンと区別する（署名鍵を共有するため）。"""
+
+    def test_created_token_carries_the_session_audience(self):
+        with patch("app.auth.session.settings.SESSION_SECRET_KEY", "secret"):
+            payload = jwt.decode(
+                create_session_token("octocat"), "secret", algorithms=["HS256"],
+                options={"verify_aud": False},
+            )
+            assert payload["aud"] == "cyberattack-info-session"
+
+    def test_a_token_for_another_purpose_is_not_a_session(self):
+        with patch("app.auth.session.settings.SESSION_SECRET_KEY", "secret"):
+            exp = datetime.now(UTC) + timedelta(hours=1)
+            mcp_like = jwt.encode(
+                {"sub": "octocat", "jti": "x", "aud": "cyberattack-info-mcp", "exp": exp},
+                "secret", algorithm="HS256",
+            )
+            assert decode_session_token(mcp_like) is None
+            assert refresh_session_token(mcp_like) is None
+
+    def test_a_token_without_audience_cannot_authorize_but_can_be_refreshed_once(self):
+        with patch("app.auth.session.settings.SESSION_SECRET_KEY", "secret"):
+            legacy = jwt.encode(
+                {"sub": "octocat", "exp": datetime.now(UTC) + timedelta(hours=1)},
+                "secret", algorithm="HS256",
+            )
+            # 認可には使えない。更新すれば aud 付きの新しいトークンになる（既存ログインの移行）
+            assert decode_session_token(legacy) is None
+            upgraded = refresh_session_token(legacy)
+            assert upgraded is not None and decode_session_token(upgraded) == "octocat"

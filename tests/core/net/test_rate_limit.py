@@ -12,7 +12,14 @@ from fastapi import FastAPI, HTTPException  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
 from app.core.net import rate_limit  # noqa: E402
-from app.core.net.rate_limit import RateLimiter, RateLimitMiddleware, client_id, is_limited_path  # noqa: E402
+from app.core.net.rate_limit import (  # noqa: E402
+    RateLimiter,
+    RateLimitMiddleware,
+    client_id,
+    is_limited_path,
+    is_public_read_path,
+    is_strict_limited_path,
+)
 
 
 class _Clock:
@@ -91,10 +98,23 @@ class TestClientId:
         for path in ("/api/kev", "/mcp", "/health", "/metrics", "/administrator"):
             assert is_limited_path(path) is False, path
 
+    def test_strict_limit_adds_the_db_waking_check_but_the_audit_scope_stays_the_same(self):
+        assert is_strict_limited_path("/health/db") is True
+        assert is_strict_limited_path("/admin/crawl") is True
+        assert is_strict_limited_path("/health") is False
+        # 監査ログ（is_limited_path を使う）に、/health/db を載せない
+        assert is_limited_path("/health/db") is False
 
-def _app(limiter):
+    def test_public_read_paths_are_the_api_and_taxii_reads_only(self):
+        for path in ("/api/vulnerabilities", "/api/osv/GHSA-x", "/taxii2/", "/taxii2/root/collections/"):
+            assert is_public_read_path(path) is True, path
+        for path in ("/mcp", "/health", "/health/db", "/metrics", "/admin/crawl", "/apixyz"):
+            assert is_public_read_path(path) is False, path
+
+
+def _app(limiter, public_limiter=None):
     app = FastAPI()
-    app.add_middleware(RateLimitMiddleware, limiter=limiter)
+    app.add_middleware(RateLimitMiddleware, limiter=limiter, public_limiter=public_limiter)
 
     @app.get("/admin/ping")
     def ping():
@@ -107,6 +127,14 @@ def _app(limiter):
     @app.get("/api/open")
     def open_():
         return {"ok": True}
+
+    @app.get("/api/denied")
+    def denied():
+        raise HTTPException(status_code=403, detail="no")
+
+    @app.get("/health/db")
+    def health_db():
+        return {"db_connected": True}
 
     return TestClient(app)
 
@@ -154,3 +182,33 @@ class TestMiddleware:
         assert limiter._per_minute == rate_limit.settings.RATE_LIMIT_PER_MINUTE
         assert limiter._lockout_failures == rate_limit.settings.RATE_LIMIT_LOCKOUT_FAILURES
         assert isinstance(RateLimitMiddleware(app=None)._limiter, RateLimiter)
+
+    def test_health_db_is_limited_like_the_admin_paths(self):
+        # 公開用キーはブラウザの JS から取り出せるため、キーだけでは DB（Neon）を起こす連打を防げない
+        client = _app(_limiter(_Clock(), per_minute=2))
+        with self._enabled():
+            codes = [client.get("/health/db").status_code for _ in range(3)]
+        assert codes == [200, 200, 429]
+
+    def test_public_reads_get_their_own_larger_limit_and_do_not_touch_the_strict_bucket(self):
+        client = _app(_limiter(_Clock(), per_minute=1), _limiter(_Clock(), per_minute=3))
+        with self._enabled():
+            public = [client.get("/api/open").status_code for _ in range(4)]
+            # 厳しい側（/admin）の枠は、公開の読み取りで消費されない
+            strict = client.get("/admin/ping").status_code
+
+        assert public == [200, 200, 200, 429] and strict == 200
+
+    def test_public_reads_are_never_locked_out_by_authentication_failures(self):
+        # 未ログインのダッシュボードが 403 を受けても、公開の読み取り全体を止めない（ロックは厳しい側のみ）
+        client = _app(_limiter(_Clock(), per_minute=100, failures=2), _limiter(_Clock(), per_minute=100, failures=2))
+        with self._enabled():
+            denied = [client.get("/api/denied").status_code for _ in range(5)]
+            after = client.get("/api/open").status_code
+
+        assert denied == [403] * 5 and after == 200
+
+    def test_the_default_public_limiter_uses_its_own_setting(self):
+        limiter = rate_limit.build_public_limiter()
+        assert limiter._per_minute == rate_limit.settings.RATE_LIMIT_PUBLIC_PER_MINUTE
+        assert limiter._per_minute > rate_limit.settings.RATE_LIMIT_PER_MINUTE

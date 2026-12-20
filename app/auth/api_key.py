@@ -82,11 +82,9 @@ def require_api_key_or_session(
     「X-API-KEY または セッション JWT を検証する」というコアロジックをここに
     切り出したもの（DRY原則）。DEPSCAN はこの関数をそのまま `_resolve_access`
     として使い、戻り値（セッション認証時はログインユーザー名）を本人所有
-    リポジトリへの絞り込みに使う。CODESCAN（`app.codescan.router`）は戻り値を
-    絞り込みには使わず、「ログイン済みかどうか」のみをゲートとして使う
-    （CODESCAN の検知結果は特定ユーザーに紐づく情報ではなく、GITHUB_USERNAME
-    配下の固定リポジトリ群を対象とするため、DEPSCAN のようなオーナー制限は
-    不要。ただし読み取り専用でも GitHub ログインは必須にする）。
+    リポジトリへの絞り込みに使う。CODESCAN（`app.codescan.router`）も同じく、
+    戻り値で本人所有のリポジトリだけに絞る（`restrict_to_owner`）。API キー認証
+    （戻り値 None）だけが、全リポジトリを見られる。
 
     Args:
         api_key: リクエストの X-API-KEY ヘッダー値
