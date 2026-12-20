@@ -91,3 +91,9 @@ def compute_priority_reasons(
             reasons.append("high_importance_asset")
 
     return reasons
+
+
+def count_kev_listed(db: Session, items: list[DependencyFinding]) -> int:
+    """KEV に掲載された CVE を持つ検知の件数（`kev_listed` の理由と同じ照合）。"""
+    kev_map = fetch_kev_map(db, items)
+    return sum(1 for item in items if any(cve_id in kev_map for cve_id in item.cve_ids))

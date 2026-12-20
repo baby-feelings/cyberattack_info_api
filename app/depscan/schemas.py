@@ -188,5 +188,8 @@ class DependencyFindingStatsResponse(BaseModel):
     total: int = Field(description="未解決の総件数")
     repos: list[RepoStat] = Field(description="リポジトリ別件数")
     severities: list[SeverityStat] = Field(description="重要度別件数")
+    exploited_count: int = Field(
+        0, description="CISA KEV に掲載された CVE を持つ、対応が必要な未解決の件数",
+    )
 
 

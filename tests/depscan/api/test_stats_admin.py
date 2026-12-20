@@ -91,3 +91,32 @@ class TestAdminDepscanCrawl:
 # GET /api/depscan/assets, PUT /admin/depscan/assets/{owner}/{repo}
 # （Issue #131: リポジトリ資産コンテキスト）
 # ──────────────────────────────────────────────────────────────
+
+
+class TestDepscanStatsExploited:
+    """悪用確認済み（KEV 掲載の CVE を持つ未解決の検知）の件数（#726）。"""
+
+    def _kev(self, db_session, cve_id: str) -> None:
+        from app.kev.models import Vulnerability
+
+        db_session.add(Vulnerability(
+            cve_id=cve_id, vendor_project="V", product="P", vulnerability_name="n",
+            description="d", required_action=None, date_added=_NOW.date(),
+        ))
+        db_session.commit()
+
+    def test_counts_unresolved_kev_listed_findings(self, client, db_session):
+        self._kev(db_session, "CVE-2024-0001")
+        make_finding(db_session, osv_id="GHSA-a", cve_ids=["CVE-2024-0001"])
+        make_finding(db_session, osv_id="GHSA-b", cve_ids=["CVE-2024-9999"])
+        make_finding(db_session, osv_id="GHSA-c", cve_ids=[])
+        body = client.get("/api/depscan/stats", headers=HEADERS).json()
+        assert body["exploited_count"] == 1
+
+    def test_excludes_resolved_findings(self, client, db_session):
+        self._kev(db_session, "CVE-2024-0001")
+        make_finding(db_session, osv_id="GHSA-a", cve_ids=["CVE-2024-0001"], resolved_at=_NOW)
+        assert client.get("/api/depscan/stats", headers=HEADERS).json()["exploited_count"] == 0
+
+    def test_zero_when_no_findings(self, client):
+        assert client.get("/api/depscan/stats", headers=HEADERS).json()["exploited_count"] == 0
