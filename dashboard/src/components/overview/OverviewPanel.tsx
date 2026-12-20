@@ -1,16 +1,28 @@
 import { ReloadButton } from '../shared/ReloadButton'
 import { useOverviewData } from './useOverviewData'
 import {
-  METRIC_STATE_CLASS, OVERVIEW_GROUP_LABEL, OVERVIEW_METRICS, OVERVIEW_TEXT, type NavTarget, type OverviewGroup,
+  FORECAST_ONCE_KEY, METRIC_STATE_CLASS, OVERVIEW_GROUP_LABEL, OVERVIEW_METRICS, OVERVIEW_TEXT, type NavTarget, type OverviewGroup,
 } from './overviewConfig'
 import { PromptHeading } from '../shared/PromptHeading'
+import { useState } from 'react'
+import { useThreatSnapshot } from './useThreatSnapshot'
+import { ForecastBand } from './ForecastBand'
+import { SeverityLadder } from './SeverityLadder'
+import { ThreatList } from './ThreatList'
+import { OnceFlag } from './OnceFlag'
 
 // 概要: グループごとに、対応が必要な件数のカードを並べる。カードを押すと、該当のタブ・小タブへ移る
 export function OverviewPanel({ authToken, onNavigate }: {
   authToken: string
   onNavigate: (target: NavTarget) => void
 }) {
-  const { metrics, loading, reload } = useOverviewData(authToken)
+  // 予報と指標カードで同じ API を二重に取らないよう、共通の出所は予報側で取得して渡す
+  const { snapshot, loading: snapshotLoading, reload: reloadSnapshot } = useThreatSnapshot(authToken)
+  const { metrics, loading: metricsLoading, reload: reloadMetrics } = useOverviewData(authToken, snapshot.sharedMetrics())
+  // 予報の動き（打たれるように出る）は、ブラウザのセッションで最初の 1 度だけ
+  const [animate] = useState(() => new OnceFlag(FORECAST_ONCE_KEY).consume())
+  const loading = metricsLoading || snapshotLoading
+  const reload = () => { reloadMetrics(); reloadSnapshot() }
   const groups = [...new Set(OVERVIEW_METRICS.map((m) => m.group))] as OverviewGroup[]
 
   // 再読み込みのボタンは、読み込み中も出す（無効にして回す）。件数のカードだけを、骨組みに差し替える
@@ -28,8 +40,10 @@ export function OverviewPanel({ authToken, onNavigate }: {
     )
   }
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-6">
       {reloadButton}
+      <ForecastBand forecast={snapshot.forecast()} animate={animate} />
+      <SeverityLadder bands={snapshot.ladder()} />
       <div className="grid gap-6 md:grid-cols-3">
         {groups.map((group) => (
           <section key={group} aria-label={OVERVIEW_GROUP_LABEL[group]} className="flex flex-col gap-3">
@@ -51,6 +65,7 @@ export function OverviewPanel({ authToken, onNavigate }: {
           </section>
         ))}
       </div>
+      <ThreatList threats={snapshot.threats()} />
     </div>
   )
 }

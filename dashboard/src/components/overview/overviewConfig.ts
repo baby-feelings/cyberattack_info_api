@@ -66,3 +66,74 @@ export const OVERVIEW_TEXT = {
   loading: '集計中',
   lockedNote: 'ログインすると、運用中のアプリの、対応が必要な件数が、ここに並びます（見本）',
 } as const
+
+// ── 今朝の予報・重要度の帯・新しい脅威 ──────────────────────────────
+
+// 予報・帯の「重大」に数える重要度（依存ライブラリの CRITICAL・HIGH と、コードと設定の ERROR）
+// 予報側がすでに取得している出所と、同じ値を使う指標の id（同じ API を二重に取らない）
+export const SHARED_METRIC_IDS = ['dep-open', 'dep-overdue', 'code-open'] as const
+
+export const SEVERE_SEVERITIES = { depscan: ['CRITICAL', 'HIGH'], codescan: ['ERROR'] } as const
+
+export type LadderTone = 'info' | 'notice' | 'alert' | 'critical'
+
+// 重要度の帯。弱い順に並べる。exploited は「CISA KEV に掲載された（悪用が確認された）」件数
+export interface LadderBandDefinition {
+  key: string
+  label: string
+  tone: LadderTone
+  severities?: { depscan: readonly string[]; codescan: readonly string[] }
+  exploited?: true
+}
+export const LADDER_BANDS: readonly LadderBandDefinition[] = [
+  { key: 'info', label: '情報', tone: 'info', severities: { depscan: ['LOW'], codescan: ['INFO'] } },
+  { key: 'notice', label: '警告', tone: 'notice', severities: { depscan: ['MEDIUM'], codescan: ['WARNING'] } },
+  { key: 'alert', label: '重大', tone: 'alert', severities: SEVERE_SEVERITIES },
+  { key: 'exploited', label: '悪用確認済み', tone: 'critical', exploited: true },
+]
+
+// 帯の色（文字・枠）。Tailwind が拾えるよう、クラスは完全な形で書く
+export const LADDER_TONE_CLASS: Record<LadderTone, { value: string; border: string }> = {
+  info: { value: 'text-sev-info', border: 'border-sev-info/40' },
+  notice: { value: 'text-sev-notice', border: 'border-sev-notice/40' },
+  alert: { value: 'text-sev-alert', border: 'border-sev-alert/40' },
+  critical: { value: 'text-sev-critical', border: 'border-sev-critical/40' },
+}
+
+export type ForecastTone = 'ok' | 'unknown' | 'attention'
+
+// 予報の 1 文の色。0 件は落ち着いた強調（緑）、1 件以上は重大の色、不明は補助色
+export const FORECAST_TONE_CLASS: Record<ForecastTone, string> = {
+  ok: 'text-accent',
+  attention: 'text-sev-alert',
+  unknown: 'text-ink-muted',
+}
+
+// 「新しい脅威」（CISA KEV の直近）の期間と、出す件数の上限
+export const RECENT_DAYS = 7
+export const RECENT_LIMIT = 5
+
+// 予報の動き（最初に 1 度だけ打たれるように出す）を、1 度だけにするための保存先のキー
+export const FORECAST_ONCE_KEY = 'forecast-typed'
+
+export const FORECAST_TEXT = {
+  heading: '今朝の予報',
+  none: 'いま対応が必要なものはありません',
+  some: (total: number) => `いま対応が必要: ${total} 件`,
+  unknown: '一部の件数を取得できていません',
+  basis: '数え方: 未解決の重大（例外を除く）と、対応期限を超えたものの合計',
+  partial: '数え方: 未解決の重大と期限超過の合計。取得できなかった分は含みません',
+} as const
+
+export const LADDER_TEXT = {
+  heading: '重要度の内訳',
+  unit: '件',
+  unknown: '不明',
+  note: '運用中のアプリの未解決（例外を除く）。悪用確認済みは、CISA KEV に載った CVE を持つもの',
+} as const
+
+export const THREATS_TEXT = {
+  heading: `新しい脅威（直近 ${RECENT_DAYS} 日・CISA KEV）`,
+  none: '直近に追加された脅威はありません',
+  unavailable: '取得できませんでした',
+} as const

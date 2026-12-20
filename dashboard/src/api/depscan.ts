@@ -42,6 +42,8 @@ export interface DepscanSeverityStat {
 
 export interface DepscanStatsResponse {
   total: number
+  // CISA KEV に掲載された CVE を持つ、対応が必要な未解決の件数（古い API では無い）
+  exploited_count?: number
   repos: DepscanRepoStat[]
   severities: DepscanSeverityStat[]
 }
