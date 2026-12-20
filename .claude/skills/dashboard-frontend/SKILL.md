@@ -291,7 +291,7 @@ GitHub のセキュリティアラート（`/api/github-alerts`）・リポジ�
   グラフの色は`theme/chartColors.ts`の`ChartPalette`（`var(--color-…)`）、ロゴなど絵の色は`brandColors.ts`
 - **書体**: 自前配信（`@fontsource`。CSPの`font-src 'self'`のまま）。本文はBIZ UDPGothic、数字・CVE・ルールID・パス・日時は等幅（`font-mono`。BIZ UDGothic）
 - **見出し**: `shared/PromptHeading`（頭に`>`。読み上げからは外す）。動きは`theme/motion.css`の1つだけ（予報の1文が、最初に1度だけ打たれるように出る。
-  `OnceFlag`＝`sessionStorage`。`prefers-reduced-motion`では止めて即表示）
+  `OnceFlag`＝`sessionStorage`。`prefers-reduced-motion`では止めて即表示）。実装は文字ごとの表示（`motion.css`）で、幅の切り抜きにしない（折り返す幅で右端が欠ける。#735）。読み上げ用に全文のラベルを付ける
 - **概要の予報**（`components/overview/`）: 判定はクラスに集める（`Forecast`＝未解決の重大〈依存のCRITICAL・HIGH＋コードのERROR。例外を除く〉＋期限切れの合計。
   取得できない出所があれば`unknown`で、0と言い切らない／`ThreatSnapshot`＝予報・重要度の4段〈情報・警告・重大・悪用確認済み〉・新しい脅威）。
   画面（`ForecastBand`・`SeverityLadder`・`ThreatList`）は描くだけ。件数・文言・しきい値は`overviewConfig.ts`
