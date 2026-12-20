@@ -10,6 +10,11 @@ describe('motion.css', () => {
     expect(motionCss).toMatch(/prefers-reduced-motion:\s*reduce[\s\S]*animation:\s*none/)
   })
 
+  it('文字ごとに順番に出す（幅の切り抜きは使わない。折り返した文が切れるため）', () => {
+    expect(motionCss).toMatch(/\.forecast-char/)
+    expect(motionCss).not.toMatch(/clip-path/)
+  })
+
   it('1 度だけ再生する', () => {
     expect(motionCss).toMatch(/forecast-type[^;]*\b1\b/)
   })

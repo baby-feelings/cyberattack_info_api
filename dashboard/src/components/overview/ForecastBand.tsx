@@ -11,12 +11,22 @@ export function ForecastBand({ forecast, animate }: { forecast: Forecast; animat
   return (
     <section aria-label={FORECAST_TEXT.heading} className="flex flex-col gap-2 border-b border-line pb-5">
       <PromptHeading className="text-sm text-ink-muted">{FORECAST_TEXT.heading}</PromptHeading>
-      <p
-        className={`text-3xl md:text-4xl font-bold leading-tight ${FORECAST_TONE_CLASS[forecast.tone]}${animate ? ' forecast-typing' : ''}`}
-        style={animate ? typingStyle : undefined}
-      >
-        {headline}
-      </p>
+      {animate ? (
+        // 打たれる動き: 全文は読み上げ用のラベルに持たせ、1 文字ずつの要素は読み上げから外す
+        <p
+          aria-label={headline}
+          className={`text-3xl md:text-4xl font-bold leading-tight ${FORECAST_TONE_CLASS[forecast.tone]} forecast-typing`}
+          style={typingStyle}
+        >
+          {[...headline].map((ch, i) => (
+            <span key={i} aria-hidden="true" className="forecast-char" style={{ '--i': i } as CSSProperties}>{ch}</span>
+          ))}
+        </p>
+      ) : (
+        <p className={`text-3xl md:text-4xl font-bold leading-tight ${FORECAST_TONE_CLASS[forecast.tone]}`}>
+          {headline}
+        </p>
+      )}
       <p className="text-xs text-ink-muted">{forecast.note()}</p>
     </section>
   )

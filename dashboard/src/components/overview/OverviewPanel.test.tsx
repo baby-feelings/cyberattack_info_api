@@ -72,7 +72,8 @@ describe('OverviewPanel', () => {
       }],
     })
     render(<OverviewPanel authToken="t" onNavigate={vi.fn()} />)
-    expect(screen.getByText(FORECAST_TEXT.none)).toBeInTheDocument()
+    // 最初の表示は文字ごとに分かれて出る（全文は、読み上げ用のラベルで探す）
+    expect(screen.getByLabelText(FORECAST_TEXT.none)).toBeInTheDocument()
     expect(screen.getByRole('region', { name: '重要度の内訳' })).toBeInTheDocument()
     expect(screen.getByRole('region', { name: THREATS_TEXT.heading })).toHaveTextContent('Some RCE')
   })
@@ -80,7 +81,7 @@ describe('OverviewPanel', () => {
   it('types the forecast only the first time in a session', () => {
     setMetrics({})
     const { unmount } = render(<OverviewPanel authToken="t" onNavigate={vi.fn()} />)
-    expect(screen.getByText(FORECAST_TEXT.unknown)).toHaveClass('forecast-typing')
+    expect(screen.getByLabelText(FORECAST_TEXT.unknown)).toHaveClass('forecast-typing')
     unmount()
     render(<OverviewPanel authToken="t" onNavigate={vi.fn()} />)
     expect(screen.getByText(FORECAST_TEXT.unknown)).not.toHaveClass('forecast-typing')
