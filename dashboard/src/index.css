@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "./theme/fonts.css";
 @import "./theme/tokens.css";
+@import "./theme/motion.css";
 
 /* unlayered のままだと Tailwind の @layer utilities（padding/margin ユーティリティ）を
    カスケードレイヤーの優先順位で無条件に上書きしてしまうため、@layer base に含める */

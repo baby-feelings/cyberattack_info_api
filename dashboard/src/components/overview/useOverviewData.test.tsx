@@ -60,4 +60,20 @@ describe('useOverviewData', () => {
     expect(mocked.fetchDepscanStats).toHaveBeenCalledTimes(2)
     expect(valueOf(result.current.metrics, 'dep-open')).toBe(9)
   })
+
+  it('uses the shared values for the metrics another hook already fetched', async () => {
+    const shared = { 'dep-open': 11, 'dep-overdue': null, 'code-open': 4 }
+    const { result } = renderHook(() => useOverviewData('tok', shared))
+    await waitFor(() => expect(result.current.loading).toBe(false))
+    const m = result.current.metrics
+    expect(valueOf(m, 'dep-open')).toBe(11)
+    expect(valueOf(m, 'dep-overdue')).toBeNull()
+    expect(valueOf(m, 'code-open')).toBe(4)
+    // 共有される指標は、このフックでは取得しない（重複を避ける）
+    expect(mocked.fetchDepscanStats).not.toHaveBeenCalled()
+    expect(mocked.fetchSlaReport).not.toHaveBeenCalled()
+    expect(mocked.fetchCodescanStats).not.toHaveBeenCalled()
+    // ほかの指標は、これまでどおり自分で取得する
+    expect(valueOf(m, 'dep-eol')).toBe(2)
+  })
 })

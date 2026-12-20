@@ -1,0 +1,16 @@
+/* 動きは 1 つだけ: 概要の「今朝の予報」の 1 文が、最初に 1 度だけ打たれるように出る。
+   文字数は --chars で渡す（要素のインラインの style）。動きを減らす設定のときは、止めて、すぐ全体を出す。 */
+@keyframes forecast-type {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+
+.forecast-typing {
+  animation: forecast-type 900ms steps(var(--chars), end) 1 both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .forecast-typing {
+    animation: none;
+  }
+}
