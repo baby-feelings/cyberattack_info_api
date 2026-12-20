@@ -184,6 +184,12 @@ CIは供給網の一部で、ワークフローの不備はシークレットの
   Pi にし、フォークは`ubuntu-latest`に振り分ける式（`github.event.pull_request.head.repo.full_name == github.repository`）。
   **理由の文は、式の実態に合わせる**（「定期実行は常に Pi」を式に足したら、既存の例外の理由も更新する。同じ検知への再登録は更新）。
   登録は、ダッシュボード、または`POST /api/exceptions`（`API_KEY`）。MCPは読み取り専用で、登録できない。
+- **例外の単位と、運用中アプリの未解決を 0 にする手順**（2026-12-20 に実施。運用中 6 アプリの 15 件）: 例外のキーは
+  `file_path|rule_id`（行番号なし）のため、同じファイル・規則の複数の行は、1 回の登録でまとめて例外になる（15 件が 7 回の登録）。
+  `zizmor:adhoc-packages`は、`npm install -g <pkg>@<固定した版>`のように**版を固定**していれば「影響なし」にする（理由は、
+  版が不変・CI の 1 回限りの実行用）。版を固定していないもの（`npm install -g vercel`）は、固定してから例外にする。
+  登録後に`POST /admin/codescan-crawl?force=true`で再スキャンし、運用中のアプリの未解決が 0 件のままか確認する。
+  実行ログ（`/api/crawler-logs?crawler_type=CODESCAN`）は、**完了してから**出る（実行中は前日分が最新に見える。約 4〜5 分）。
 - **重要度**: High→ERROR・Medium→WARNING・それ以外→INFO（Semgrepと同じ尺度）。**CVSS・CWEは推定しない**
   （脆弱性そのものでなく設定の不備のため）。`rule_id`は`zizmor:<指摘名>`、`tool`は`"zizmor"`
 - メッセージに修正方法（`_ZIZMOR_FIX_HINTS`: 未固定アクション・過剰な権限・危険なトリガー・コマンド注入・
