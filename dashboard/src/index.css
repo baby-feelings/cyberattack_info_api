@@ -1,4 +1,6 @@
 @import "tailwindcss";
+@import "./theme/fonts.css";
+@import "./theme/tokens.css";
 
 /* unlayered のままだと Tailwind の @layer utilities（padding/margin ユーティリティ）を
    カスケードレイヤーの優先順位で無条件に上書きしてしまうため、@layer base に含める */
@@ -11,9 +13,9 @@
 }
 
 body {
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  background: #0a0e1a;
-  color: #e2e8f0;
+  font-family: var(--font-sans);
+  background: var(--color-canvas);
+  color: var(--color-ink);
   min-height: 100vh;
   -webkit-font-smoothing: antialiased;
 }

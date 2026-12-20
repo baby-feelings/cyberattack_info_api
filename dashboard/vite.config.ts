@@ -9,7 +9,8 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
     globals: true,
-    css: false,
+    // CSS は処理しない。ただし、色・書体のトークン（theme/*.css）は、?raw で中身を読んで検査する
+    css: { include: [/src\/theme\/.*\.css/] },
     // テストの接続先は固定する（開発者の手元の .env.local に、別の API の URL が書かれていても、
     // テストの結果が変わらないようにするため）
     env: { VITE_API_BASE_URL: 'http://localhost:8000' },
