@@ -85,6 +85,9 @@ def enforce_owner(principal: Principal, payload: dict[str, Any]) -> None:
     """
     if principal.kind != "user":
         return
+    if not principal.username:
+        # ユーザー名が無いまま、所有の判定はできない（fail closed）
+        raise ToolError("認証情報を確認できませんでした。")
     prefix = owner_prefix(principal.username)
     rows = [row for key in OWNED_ROW_KEYS for row in payload.get(key, [])]
     names = _repo_names(payload)
