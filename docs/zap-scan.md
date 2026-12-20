@@ -12,6 +12,7 @@
 | 接続先 | `http://api:8000`（コンテナ内。本番 URL は指定しない） |
 | DB | コンテナ内の SQLite。Neon・本番 DB には接続しない |
 | 鍵・環境変数 | ダミー値。`.env.production` は読まない |
+| レート制限 | 切っている（`RATE_LIMIT_ENABLED=false`）。ZAP は短時間に大量に送り、制限に当たると 429 が大半になって診断が浅くなるため（`/api/*` の別枠の導入後に、429 が 2,651 件から 13,780 件に増えて判明）。制限そのものは `tests/core/net/test_rate_limit.py` で検証する |
 | 外部通信 | `internal: true` のネットワークで遮断（`/admin/*` が動いても CISA・GitHub に出られない） |
 | 対象に含める URL | FastAPI の OpenAPI に載らない **`/mcp`・OAuth 2.1**（`/register`・`/authorize`・`/token`・`/revoke`・`/oauth/consent`・`/.well-known/*`）。次節 |
 | 対象外 URL | `/admin/*`（クローラー起動など副作用のある管理系）は ZAP の除外設定でスキャンしない |

@@ -16,6 +16,10 @@ services:
       DATABASE_URL: sqlite:////tmp/zap.db
       API_KEY: zap-scan-dummy-key
       ENVIRONMENT: development # /openapi.json と /docs を有効にするため
+      # レート制限は切る。ZAP は短時間に大量に送るため、制限に当たると 429 が大半になり、アプリの処理
+      # （入力検証・認可）まで届かず、診断が浅くなる（2026-12-20 に /api/* の 429 が 1.3 万件）。
+      # 使い捨てのコンテナ限定。制限そのものは、tests/core/net/test_rate_limit.py で検証している
+      RATE_LIMIT_ENABLED: "false"
       GITHUB_USERNAME: zap-scan-user
       # 未設定だと /metrics・/auth/github/* が 503 を返し「Server Error」の誤検知になるため、
       # ダミー値で設定済みの状態にする（外部通信は遮断されているので実在の認証は行われない）
