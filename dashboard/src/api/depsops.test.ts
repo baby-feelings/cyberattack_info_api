@@ -22,6 +22,13 @@ describe('api/depsops', () => {
   })
 
   describe('fetchDepsOpsList', () => {
+    it('sends the session token as Authorization, not the public key (Issue #737)', async () => {
+      fetchMock.mockResolvedValueOnce(jsonResponse({ total: 0, page: 1, per_page: 50, data: [] }))
+      await fetchDepsOpsList({ authToken: 'session-abc' })
+      const [, opts] = fetchMock.mock.calls[0]
+      expect(opts.headers).toEqual({ Authorization: 'Bearer session-abc' })
+    })
+
     it('sends the X-API-KEY header and default pagination', async () => {
       fetchMock.mockResolvedValueOnce(jsonResponse({ total: 0, page: 1, per_page: 50, data: [] }))
       await fetchDepsOpsList({})
@@ -62,6 +69,13 @@ describe('api/depsops', () => {
   })
 
   describe('fetchDepsOpsStats', () => {
+    it('sends the session token as Authorization, not the public key (Issue #737)', async () => {
+      fetchMock.mockResolvedValueOnce(jsonResponse({ repos: [] }))
+      await fetchDepsOpsStats('active', 'session-abc')
+      const [, opts] = fetchMock.mock.calls[0]
+      expect(opts.headers).toEqual({ Authorization: 'Bearer session-abc' })
+    })
+
     it('sends the X-API-KEY header and returns repo stats in one request', async () => {
       fetchMock.mockResolvedValueOnce(
         jsonResponse({ repos: [{ repo_full_name: 'u/r', count: 3 }] }),

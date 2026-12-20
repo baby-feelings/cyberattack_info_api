@@ -96,7 +96,7 @@ export const TAB_DEFINITIONS: TabDefinition[] = [
         panel: ({ session, logout }) => <DepscanScanView session={session} onSessionExpired={logout} />,
       },
       { key: 'sla', label: TAB_TEXT.dependencies.sla.label, panel: ({ session }) => <SlaPanel authToken={session.token} /> },
-      { key: 'depsops', label: TAB_TEXT.dependencies.depsops.label, panel: () => <DependabotOpsPanel /> },
+      { key: 'depsops', label: TAB_TEXT.dependencies.depsops.label, panel: ({ session }) => <DependabotOpsPanel authToken={session.token} /> },
       { key: 'deps', label: TAB_TEXT.dependencies.deps.label, panel: ({ session }) => <DependenciesPanel authToken={session.token} /> },
       { key: 'runtimes', label: TAB_TEXT.dependencies.runtimes.label, panel: ({ session }) => <RuntimesPanel authToken={session.token} /> },
       {

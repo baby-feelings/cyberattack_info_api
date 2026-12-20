@@ -17,8 +17,11 @@ export const BASE_URL = resolveBaseUrl()
 // 一覧 API の1ページあたりの既定の件数（各ドメインの API クライアントが共通で使う）
 export const DEFAULT_PER_PAGE = 50
 // このダッシュボードはブラウザに配信される公開資産のため、/admin/* も保護する
-// 管理者用キーではなく、読み取り専用エンドポイント（KEV/OSV/crawler-logs）にしか
-// 通用しない PUBLIC_API_KEY を埋め込む（バックエンド側は require_public_api_key で受理）。
+// 管理者用キーではなく、公開情報の読み取り専用エンドポイント（KEV/OSV と crawler-logs。
+// crawler-logs のエラー文は伏せられる）にしか通用しない PUBLIC_API_KEY を埋め込む
+// （バックエンド側は require_public_api_key で受理）。
+// リポジトリ名などを返す API（DEPSCAN・CODESCAN・DEPSOPS・資産など）には通用しない（Issue #737）。
+// これらは、GitHub ログインのセッショントークン（authToken）で呼ぶ。
 export const API_KEY = import.meta.env.VITE_PUBLIC_API_KEY || ''
 
 // セッショントークンが無効・期限切れの場合（401）を、それ以外のエラー

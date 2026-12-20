@@ -11,7 +11,8 @@ const NO_ITEMS: DependabotPrLogOut[] = []
 const NO_STATS: DepsOpsRepoStat[] = []
 
 // Dependabot 運用状況の取得と、絞り込み・ページの状態（画面は、これを読んで描くだけ）
-export function useDependabotOps() {
+// authToken: GitHub ログインのセッショントークン（Issue #737: 公開キーでは取得できないため必須）
+export function useDependabotOps(authToken?: string) {
   const [action, setAction] = useState<ActionFilter>(DEFAULT_ACTION)
   // 初期表示は運用中のみ（運用停止中のアプリのPRに埋もれず、運用中のものを見やすくするため）
   const [operating, setOperating] = useState<OperatingStatus>('active')
@@ -24,9 +25,9 @@ export function useDependabotOps() {
   const fetchTable = useCallback(() => fetchDepsOpsList({
     page, perPage: PER_PAGE, action: action === 'ALL' ? null : action, operating,
     // 同じ PR の古い判定の行（例: 以前は要確認だったが、のちにマージ済み）を出さない
-    latestOnly: true,
-  }), [action, page, operating])
-  const fetchStats = useCallback(() => fetchDepsOpsStats(operating), [operating])
+    latestOnly: true, authToken,
+  }), [action, page, operating, authToken])
+  const fetchStats = useCallback(() => fetchDepsOpsStats(operating, authToken), [operating, authToken])
   const { data: table, loading } = useFetched<DepsOpsListResponse>(fetchTable, attempt)
   const { data: statsRes, loading: statsLoading } = useFetched<DepsOpsStatsResponse>(fetchStats, attempt)
   const items = table?.data ?? NO_ITEMS

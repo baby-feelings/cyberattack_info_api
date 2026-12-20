@@ -9,8 +9,9 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Security
 from sqlalchemy.orm import Session
 
-from app.auth.api_key import require_api_key, require_public_api_key
+from app.auth.api_key import require_api_key, require_api_key_or_session
 from app.core.database import get_db
+from app.core.findings.owner_scope import restrict_to_owner
 from app.depscan.models import RepoAssetContext
 from app.depscan.schemas import (
     RepoAssetContextIn,
@@ -29,16 +30,21 @@ admin_router = APIRouter(tags=["admin"])
 @router.get(
     "/assets",
     response_model=RepoAssetContextListResponse,
-    dependencies=[Security(require_public_api_key)],
     summary="リポジトリ資産コンテキスト一覧取得",
     description="手動設定済みの資産コンテキスト（本番デプロイ済みか・インターネット公開か・"
-    "重要度）を全件返す（Issue #131）。設定されていないリポジトリは含まれない。",
+    "重要度）を全件返す（Issue #131）。設定されていないリポジトリは含まれない。"
+    "X-API-KEY（管理者）か、ログインのセッションが必要（公開キーは不可。Issue #737）。"
+    "セッション認証のときは、本人所有のリポジトリのみ。",
 )
 def list_asset_contexts(
     db: Annotated[Session, Depends(get_db)],
+    forced_owner: Annotated[str | None, Depends(require_api_key_or_session)],
 ) -> RepoAssetContextListResponse:
-    """設定済みの資産コンテキストを全件返す。"""
-    rows = db.query(RepoAssetContext).order_by(RepoAssetContext.repo_full_name).all()
+    """設定済みの資産コンテキストを返す。セッション認証時は本人所有のリポジトリのみ。"""
+    query = restrict_to_owner(
+        db.query(RepoAssetContext), RepoAssetContext.repo_full_name, forced_owner,
+    )
+    rows = query.order_by(RepoAssetContext.repo_full_name).all()
     return RepoAssetContextListResponse(
         data=[RepoAssetContextOut.model_validate(row) for row in rows],
     )
