@@ -11,6 +11,8 @@ class DefenseSettings(BaseSettings):
     # レート制限: 管理 API・認証系で、1分あたりの上限と、認証失敗の連続によるロックアウト
     RATE_LIMIT_ENABLED: bool = True
     RATE_LIMIT_PER_MINUTE: int = 60
+    # 公開の読み取り（/api/*・/taxii2/*）の上限。ダッシュボードが多数呼ぶため大きい（ロックなし）
+    RATE_LIMIT_PUBLIC_PER_MINUTE: int = 600
     RATE_LIMIT_LOCKOUT_FAILURES: int = 10
     RATE_LIMIT_LOCKOUT_MINUTES: int = 15
     # 監査ログの保持期間（日）

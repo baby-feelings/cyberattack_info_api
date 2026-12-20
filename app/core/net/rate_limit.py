@@ -15,6 +15,7 @@
 すり抜けられる）。ヘッダーが無ければ、直接の接続元を使う。
 """
 import json
+import sys
 import threading
 import time
 from collections import deque
@@ -25,8 +26,15 @@ from prometheus_client import Counter
 
 from app.core.config import settings
 
-# 制限の対象（これらの前方一致）。公開の読み取り API・MCP（高頻度）・ヘルスチェックは、対象外
+# 管理・認証系（これらの前方一致）。厳しい制限と、監査ログ（app.posture.audit）の対象。
+# MCP（高頻度）・浅いヘルスチェック（/health）は、対象外
 RATE_LIMITED_PREFIXES = ("/admin/", "/auth/", "/oauth/", "/token", "/register", "/authorize")
+# DB（Neon）を起こす確認。公開用キー（ブラウザの JS から取り出せる）で呼べるため、厳しい制限の対象。
+# 監査ログには載せない（キー無しの 403 を DB に書くと、DB に触れさせない設計に反する）
+DB_WAKING_PREFIXES = ("/health/db",)
+# 公開の読み取り（KEV・OSV・DEPSCAN などの一覧と TAXII）。ダッシュボードが高頻度に呼ぶため、
+# 上限は大きい別枠にする。認証失敗のロックはしない（未ログインの 403 で、全体を止めないため）
+PUBLIC_READ_PREFIXES = ("/api/", "/taxii2/")
 # 認証の失敗とみなす応答
 FAILURE_STATUSES = (401, 403)
 # 状態を持つクライアントの上限（メモリが、際限なく増えないように）
@@ -114,6 +122,25 @@ def is_limited_path(path: str) -> bool:
     return path.startswith(RATE_LIMITED_PREFIXES)
 
 
+def is_strict_limited_path(path: str) -> bool:
+    """厳しい制限（認証失敗のロックアウトつき）の対象か。管理・認証系と、DB を起こす確認。"""
+    return is_limited_path(path) or path.startswith(DB_WAKING_PREFIXES)
+
+
+def is_public_read_path(path: str) -> bool:
+    """公開の読み取り API（大きい上限の別枠。ロックアウトなし）か。"""
+    return path.startswith(PUBLIC_READ_PREFIXES)
+
+
+def build_public_limiter() -> RateLimiter:
+    """公開の読み取り用の制限器。上限だけで、認証失敗のロックアウトはしない。"""
+    return RateLimiter(
+        per_minute=settings.RATE_LIMIT_PUBLIC_PER_MINUTE,
+        lockout_failures=sys.maxsize,
+        lockout_seconds=0.0,
+    )
+
+
 def build_limiter() -> RateLimiter:
     """設定（`RATE_LIMIT_*`）から、制限器を作る。"""
     return RateLimiter(
@@ -126,20 +153,29 @@ def build_limiter() -> RateLimiter:
 class RateLimitMiddleware:
     """ASGI ミドルウェア。対象のパスだけを制限し、認証の失敗（401・403）を数える。"""
 
-    def __init__(self, app: Any, limiter: RateLimiter | None = None) -> None:
+    def __init__(
+        self, app: Any, limiter: RateLimiter | None = None,
+        public_limiter: RateLimiter | None = None,
+    ) -> None:
         self.app = app
         self._limiter = limiter or build_limiter()
+        self._public_limiter = public_limiter or build_public_limiter()
 
     async def __call__(self, scope: dict[str, Any], receive: Any, send: Any) -> None:
-        if (
-            scope["type"] != "http" or not settings.RATE_LIMIT_ENABLED
-            or not is_limited_path(scope["path"])
-        ):
+        if scope["type"] != "http" or not settings.RATE_LIMIT_ENABLED:
+            await self.app(scope, receive, send)
+            return
+        path = scope["path"]
+        if is_strict_limited_path(path):
+            limiter, count_failures = self._limiter, True
+        elif is_public_read_path(path):
+            limiter, count_failures = self._public_limiter, False
+        else:
             await self.app(scope, receive, send)
             return
 
         client = client_id(scope)
-        retry_after = self._limiter.check(client)
+        retry_after = limiter.check(client)
         if retry_after is not None:
             rate_limit_rejected_total.inc()
             body = json.dumps({"detail": "Too many requests. Try again later."}).encode()
@@ -151,8 +187,11 @@ class RateLimitMiddleware:
             return
 
         async def send_and_count(message: dict[str, Any]) -> None:
-            if message["type"] == "http.response.start" and message["status"] in FAILURE_STATUSES:
-                if self._limiter.record_failure(client):
+            if (
+                count_failures and message["type"] == "http.response.start"
+                and message["status"] in FAILURE_STATUSES
+            ):
+                if limiter.record_failure(client):
                     auth_lockouts_total.inc()
             await send(message)
 
