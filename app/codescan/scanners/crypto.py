@@ -27,6 +27,8 @@ class CryptoScanner(SemgrepBasedScanner):
     """弱い暗号の使い方の診断。実行・変換は共通の土台と同じで、ルールと除外だけが違う。"""
 
     name = "crypto"
+    label = "暗号"
+    description = "弱いハッシュ・ECB・短い RSA 鍵・証明書検証の無効化など"
     configs = (str(CRYPTO_RULES_FILE),)
     excludes = CRYPTO_EXCLUDED_PATHS
 

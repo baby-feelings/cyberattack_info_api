@@ -281,3 +281,54 @@ class TestTriggerCodescanCrawl:
             resp = client.post("/admin/codescan-crawl?force=true", headers=HEADERS)
         assert resp.status_code == 202
         mock_fetch.assert_called_once_with(force=True)
+
+
+class TestToolFilterAndStats:
+    """検査の種類（tool）の絞り込みと、種類ごとの件数（#726）。"""
+
+    def test_tool_filter_returns_only_that_tool(self, client, db_session):
+        _make_finding(db_session, tool="crypto", rule_id="crypto.a")
+        _make_finding(db_session, tool="zizmor", rule_id="zizmor.a")
+        body = client.get("/api/codescan?tool=crypto", headers=HEADERS).json()
+        assert [d["tool"] for d in body["data"]] == ["crypto"]
+
+    def test_unknown_tool_is_422(self, client):
+        assert client.get("/api/codescan?tool=nope", headers=HEADERS).status_code == 422
+
+    def test_tool_filter_with_session_owner_scope(self, client, db_session):
+        _make_finding(db_session, repo_full_name="octocat/mine", tool="crypto", rule_id="c.a")
+        _make_finding(db_session, repo_full_name="other/theirs", tool="crypto", rule_id="c.b")
+        body = client.get("/api/codescan?tool=crypto", headers=_SESSION_HEADERS).json()
+        assert [d["repo_full_name"] for d in body["data"]] == ["octocat/mine"]
+
+    def test_stats_tools_include_zero_and_counts(self, client, db_session):
+        _make_finding(db_session, tool="crypto", rule_id="c.a")
+        tools = {t["name"]: t for t in client.get(
+            "/api/codescan/stats", headers=HEADERS).json()["tools"]}
+        assert list(tools) == ["semgrep", "crypto", "gitleaks", "zizmor", "iac"]
+        assert tools["crypto"]["count"] == 1
+        assert tools["gitleaks"]["count"] == 0
+
+    def test_stats_tools_respect_owner_scope_and_operating(self, client, db_session):
+        _make_finding(db_session, repo_full_name="octocat/mine", tool="zizmor", rule_id="z.a")
+        _make_finding(db_session, repo_full_name="other/theirs", tool="zizmor", rule_id="z.b")
+        tools = {t["name"]: t for t in client.get(
+            "/api/codescan/stats", headers=_SESSION_HEADERS).json()["tools"]}
+        assert tools["zizmor"]["count"] == 1
+
+    def test_stats_tools_separate_excepted(self, client, db_session):
+        from datetime import timedelta
+
+        from app.posture.finding_exceptions.models import FindingException
+
+        _make_finding(db_session, tool="zizmor", file_path="a.yml", rule_id="z.a")
+        _make_finding(db_session, tool="zizmor", file_path="b.yml", rule_id="z.b")
+        db_session.add(FindingException(
+            kind="code", repo_full_name="baby-feelings/app-two", finding_key="b.yml|z.b",
+            status="not_affected", reason="意図的", approver="owner",
+            expires_at=_NOW + timedelta(days=5),
+        ))
+        db_session.commit()
+        tools = {t["name"]: t for t in client.get(
+            "/api/codescan/stats", headers=HEADERS).json()["tools"]}
+        assert (tools["zizmor"]["count"], tools["zizmor"]["excepted_count"]) == (1, 1)

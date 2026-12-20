@@ -61,6 +61,8 @@ class GitleaksScanner(Scanner):
     """gitleaks によるシークレット（ハードコードされた認証情報）検知（Issue #219）。"""
 
     name = "gitleaks"
+    label = "シークレット"
+    description = "ハードコードされた鍵・トークン"
 
     def run(self, target_dir: str) -> list[dict[str, Any]]:
         """gitleaks を実行し JSON レポートをパースして返す薄いラッパー。

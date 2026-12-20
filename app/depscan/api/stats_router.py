@@ -15,6 +15,7 @@ from app.auth.api_key import require_api_key_or_session
 from app.core.database import get_db
 from app.core.findings.operating_status import OperatingQuery, apply_operating_status
 from app.core.schemas import SeverityStat
+from app.depscan.api.priority import count_kev_listed
 from app.depscan.models import DependencyFinding
 from app.depscan.schemas import DependencyFindingStatsResponse, RepoStat
 from app.posture.finding_exceptions.matching import not_excepted
@@ -72,5 +73,9 @@ def get_depscan_stats(
     )
     severities = [SeverityStat(severity=r[0] or "N/A", count=r[1]) for r in sev_rows]
 
+    exploited_count = count_kev_listed(db, base.all())
+
     logger.info("get_depscan_stats: total=%d, repos=%d", total, len(repos))
-    return DependencyFindingStatsResponse(total=total, repos=repos, severities=severities)
+    return DependencyFindingStatsResponse(
+        total=total, repos=repos, severities=severities, exploited_count=exploited_count,
+    )

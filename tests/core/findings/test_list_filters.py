@@ -90,7 +90,7 @@ class TestRepoFindingFilter:
         return DepscanListFilter(**{**base, **kw})
 
     def _codescan(self, **kw):
-        base = dict(repo=None, owner=None, severity=None, resolved=None, min_cvss=None)
+        base = dict(repo=None, owner=None, severity=None, resolved=None, min_cvss=None, tool=None)
         return CodescanListFilter(**{**base, **kw})
 
     def test_repo_owner_severity_conditions(self, db_session):
@@ -110,6 +110,10 @@ class TestRepoFindingFilter:
     def test_codescan_min_cvss(self, db_session):
         sql = _sql(self._codescan(min_cvss=7.0).apply(db_session.query(CodeFinding)))
         assert "cvss_score >= 7.0" in sql
+
+    def test_codescan_tool(self, db_session):
+        sql = _sql(self._codescan(tool="crypto").apply(db_session.query(CodeFinding)))
+        assert "tool = 'crypto'" in sql
 
     def test_restrict_to_owner_overrides_owner(self):
         flt = self._depscan(owner="someone-else")
