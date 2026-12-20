@@ -59,6 +59,8 @@ class ZizmorScanner(Scanner):
     """
 
     name = "zizmor"
+    label = "Actions"
+    description = "GitHub Actions のワークフローの設定不備"
 
     def run(self, target_dir: str) -> list[dict[str, Any]]:
         """zizmor を実行し、JSON 出力（指摘のリスト）を返す薄いラッパー。

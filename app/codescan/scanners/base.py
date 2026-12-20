@@ -16,6 +16,10 @@ class Scanner(ABC):
 
     #: ログ・識別用のツール名（`CodeFinding.tool` と同じ値）
     name: str
+    #: 画面に出す短い名前（検査の種類の帯）
+    label: str
+    #: 何を検査するかの 1 行説明（検査の種類の帯）
+    description: str
 
     @abstractmethod
     def run(self, target_dir: str) -> Any:

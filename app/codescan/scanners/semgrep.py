@@ -138,4 +138,6 @@ class SemgrepScanner(SemgrepBasedScanner):
     """Semgrep の標準ルール（`p/security-audit` + `p/secrets`）によるコードパターン検知。"""
 
     name = "semgrep"
+    label = "コード"
+    description = "標準ルールによる静的解析（インジェクション・認可の抜けなど）"
     configs = ("p/security-audit", "p/secrets")

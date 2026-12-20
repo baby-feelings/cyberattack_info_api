@@ -63,6 +63,8 @@ class InfraScanner(Scanner):
     """
 
     name = "iac"
+    label = "インフラ設定"
+    description = "Firebase・Docker などの設定不備"
 
     def run(self, target_dir: str) -> list[tuple[str, str]]:
         """対象のファイルを探して、(リポジトリ基準の相対パス, 内容) の一覧を返す。"""
