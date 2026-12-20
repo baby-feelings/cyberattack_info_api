@@ -19,7 +19,7 @@ export interface CodeFindingOut {
   code_snippet: string
   cvss_score: number | null
   cvss_vector: string | null
-  // 検知したツール（semgrep / gitleaks / zizmor）
+  // 検知したツール（semgrep / crypto / gitleaks / zizmor / iac）
   tool: string
   detected_at: string
   resolved_at: string | null

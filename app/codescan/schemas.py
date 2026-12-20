@@ -30,7 +30,7 @@ class CodeFindingOut(OrmDatetimeModel):
         "静的解析結果からの機械的な近似値であり、精度は保証しない）",
     )
     cvss_vector: str | None = Field(None, description="CVSS 3.1 ベクター文字列（同上）")
-    tool: str = Field(description="検知したツール（semgrep / gitleaks / zizmor）")
+    tool: str = Field(description="検知したツール（semgrep / crypto / gitleaks / zizmor / iac）")
     # 例外（受容・誤検知・影響なし。Issue #403）。list_codescan が model_copy で付与する
     # 計算フィールド
     exception_key: str | None = Field(

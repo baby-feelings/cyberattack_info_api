@@ -1,4 +1,4 @@
-"""コード脆弱性の検査ツール（Semgrep・gitleaks・zizmor・インフラ設定）。
+"""コード脆弱性の検査ツール（Semgrep・弱い暗号・gitleaks・zizmor・インフラ設定）。
 
 ツールごとに `Scanner`（Strategy）を実装する。
 
@@ -13,17 +13,21 @@
 のみを固定文言「検知内容: {Description}」として格納する（詳細は codescan スキル）。
 """
 from app.codescan.scanners.base import Scanner
+from app.codescan.scanners.crypto import CryptoScanner
 from app.codescan.scanners.gitleaks import GitleaksScanner
 from app.codescan.scanners.infra import InfraScanner
-from app.codescan.scanners.semgrep import SemgrepScanner
+from app.codescan.scanners.semgrep import SemgrepBasedScanner, SemgrepScanner
 from app.codescan.scanners.zizmor import ZizmorScanner
 
 __all__ = [
-    "GitleaksScanner", "InfraScanner", "Scanner", "SemgrepScanner", "ZizmorScanner",
+    "CryptoScanner", "GitleaksScanner", "InfraScanner", "Scanner", "SemgrepBasedScanner",
+    "SemgrepScanner", "ZizmorScanner",
     "default_scanners",
 ]
 
 
 def default_scanners() -> tuple[Scanner, ...]:
-    """CODESCAN が使うスキャナー（Semgrep・gitleaks・zizmor・インフラ。互いに独立して実行）。"""
-    return (SemgrepScanner(), GitleaksScanner(), ZizmorScanner(), InfraScanner())
+    """CODESCAN が使うスキャナー（Semgrep・暗号・gitleaks・zizmor・インフラ。互いに独立）。"""
+    return (
+        SemgrepScanner(), CryptoScanner(), GitleaksScanner(), ZizmorScanner(), InfraScanner(),
+    )

@@ -232,9 +232,9 @@ class TestParseGitleaksResults:
 
 
 class TestScannerStrategy:
-    def test_default_scanners_are_semgrep_gitleaks_zizmor_and_infra(self):
+    def test_default_scanners_are_semgrep_crypto_gitleaks_zizmor_and_infra(self):
         assert [s.name for s in default_scanners()] == [
-            "semgrep", "gitleaks", "zizmor", "iac",
+            "semgrep", "crypto", "gitleaks", "zizmor", "iac",
         ]
         assert all(isinstance(s, Scanner) for s in default_scanners())
 

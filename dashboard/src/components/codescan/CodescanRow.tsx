@@ -22,6 +22,7 @@ const SEVERITY_LABELS: Record<string, string> = {
 // GitHub Actions のワークフロー診断〉/ iac〈Issue #400。Firebase・Docker 等のインフラ設定の診断〉）。ツールごとに色を変える。未知のツールは名前のまま、地味な色で出す
 const TOOL_BADGE: Record<string, { label: string; cls: string }> = {
   semgrep: { label: 'Semgrep', cls: 'bg-slate-700/40 text-slate-400 border-slate-600/50' },
+  crypto: { label: '暗号', cls: 'bg-violet-500/15 text-violet-300 border-violet-500/30' },
   gitleaks: { label: 'Gitleaks', cls: 'bg-orange-500/15 text-orange-300 border-orange-500/30' },
   zizmor: { label: 'Zizmor', cls: 'bg-sky-500/15 text-sky-300 border-sky-500/30' },
   iac: { label: 'インフラ設定', cls: 'bg-teal-500/15 text-teal-300 border-teal-500/30' },

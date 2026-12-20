@@ -21,6 +21,8 @@ description = "テスト用のダミー値（実データではない）: CODESC
 paths = [
   '''tests/codescan/support\.py''',
   '''tests/codescan/test_scanners\.py''',
+  # 弱い暗号ルールの正例（わざと固定 IV などを書いたサンプル。Issue #726）
+  '''tests/codescan/crypto_samples/.*''',
 ]
 # pytest 用に tests/conftest.py 等が設定するダミーの暗号鍵（本番の鍵ではない）
 regexes = [
