@@ -5,7 +5,7 @@ import { isNewerCycle } from './runtimeCycles'
 export function StateBadge({ state }: { state: RuntimeState }) {
   const { label, cls } = STATE_BADGE[state]
   return (
-    <span className={`inline-block px-1.5 py-0.5 rounded text-xs font-medium border whitespace-nowrap ${cls}`}>
+    <span className={`inline-block px-1.5 py-0.5 rounded-ui text-xs font-medium border whitespace-nowrap ${cls}`}>
       {label}
     </span>
   )
@@ -13,13 +13,13 @@ export function StateBadge({ state }: { state: RuntimeState }) {
 
 // サポート終了日と、終了までの日数（過ぎていれば「終了済み」）。期限が定められていないものは「—」
 export function EolCell({ item }: { item: RepoRuntimeOut }) {
-  if (!item.eol_date) return <span className="text-slate-600">—</span>
+  if (!item.eol_date) return <span className="text-ink-muted">—</span>
   const days = item.days_to_eol
   const note = days === null ? '' : days < 0 ? '（終了済み）' : `（あと ${days} 日）`
   return (
     <span className="tabular-nums">
       {item.eol_date}
-      <span className="text-slate-500">{note}</span>
+      <span className="text-ink-muted">{note}</span>
     </span>
   )
 }
@@ -27,11 +27,11 @@ export function EolCell({ item }: { item: RepoRuntimeOut }) {
 // 左のアプリ一覧に出すバッジ。対応が必要な数を目立たせ、無いアプリは検出した数を薄く出す
 export function RepoBadge({ stat }: { stat: RepoRuntimeRepoStat }) {
   if (stat.needs_action === 0) {
-    return <span className="text-slate-500 tabular-nums" title="検出した言語・実行環境の数">{stat.total}</span>
+    return <span className="text-ink-muted tabular-nums" title="検出した言語・実行環境の数">{stat.total}</span>
   }
   return (
     <span
-      className="px-1.5 rounded-full bg-orange-500/15 text-orange-400 font-semibold tabular-nums"
+      className="px-1.5 rounded-full bg-sev-high/15 text-sev-high font-semibold tabular-nums"
       title="対応が必要な数（サポート終了・期限間近・更新あり）"
     >
       {stat.needs_action}
@@ -44,12 +44,12 @@ export function RecommendedStrip({ releases }: { releases: RuntimeReleaseOut[] }
   const recommended = releases.filter(r => r.recommended)
   if (recommended.length === 0) return null
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-400" aria-label="推奨の版">
-      <span className="text-slate-500">推奨の版</span>
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-muted" aria-label="推奨の版">
+      <span className="text-ink-muted">推奨の版</span>
       {recommended.map(r => (
         <span key={r.runtime} className="tabular-nums">
-          <span className="text-slate-300">{r.runtime_label} {r.cycle}</span>
-          <span className="text-slate-500">（最新 {r.latest_version}）</span>
+          <span className="text-ink">{r.runtime_label} {r.cycle}</span>
+          <span className="text-ink-muted">（最新 {r.latest_version}）</span>
         </span>
       ))}
     </div>
@@ -71,12 +71,12 @@ export function NewerSeriesNote({ releases }: { releases: RuntimeReleaseOut[] })
     })
   if (newer.length === 0) return null
   return (
-    <div className="space-y-0.5 text-xs text-slate-500" aria-label="公開済みの新しい系列">
+    <div className="space-y-0.5 text-xs text-ink-muted" aria-label="公開済みの新しい系列">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 tabular-nums">
         <span>新しい系列</span>
         {newer.map(r => (
           <span key={r.runtime}>
-            <span className="text-slate-400">{r.runtime_label} {r.cycle}</span>
+            <span className="text-ink-muted">{r.runtime_label} {r.cycle}</span>
             <span>（最新 {r.latest_version}）</span>
           </span>
         ))}

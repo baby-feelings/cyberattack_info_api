@@ -31,7 +31,7 @@ export function SubTabBar({
       ref={listRef}
       role="tablist"
       aria-label="小タブ"
-      className="sticky top-14 z-10 flex flex-nowrap gap-x-1 overflow-x-auto border-b border-slate-800 bg-[#0a0e1a]/95 backdrop-blur-md [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      className="sticky top-14 z-10 flex flex-nowrap gap-x-1 overflow-x-auto border-b border-line bg-canvas/95 backdrop-blur-md [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
     >
       {tabs.map((tab) => {
         const isActive = tab.key === active
@@ -45,8 +45,8 @@ export function SubTabBar({
             onClick={() => onSelect(tab.key)}
             className={`shrink-0 px-4 py-3 text-base font-semibold whitespace-nowrap border-b-2 transition-colors ${
               isActive
-                ? 'border-violet-500 text-white'
-                : 'border-transparent text-slate-500 hover:text-slate-300'
+                ? 'border-accent text-ink'
+                : 'border-transparent text-ink-muted hover:text-ink'
             }`}
           >
             {tab.label}

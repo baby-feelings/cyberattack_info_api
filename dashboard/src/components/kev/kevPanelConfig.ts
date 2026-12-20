@@ -1,5 +1,5 @@
 // KEV の画面の、文言・既定値（画面は、これを読んで描くだけ）
-export const TH = 'text-left text-xs font-semibold text-slate-600 uppercase tracking-wider pb-2 pr-3'
+export const TH = 'text-left text-xs font-semibold text-ink-muted pb-2 pr-3'
 
 export const KEV_TEXT = {
   title: 'CISA KEV — 悪用が確認された脆弱性',

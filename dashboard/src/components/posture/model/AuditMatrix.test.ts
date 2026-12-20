@@ -38,7 +38,7 @@ describe('AuditMatrix', () => {
     expect(matrix().rows({ query: 'zzz' })).toEqual([])
   })
 
-  it('averages only the repositories that could be audited, rounded', () => {
+  it('averages only the repositories that could be audited, rounded-ui', () => {
     expect(matrix().averageScore()).toBe(75)
     expect(new AuditMatrix([audit('o/a', 100, 0, []), audit('o/b', 51, 1, [])]).averageScore()).toBe(76)
   })

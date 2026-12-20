@@ -17,6 +17,6 @@ describe('CountBadge', () => {
 
   it('shows the muted style for the all-apps badge', () => {
     render(<CountBadge count={2} excepted={0} muted />)
-    expect(screen.getByText('2').className).toContain('text-slate-500')
+    expect(screen.getByText('2').className).toContain('text-ink-muted')
   })
 })

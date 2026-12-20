@@ -16,18 +16,18 @@ export function OperatingFilter({
     <div
       role="group"
       aria-label="運用状態フィルター"
-      className="flex items-center gap-1 bg-slate-800/60 border border-slate-700 rounded-lg px-2.5 py-1.5"
+      className="flex items-center gap-1 bg-line/60 border border-line rounded-ui px-2.5 py-1.5"
     >
-      <span className="text-[10px] text-slate-500 whitespace-nowrap">運用状態:</span>
+      <span className="text-[10px] text-ink-muted whitespace-nowrap">運用状態:</span>
       {OPTIONS.map(opt => (
         <button
           key={opt.value}
           onClick={() => onChange(opt.value)}
           aria-pressed={value === opt.value}
-          className={`px-2 py-0.5 rounded text-[11px] font-medium transition-colors ${
+          className={`px-2 py-0.5 rounded-ui text-[11px] font-medium transition-colors ${
             value === opt.value
-              ? 'bg-violet-600 text-white'
-              : 'text-slate-400 hover:text-slate-300'
+              ? 'bg-accent text-canvas'
+              : 'text-ink-muted hover:text-ink'
           }`}
         >
           {opt.label}

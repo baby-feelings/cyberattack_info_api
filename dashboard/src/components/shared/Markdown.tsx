@@ -9,12 +9,12 @@ function renderInline(nodes: Inline[]): ReactNode[] {
         return node.text
       case 'code':
         return (
-          <code key={i} className="px-1 rounded bg-slate-950 text-slate-300 font-mono text-[11px] break-all">
+          <code key={i} className="px-1 rounded-ui bg-canvas text-ink font-mono text-[11px] break-all">
             {node.text}
           </code>
         )
       case 'strong':
-        return <strong key={i} className="font-semibold text-slate-300">{renderInline(node.children)}</strong>
+        return <strong key={i} className="font-semibold text-ink">{renderInline(node.children)}</strong>
       case 'em':
         return <em key={i}>{renderInline(node.children)}</em>
       case 'link':
@@ -24,7 +24,7 @@ function renderInline(nodes: Inline[]): ReactNode[] {
             href={node.href}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-violet-400 hover:text-violet-300 underline underline-offset-2 break-all"
+            className="text-accent hover:text-accent underline underline-offset-2 break-all"
           >
             {renderInline(node.children)}
           </a>
@@ -34,16 +34,16 @@ function renderInline(nodes: Inline[]): ReactNode[] {
 }
 
 const HEADING_CLS: Record<number, string> = {
-  1: 'text-sm font-semibold text-slate-200',
-  2: 'text-sm font-semibold text-slate-200',
-  3: 'text-xs font-semibold text-slate-200',
+  1: 'text-sm font-semibold text-ink',
+  2: 'text-sm font-semibold text-ink',
+  3: 'text-xs font-semibold text-ink',
 }
 
 function renderBlock(block: Block, key: number): ReactNode {
   switch (block.type) {
     case 'heading':
       return (
-        <p key={key} role="heading" aria-level={block.level} className={`${HEADING_CLS[block.level] ?? 'text-xs font-semibold text-slate-300'} pt-1`}>
+        <p key={key} role="heading" aria-level={block.level} className={`${HEADING_CLS[block.level] ?? 'text-xs font-semibold text-ink'} pt-1`}>
           {renderInline(block.children)}
         </p>
       )
@@ -51,7 +51,7 @@ function renderBlock(block: Block, key: number): ReactNode {
       return <p key={key} className="leading-relaxed">{renderInline(block.children)}</p>
     case 'code':
       return (
-        <pre key={key} className="bg-slate-950 rounded p-2 overflow-x-auto text-[11px] text-slate-300">
+        <pre key={key} className="bg-canvas rounded-ui p-2 overflow-x-auto text-[11px] text-ink">
           {block.text}
         </pre>
       )
@@ -65,7 +65,7 @@ function renderBlock(block: Block, key: number): ReactNode {
     }
     case 'quote':
       return (
-        <blockquote key={key} className="border-l-2 border-slate-600 pl-3 text-slate-500 space-y-2">
+        <blockquote key={key} className="border-l-2 border-line pl-3 text-ink-muted space-y-2">
           {block.blocks.map(renderBlock)}
         </blockquote>
       )
@@ -77,7 +77,7 @@ function renderBlock(block: Block, key: number): ReactNode {
             <thead>
               <tr>
                 {block.header.map((cell, i) => (
-                  <th key={i} className="border border-slate-700 px-2 py-1 text-left font-semibold text-slate-300">
+                  <th key={i} className="border border-line px-2 py-1 text-left font-semibold text-ink">
                     {renderInline(cell)}
                   </th>
                 ))}
@@ -87,7 +87,7 @@ function renderBlock(block: Block, key: number): ReactNode {
               {block.rows.map((row, r) => (
                 <tr key={r}>
                   {row.map((cell, c) => (
-                    <td key={c} className="border border-slate-700 px-2 py-1">{renderInline(cell)}</td>
+                    <td key={c} className="border border-line px-2 py-1">{renderInline(cell)}</td>
                   ))}
                 </tr>
               ))}
@@ -96,7 +96,7 @@ function renderBlock(block: Block, key: number): ReactNode {
         </div>
       )
     case 'rule':
-      return <hr key={key} className="border-slate-700" />
+      return <hr key={key} className="border-line" />
   }
 }
 

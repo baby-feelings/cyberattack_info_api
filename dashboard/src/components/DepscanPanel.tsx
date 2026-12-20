@@ -34,7 +34,7 @@ export function DepscanPanel({ authToken }: { authToken?: string } = {}) {
   // 現在の絞り込み条件で取り直す（新着の更新・再読み込み・例外の変更後に使う）
 
   return (
-    <div className="rounded-2xl border border-slate-800 bg-slate-900 p-6 shadow-lg flex flex-col gap-5">
+    <div className="rounded-ui border border-line bg-surface p-6 shadow-lg flex flex-col gap-5">
       {newDataAvailable && <NewDataBanner onRefresh={reload} />}
 
       <DepscanHeader loading={loading} onReload={reload} />
@@ -43,7 +43,7 @@ export function DepscanPanel({ authToken }: { authToken?: string } = {}) {
       <CollapsibleSection summary={T.charts}>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <SeverityPieChart
-            icon={<Bug size={13} className="text-slate-400" />}
+            icon={<Bug size={13} className="text-ink-muted" />}
             data={stats?.severities ?? []}
             colorMap={SEVERITY_COLORS}
             loading={loading}
@@ -80,7 +80,7 @@ export function DepscanPanel({ authToken }: { authToken?: string } = {}) {
         <RepoRail
           selected={activeRepo}
           onSelect={handleRepo}
-          allBadge={<span className="text-slate-500 tabular-nums">{repos.reduce((n, r) => n + r.total, 0)}</span>}
+          allBadge={<span className="text-ink-muted tabular-nums">{repos.reduce((n, r) => n + r.total, 0)}</span>}
           items={repos.map(r => ({
             key: r.repo,
             label: repoShortName(r.repo),

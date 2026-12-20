@@ -1,11 +1,9 @@
 import { RepoBarChart } from '../shared/RepoBarChart'
 import type { DepsOpsRepoStat } from '../../api/client'
+import { ChartPalette } from '../../theme/chartColors'
 
-// 要確認PRの棒の色（DEPSCAN と見分けるため、暖色から始める）
-const DEPSOPS_PALETTE = [
-  '#f59e0b', '#f97316', '#f43f5e', '#8b5cf6',
-  '#7c3aed', '#0ea5e9', '#22d3ee', '#6366f1',
-]
+// 要確認PRの棒の色（系列の色を使う）
+const DEPSOPS_PALETTE = ChartPalette.SERIES
 
 // リポジトリ別「要確認」PR件数の棒グラフ（上位8件。同一PRの重複日数分はAPI
 // 側（GET /api/depsops/stats）で最新状態のみに集約済みのデータを受け取る）

@@ -295,7 +295,7 @@ describe('KevPanel', () => {
 
       render(<KevPanel />)
       const group = await screen.findByRole('group', { name: '自分のスタックのキーワード' })
-      expect(await within(group).findByText('0')).toHaveClass('text-emerald-400')
+      expect(await within(group).findByText('0')).toHaveClass('text-accent')
     })
 
     it('removes a keyword', async () => {

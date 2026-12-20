@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import type { LucideIcon } from 'lucide-react'
 import { ReloadButton } from './ReloadButton'
+import { PromptHeading } from './PromptHeading'
 
 // 画面の中に置くパネルの共通の殻（見出し行＋本文）。
 // 以前は `FullScreenModal`（全画面を覆うモーダル）で表示していた4つの画面（依存パッケージ・言語・対応状況・
@@ -22,10 +23,10 @@ export function PanelFrame({
   return (
     <section aria-label={label} className={`${maxWidth} w-full flex flex-col gap-5`}>
       <div className="flex items-center justify-between gap-3">
-        <h3 className="flex items-center gap-2 text-sm font-semibold text-slate-300 uppercase tracking-wider">
-          <Icon size={16} className="text-slate-400" aria-hidden="true" />
+        <PromptHeading className="text-sm">
+          <Icon size={16} className="text-ink-muted" aria-hidden="true" />
           {title ?? label}
-        </h3>
+        </PromptHeading>
         {onReload && <ReloadButton onReload={onReload} busy={reloading} label={`${label}を再読み込み`} />}
       </div>
       {children}

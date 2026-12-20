@@ -11,11 +11,11 @@ export function SeverityBadge({
   labels?: Record<string, string>
 }) {
   const cls = severity
-    ? (classMap[severity] ?? 'bg-slate-800 text-slate-400 border-slate-700')
-    : 'bg-slate-800 text-slate-500 border-slate-700'
+    ? (classMap[severity] ?? 'bg-line text-ink-muted border-line')
+    : 'bg-line text-ink-muted border-line'
   const label = severity ? (labels?.[severity] ?? severity) : 'N/A'
   return (
-    <span className={`inline-block px-1.5 py-0.5 rounded border text-xs font-semibold whitespace-nowrap ${cls}`}>
+    <span className={`inline-block px-1.5 py-0.5 rounded-ui border text-xs font-semibold whitespace-nowrap ${cls}`}>
       {label}
     </span>
   )

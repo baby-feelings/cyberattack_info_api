@@ -1,26 +1,27 @@
 // OSV の画面の、文言・色・既定値（画面は、これを読んで描くだけ）
+import { ChartPalette } from '../../theme/chartColors'
 
 // 深刻度バッジのスタイル
 export const SEVERITY_CLS: Record<string, string> = {
-  CRITICAL: 'bg-red-500/15 text-red-400 border-red-500/30',
-  HIGH:     'bg-orange-500/15 text-orange-400 border-orange-500/30',
-  MEDIUM:   'bg-yellow-500/15 text-yellow-400 border-yellow-500/30',
-  LOW:      'bg-blue-500/15 text-blue-400 border-blue-500/30',
+  CRITICAL: 'bg-sev-alert/15 text-sev-alert border-sev-alert/30',
+  HIGH:     'bg-sev-high/15 text-sev-high border-sev-high/30',
+  MEDIUM:   'bg-sev-notice/15 text-sev-notice border-sev-notice/30',
+  LOW:      'bg-sev-info/15 text-sev-info border-sev-info/30',
 }
 
 // 重要度別グラフの色
 export const SEVERITY_COLORS: Record<string, string> = {
-  CRITICAL: '#ef4444',
-  HIGH:     '#f97316',
-  MEDIUM:   '#eab308',
-  LOW:      '#3b82f6',
-  'N/A':    '#475569',
+  CRITICAL: ChartPalette.severity('CRITICAL'),
+  HIGH:     ChartPalette.severity('HIGH'),
+  MEDIUM:   ChartPalette.severity('MEDIUM'),
+  LOW:      ChartPalette.severity('LOW'),
+  'N/A':    ChartPalette.severity('N/A'),
 }
 
 export const ECOSYSTEMS = ['ALL', 'PyPI', 'npm', 'Go', 'Maven', 'RubyGems', 'NuGet', 'crates.io', 'Packagist', 'Hex', 'Pub']
 export const SEVERITIES = ['ALL', 'CRITICAL', 'HIGH', 'MEDIUM', 'LOW']
 
-export const TH = 'text-left text-xs font-semibold text-slate-600 uppercase tracking-wider pb-2 pr-3'
+export const TH = 'text-left text-xs font-semibold text-ink-muted pb-2 pr-3'
 
 export const OSV_TEXT = {
   title: (period: number) => `OSV 脆弱性（直近 ${period} 日）`,

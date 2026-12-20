@@ -1,6 +1,6 @@
+import { LOGO_COLORS } from '../theme/brandColors'
 // アプリのロゴ（public/favicon.svg と同じ絵: 盾・チェック・赤い通知点）。
-// 色は絵の一部なので、ここに固定で持つ（画面のテーマ色とは独立）。
-const LOGO_COLORS = { shield: '#6d5ce6', check: '#ffffff', dot: '#ef4444', ring: '#0a0e1a' } as const
+// 色は絵の一部なので、theme/brandColors.ts に固定で持つ（画面のテーマ色とは独立）。
 
 interface AppLogoProps {
   /** 一辺の大きさ（px） */

@@ -4,6 +4,7 @@ import type { NavTarget } from '../overview/overviewConfig'
 import { LastFetched } from '../freshness/LastFetched'
 import { GithubLoginGate } from '../shared/GithubLoginGate'
 import { SubTabBar } from './SubTabBar'
+import { PromptHeading } from '../shared/PromptHeading'
 
 // 本体の定義（そのまま描ける中身、またはログイン後のセッションを受け取る関数）を、描ける形にする。
 // 関数は、ログインのゲートの中（ctx がある）でだけ呼べる
@@ -64,8 +65,8 @@ export function TabPanel({
       <div className={`flex flex-wrap items-center gap-x-3 gap-y-2 pb-4 border-b ${tab.borderColor}`}>
         <div>{tab.icon(18)}</div>
         <div>
-          <h2 className="text-xl font-semibold text-white leading-tight">{title}</h2>
-          <p className="text-xs text-slate-400 leading-tight">{subtitle}</p>
+          <PromptHeading as="h2" className="text-xl leading-tight">{title}</PromptHeading>
+          <p className="text-xs text-ink-muted leading-tight">{subtitle}</p>
         </div>
         {/* データを最後に取得した日時（見出しの右。狭い画面では見出しの下に折り返す） */}
         {crawlerType && <LastFetched crawlerType={crawlerType} />}

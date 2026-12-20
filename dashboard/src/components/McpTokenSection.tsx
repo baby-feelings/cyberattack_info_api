@@ -13,30 +13,30 @@ export function McpTokenSection({ authToken }: { authToken: string }) {
   return (
     <div className="space-y-3">
       <div>
-        <h3 className="text-sm font-medium text-slate-200 mb-1">{T.title}</h3>
-        <p className="text-xs text-slate-500 leading-relaxed">{T.description}</p>
+        <h3 className="text-sm font-medium text-ink mb-1">{T.title}</h3>
+        <p className="text-xs text-ink-muted leading-relaxed">{T.description}</p>
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <label className="text-xs text-slate-500" htmlFor="mcp-token-days">{T.expiry}</label>
+        <label className="text-xs text-ink-muted" htmlFor="mcp-token-days">{T.expiry}</label>
         <select
           id="mcp-token-days"
           value={t.days}
           onChange={(e) => t.setDays(Number(e.target.value) as McpTokenDays)}
-          className="px-2 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-xs text-slate-200 focus:outline-none focus:border-violet-500"
+          className="px-2 py-1.5 rounded-ui bg-line border border-line text-xs text-ink focus:outline-none focus:border-accent"
         >
           {MCP_TOKEN_DAYS.map((d) => <option key={d} value={d}>{T.days(d)}</option>)}
         </select>
         <button
           onClick={t.handleIssue}
           disabled={t.issuing}
-          className="px-4 py-2 rounded-lg border border-slate-700 hover:border-violet-500/60 hover:text-violet-300 disabled:opacity-40 text-slate-300 text-sm font-medium transition-colors"
+          className="px-4 py-2 rounded-ui border border-line hover:border-accent/60 hover:text-accent disabled:opacity-40 text-ink text-sm font-medium transition-colors"
         >
           {t.issuing ? T.issuing : T.issue}
         </button>
       </div>
 
-      {t.error && <p className="text-xs text-rose-400">{t.error}</p>}
+      {t.error && <p className="text-xs text-sev-alert">{t.error}</p>}
 
       {t.issued && (
         <IssuedCommand issued={t.issued} command={t.command} copied={t.copied} onCopy={t.handleCopy} />

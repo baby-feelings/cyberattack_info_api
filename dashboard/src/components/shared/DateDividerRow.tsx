@@ -4,7 +4,7 @@ import { formatDay } from './dateDay'
 export function DateDividerRow({ date, colSpan }: { date: string; colSpan: number }) {
   return (
     <tr aria-label={`${formatDay(date)}の区切り`} data-divider>
-      <td colSpan={colSpan} className="bg-slate-950/50 px-2 py-1 text-[11px] font-semibold text-slate-500">
+      <td colSpan={colSpan} className="bg-canvas/50 px-2 py-1 text-[11px] font-semibold text-ink-muted">
         {formatDay(date)}
       </td>
     </tr>

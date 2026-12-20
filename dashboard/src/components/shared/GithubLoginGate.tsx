@@ -29,16 +29,16 @@ export function GithubLoginGate({ description, preview, children }: {
   if (!session) {
     return (
       <div className="flex flex-col gap-6">
-        <div className="rounded-2xl border border-slate-800 bg-slate-900 p-10 shadow-lg flex flex-col items-center gap-4 text-center">
-          <LogIn size={32} className="text-slate-400" />
+        <div className="rounded-ui border border-line bg-surface p-10 shadow-lg flex flex-col items-center gap-4 text-center">
+          <LogIn size={32} className="text-ink-muted" />
           <div>
-            <p className="text-base font-semibold text-white">GitHubアカウントでログインしてください</p>
-            <p className="text-sm text-slate-400 mt-1">{description}</p>
+            <p className="text-base font-semibold text-ink">GitHubアカウントでログインしてください</p>
+            <p className="text-sm text-ink-muted mt-1">{description}</p>
           </div>
           {/* 唯一の行動ボタン。画面の主役にするため、色を付け、GitHub のロゴを添える */}
           <a
             href={githubLoginUrl()}
-            className="flex items-center gap-2 px-6 py-3 rounded-lg bg-violet-600 hover:bg-violet-500 text-base font-semibold text-white shadow-lg shadow-violet-950/40 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-300"
+            className="flex items-center gap-2 px-6 py-3 rounded-ui bg-accent hover:bg-accent/85 text-base font-semibold text-canvas shadow-lg shadow-accent/40 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           >
             <GithubMark size={20} />
             GitHubでログイン
@@ -51,13 +51,13 @@ export function GithubLoginGate({ description, preview, children }: {
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex items-center justify-between text-xs text-slate-500">
+      <div className="flex items-center justify-between text-xs text-ink-muted">
         <span>
-          ログイン中: <span className="text-slate-300 font-medium">{session.username}</span>
+          ログイン中: <span className="text-ink font-medium">{session.username}</span>
         </span>
         <button
           onClick={handleLogoutClick}
-          className="flex items-center gap-1 text-slate-500 hover:text-slate-300 transition-colors"
+          className="flex items-center gap-1 text-ink-muted hover:text-ink transition-colors"
         >
           <LogOut size={12} />
           ログアウト

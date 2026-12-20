@@ -12,7 +12,7 @@ export function TableLoadingSkeleton({ columnWidths }: { columnWidths: string[] 
       {Array.from({ length: 5 }).map((_, i) => (
         <div key={i} className="flex items-center gap-3 py-2">
           {columnWidths.map((w, j) => (
-            <div key={j} className={`h-4 bg-slate-800 rounded animate-pulse ${w}`} />
+            <div key={j} className={`h-4 bg-line rounded-ui animate-pulse ${w}`} />
           ))}
         </div>
       ))}
@@ -24,10 +24,10 @@ export function TableLoadingSkeleton({ columnWidths }: { columnWidths: string[] 
 
 export function EmptyState({ icon, message }: { icon: ReactNode; message: string }) {
   return (
-    <div className="flex flex-col items-center justify-center gap-2 py-12 text-slate-600">
+    <div className="flex flex-col items-center justify-center gap-2 py-12 text-ink-muted">
       {icon}
       <p className="text-sm">{message}</p>
-      <p className="text-xs text-slate-700">クローラーがデータを取得すると表示されます</p>
+      <p className="text-xs text-ink-muted">クローラーがデータを取得すると表示されます</p>
     </div>
   )
 }
@@ -36,7 +36,7 @@ export function EmptyState({ icon, message }: { icon: ReactNode; message: string
 
 // ページ送りボタン共通のスタイル。スマホでも押しやすいよう高さ・余白を確保する
 const PAGE_BTN_CLS =
-  'flex items-center justify-center gap-1 min-h-9 px-2.5 sm:px-3 py-1.5 whitespace-nowrap rounded-lg bg-slate-800 hover:bg-slate-700 text-sm text-slate-300 disabled:opacity-30 disabled:cursor-not-allowed transition-colors'
+  'flex items-center justify-center gap-1 min-h-9 px-2.5 sm:px-3 py-1.5 whitespace-nowrap rounded-ui bg-line hover:bg-line text-sm text-ink disabled:opacity-30 disabled:cursor-not-allowed transition-colors'
 
 export function Pagination({
   page, totalPages, total, onPageChange, position = 'bottom',
@@ -59,7 +59,7 @@ export function Pagination({
     onPageChange(() => Math.min(totalPages, Math.max(1, n)))
     setJumpValue('')
   }
-  const borderCls = position === 'top' ? 'pb-2 border-b border-slate-800' : 'pt-2 border-t border-slate-800'
+  const borderCls = position === 'top' ? 'pb-2 border-b border-line' : 'pt-2 border-t border-line'
   return (
     <nav
       aria-label={position === 'top' ? 'ページ送り（上部）' : 'ページ送り（下部）'}
@@ -86,9 +86,9 @@ export function Pagination({
       </div>
       {/* 中央: 現在位置・件数・ページ番号入力。狭い画面では2段目（全幅）に回して、ボタンの幅を確保する */}
       <div className="order-last flex w-full flex-wrap items-center justify-center gap-x-3 gap-y-1 sm:order-none sm:w-auto sm:flex-nowrap">
-        <span className="text-center text-sm text-slate-600 tabular-nums">
+        <span className="text-center text-sm text-ink-muted tabular-nums">
           {page} / {totalPages}
-          <span className="ml-2 text-slate-700">（{total} 件）</span>
+          <span className="ml-2 text-ink-muted">（{total} 件）</span>
         </span>
         {/* ページ番号の直接入力。Enter または「移動」で確定する */}
         <form onSubmit={handleJump} className="flex items-center gap-1">
@@ -100,7 +100,7 @@ export function Pagination({
             onChange={e => setJumpValue(e.target.value.replace(/[^0-9]/g, ''))}
             placeholder="ページ"
             aria-label="ページ番号を入力"
-            className="w-14 min-h-9 px-2 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-sm text-slate-200 text-center tabular-nums placeholder:text-slate-600 focus:outline-none focus:border-slate-500"
+            className="w-14 min-h-9 px-2 py-1.5 rounded-ui bg-surface border border-line text-sm text-ink text-center tabular-nums placeholder:text-ink-muted focus:outline-none focus:border-line"
           />
           <button
             type="submit"
@@ -138,7 +138,7 @@ export function Pagination({
 // ── 重要度フィルターボタン列 ────────────────────────────────────
 
 export function SeverityFilterButtons({
-  severities, active, onSelect, classMap, activeAllClass = 'bg-slate-700 text-white', labels,
+  severities, active, onSelect, classMap, activeAllClass = 'bg-line text-ink', labels,
 }: {
   severities: string[]
   active: string | null
@@ -157,13 +157,13 @@ export function SeverityFilterButtons({
           ? sev === 'ALL'
             ? activeAllClass
             : (classMap[sev] ?? activeAllClass) + ' border'
-          : 'bg-slate-800/50 text-slate-500 hover:text-slate-300'
+          : 'bg-line/50 text-ink-muted hover:text-ink'
         return (
           <button
             key={sev}
             onClick={() => onSelect(sev)}
             aria-pressed={isActive}
-            className={`px-2 py-1 rounded text-xs font-medium transition-colors ${cls}`}
+            className={`px-2 py-1 rounded-ui text-xs font-medium transition-colors ${cls}`}
           >
             {labels?.[sev] ?? sev}
           </button>
@@ -186,7 +186,7 @@ export function SearchBox({
   clearIcon: ReactNode
 }) {
   return (
-    <div className="flex items-center gap-1.5 bg-slate-800/60 border border-slate-700 rounded-lg px-2.5 py-1.5 flex-1 min-w-[160px]">
+    <div className="flex items-center gap-1.5 bg-line/60 border border-line rounded-ui px-2.5 py-1.5 flex-1 min-w-[160px]">
       {searchIcon}
       <input
         type="text"
@@ -194,10 +194,10 @@ export function SearchBox({
         onChange={e => onChange(e.target.value)}
         placeholder={placeholder}
         aria-label={placeholder}
-        className="bg-transparent text-xs text-slate-300 placeholder:text-slate-600 outline-none w-full"
+        className="bg-transparent text-xs text-ink placeholder:text-ink-muted outline-none w-full"
       />
       {value && (
-        <button onClick={onClear} aria-label="検索をクリア" className="text-slate-500 hover:text-slate-300">
+        <button onClick={onClear} aria-label="検索をクリア" className="text-ink-muted hover:text-ink">
           {clearIcon}
         </button>
       )}
@@ -215,13 +215,13 @@ export function SortSelector({
   activeClass: string
 }) {
   return (
-    <div role="group" aria-label="ソート" className="flex items-center gap-1 bg-slate-800/60 border border-slate-700 rounded-lg px-2.5 py-1.5">
-      <span className="text-[10px] text-slate-500 whitespace-nowrap">ソート:</span>
+    <div role="group" aria-label="ソート" className="flex items-center gap-1 bg-line/60 border border-line rounded-ui px-2.5 py-1.5">
+      <span className="text-[10px] text-ink-muted whitespace-nowrap">ソート:</span>
       <button
         onClick={() => onChange('modified')}
         aria-pressed={sortBy === 'modified'}
-        className={`px-2 py-0.5 rounded text-[11px] font-medium transition-colors ${
-          sortBy === 'modified' ? activeClass : 'text-slate-400 hover:text-slate-300'
+        className={`px-2 py-0.5 rounded-ui text-[11px] font-medium transition-colors ${
+          sortBy === 'modified' ? activeClass : 'text-ink-muted hover:text-ink'
         }`}
       >
         更新日
@@ -229,8 +229,8 @@ export function SortSelector({
       <button
         onClick={() => onChange('cvss')}
         aria-pressed={sortBy === 'cvss'}
-        className={`px-2 py-0.5 rounded text-[11px] font-medium transition-colors ${
-          sortBy === 'cvss' ? activeClass : 'text-slate-400 hover:text-slate-300'
+        className={`px-2 py-0.5 rounded-ui text-[11px] font-medium transition-colors ${
+          sortBy === 'cvss' ? activeClass : 'text-ink-muted hover:text-ink'
         }`}
       >
         CVSS

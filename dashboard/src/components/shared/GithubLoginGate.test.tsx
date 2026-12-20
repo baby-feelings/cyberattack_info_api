@@ -51,7 +51,7 @@ describe('GithubLoginGate', () => {
     )
 
     await waitFor(() => expect(screen.getByTestId('content')).toHaveTextContent('token tok-abc'))
-    expect(screen.getByText('octocat', { selector: 'span.text-slate-300' })).toBeInTheDocument()
+    expect(screen.getByText('octocat', { selector: 'span.text-ink' })).toBeInTheDocument()
   })
 
   it('logs out only after the user confirms, and goes back to the login link', async () => {

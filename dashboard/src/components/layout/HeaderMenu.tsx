@@ -31,15 +31,15 @@ export function HeaderMenu({ onOpenSettings }: { onOpenSettings: () => void }) {
         onClick={() => setMenuOpen((v) => !v)}
         aria-label="メニュー"
         aria-expanded={menuOpen}
-        className="p-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800/60 transition-colors"
+        className="p-2 rounded-ui text-ink-muted hover:text-ink hover:bg-line/60 transition-colors"
       >
         <Menu size={18} />
       </button>
       {menuOpen && (
-        <div className="absolute right-0 top-full mt-1 z-20 w-40 rounded-lg border border-slate-800 bg-slate-900 shadow-xl py-1">
+        <div className="absolute right-0 top-full mt-1 z-20 w-40 rounded-ui border border-line bg-surface shadow-xl py-1">
           <button
             onClick={() => { setMenuOpen(false); onOpenSettings() }}
-            className="w-full text-left px-3 py-2 text-sm text-slate-300 hover:bg-slate-800 transition-colors"
+            className="w-full text-left px-3 py-2 text-sm text-ink hover:bg-line transition-colors"
           >
             設定
           </button>

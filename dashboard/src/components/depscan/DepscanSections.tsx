@@ -10,14 +10,14 @@ import { DEPSCAN_TEXT as T, TH } from './depscanPanelConfig'
 // 左のアプリ一覧に出す件数バッジ。対応が必要な件数（CRITICAL・HIGH）を目立たせ、
 // 無いアプリは薄い数字（総件数）にする
 export function RepoBadge({ crit, high, total }: { crit: number; high: number; total: number }) {
-  if (crit + high === 0) return <span className="text-slate-500 tabular-nums">{total}</span>
+  if (crit + high === 0) return <span className="text-ink-muted tabular-nums">{total}</span>
   return (
     <span className="flex items-center gap-1 tabular-nums">
       {crit > 0 && (
-        <span className="px-1.5 rounded-full bg-red-500/15 text-red-400 font-semibold" title="CRITICAL">{crit}</span>
+        <span className="px-1.5 rounded-full bg-sev-alert/15 text-sev-alert font-semibold" title="CRITICAL">{crit}</span>
       )}
       {high > 0 && (
-        <span className="px-1.5 rounded-full bg-orange-500/15 text-orange-400 font-semibold" title="HIGH">{high}</span>
+        <span className="px-1.5 rounded-full bg-sev-high/15 text-sev-high font-semibold" title="HIGH">{high}</span>
       )}
     </span>
   )
@@ -26,14 +26,14 @@ export function RepoBadge({ crit, high, total }: { crit: number; high: number; t
 // 新着データ通知バナー（自動更新はせず、ボタン押下で明示的に更新）
 export function NewDataBanner({ onRefresh }: { onRefresh: () => void }) {
   return (
-    <div className="flex items-center justify-between gap-3 rounded-lg border border-violet-500/30 bg-violet-500/10 px-3 py-2 text-xs text-violet-300">
+    <div className="flex items-center justify-between gap-3 rounded-ui border border-accent/30 bg-accent/10 px-3 py-2 text-xs text-accent">
       <span className="flex items-center gap-1.5">
         <Sparkles size={13} />
         {T.newData}
       </span>
       <button
         onClick={onRefresh}
-        className="px-2.5 py-1 rounded-md bg-violet-600 hover:bg-violet-500 text-white font-medium transition-colors"
+        className="px-2.5 py-1 rounded-ui bg-accent hover:bg-accent/85 text-canvas font-medium transition-colors"
       >
         {T.refresh}
       </button>
@@ -47,8 +47,8 @@ export function DepscanHeader({ loading, onReload }: { loading: boolean; onReloa
     <div className="flex flex-col gap-3">
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-center gap-2 min-w-0">
-          <Bug size={16} className="text-slate-400 shrink-0" />
-          <span className="text-sm font-semibold text-slate-400 uppercase tracking-wider">{T.title}</span>
+          <Bug size={16} className="text-ink-muted shrink-0" />
+          <span className="text-sm font-semibold text-ink-muted">{T.title}</span>
         </div>
         <ReloadButton onReload={onReload} busy={loading} label={T.reload} />
       </div>
@@ -70,10 +70,10 @@ export function OwnerFilter({
             key={o}
             onClick={() => onSelect(o)}
             aria-pressed={active}
-            className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-colors ${
+            className={`px-2.5 py-1 rounded-ui text-xs font-medium transition-colors ${
               active
-                ? 'bg-violet-600 text-white shadow'
-                : 'bg-slate-800 text-slate-400 hover:text-slate-300 hover:bg-slate-700'
+                ? 'bg-accent text-canvas shadow'
+                : 'bg-line text-ink-muted hover:text-ink hover:bg-line'
             }`}
           >
             {o}
@@ -90,10 +90,10 @@ export function ResolvedToggle({ active, onToggle }: { active: boolean; onToggle
     <button
       onClick={onToggle}
       aria-pressed={active}
-      className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
+      className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-ui text-xs font-medium border transition-colors ${
         active
-          ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
-          : 'bg-slate-800/60 text-slate-500 border-slate-700 hover:text-slate-300'
+          ? 'bg-accent/15 text-accent border-accent/30'
+          : 'bg-line/60 text-ink-muted border-line hover:text-ink'
       }`}
     >
       <CheckCircle2 size={12} />
@@ -116,7 +116,7 @@ export function DepscanTable({
     <div className="overflow-x-auto -mx-1 px-1">
       <table aria-label={T.tableLabel} className="w-full text-sm min-w-[560px]">
         <thead>
-          <tr className="border-b border-slate-800">
+          <tr className="border-b border-line">
             <th className={`${TH} w-24`}>{T.columns.severity}</th>
             {!activeRepo && <th className={`${TH} w-52`}>{T.columns.repo}</th>}
             <th className={`${TH} w-40`}>{T.columns.package}</th>
@@ -126,7 +126,7 @@ export function DepscanTable({
             <th className="w-5" />
           </tr>
         </thead>
-        <tbody className="divide-y divide-slate-800/60">
+        <tbody className="divide-y divide-line/60">
           {pageGroups.map((group, i) => (
             <Fragment key={`${group.repo_full_name}-${group.package_name}-${group.installed_version}-${i}`}>
               {/* 検知日順のときだけ、検知日ごとに区切る（重要度順では日付が混ざるため出さない） */}

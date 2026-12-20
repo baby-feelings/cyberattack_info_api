@@ -21,7 +21,7 @@ export function RuntimesPanel({ authToken }: { authToken?: string }) {
       onReload={reload}
       reloading={loading}
     >
-      <p className="text-xs text-slate-500">{RUNTIMES_TEXT.intro}</p>
+      <p className="text-xs text-ink-muted">{RUNTIMES_TEXT.intro}</p>
 
       {/* 言語・実行環境の情報を最後に取得した日時 */}
       <LastFetched crawlerType={SCREEN_FETCH_SOURCE.runtimes} />
@@ -38,7 +38,7 @@ export function RuntimesPanel({ authToken }: { authToken?: string }) {
           selected={filters.repo}
           onSelect={repo => update({ repo })}
           allBadge={
-            <span className="text-slate-500 tabular-nums">
+            <span className="text-ink-muted tabular-nums">
               {repos.reduce((n, r) => n + r.total, 0)}
             </span>
           }
@@ -52,7 +52,7 @@ export function RuntimesPanel({ authToken }: { authToken?: string }) {
 
         <div className="flex-1 min-w-0 flex flex-col gap-4">
           <div className="flex flex-wrap items-end gap-3">
-            <label className="flex flex-col gap-1 text-xs text-slate-400">
+            <label className="flex flex-col gap-1 text-xs text-ink-muted">
               {RUNTIMES_TEXT.language}
               <select
                 value={filters.runtime ?? ''}
@@ -67,10 +67,10 @@ export function RuntimesPanel({ authToken }: { authToken?: string }) {
               type="button"
               onClick={() => update({ needsActionOnly: !filters.needsActionOnly })}
               aria-pressed={filters.needsActionOnly}
-              className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap border transition-colors ${
+              className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-ui text-xs font-medium whitespace-nowrap border transition-colors ${
                 filters.needsActionOnly
-                  ? 'bg-orange-500/15 text-orange-400 border-orange-500/30'
-                  : 'bg-slate-800/60 text-slate-500 border-slate-700 hover:text-slate-300'
+                  ? 'bg-sev-high/15 text-sev-high border-sev-high/30'
+                  : 'bg-line/60 text-ink-muted border-line hover:text-ink'
               }`}
             >
               <AlertTriangle size={12} />
@@ -93,7 +93,7 @@ export function RuntimesPanel({ authToken }: { authToken?: string }) {
             <div className="overflow-x-auto -mx-1 px-1">
               <table aria-label={RUNTIMES_TEXT.tableLabel} className="w-full text-sm min-w-[760px]">
                 <thead>
-                  <tr className="border-b border-slate-800">
+                  <tr className="border-b border-line">
                     {!filters.repo && <th className={`${TH} w-48`}>{RUNTIMES_TEXT.columns.app}</th>}
                     <th className={`${TH} w-24`}>{RUNTIMES_TEXT.columns.runtime}</th>
                     <th className={`${TH} w-28`}>{RUNTIMES_TEXT.columns.version}</th>
@@ -103,28 +103,28 @@ export function RuntimesPanel({ authToken }: { authToken?: string }) {
                     <th className={TH}>{RUNTIMES_TEXT.columns.source}</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-800/60">
+                <tbody className="divide-y divide-line/60">
                   {items.map(item => (
                     <tr key={`${item.repo_full_name}-${item.runtime}-${item.cycle}-${item.source_path}`}>
                       {!filters.repo && (
                         <td className="py-2.5 pr-3">
-                          <p className="text-slate-300 text-xs truncate max-w-[200px]">{item.repo_full_name}</p>
+                          <p className="text-ink text-xs truncate max-w-[200px]">{item.repo_full_name}</p>
                         </td>
                       )}
-                      <td className="py-2.5 pr-3 text-xs text-slate-200">{item.runtime_label}</td>
-                      <td className="py-2.5 pr-3 text-xs text-slate-300 tabular-nums">
+                      <td className="py-2.5 pr-3 text-xs text-ink">{item.runtime_label}</td>
+                      <td className="py-2.5 pr-3 text-xs text-ink tabular-nums">
                         {item.cycle}
-                        {!item.pinned && <span className="text-slate-600">{' 以上'}</span>}
+                        {!item.pinned && <span className="text-ink-muted">{' 以上'}</span>}
                         {item.latest_version && (
-                          <p className="text-[10px] text-slate-500">最新 {item.latest_version}</p>
+                          <p className="text-[10px] text-ink-muted">最新 {item.latest_version}</p>
                         )}
                       </td>
                       <td className="py-2.5 pr-3"><StateBadge state={item.state} /></td>
-                      <td className="py-2.5 pr-3 text-xs text-slate-300 tabular-nums">
-                        {item.recommended_cycle ?? <span className="text-slate-600">—</span>}
+                      <td className="py-2.5 pr-3 text-xs text-ink tabular-nums">
+                        {item.recommended_cycle ?? <span className="text-ink-muted">—</span>}
                       </td>
-                      <td className="py-2.5 pr-3 text-xs text-slate-400"><EolCell item={item} /></td>
-                      <td className="py-2.5 text-xs text-slate-500 break-all">{item.source_path}</td>
+                      <td className="py-2.5 pr-3 text-xs text-ink-muted"><EolCell item={item} /></td>
+                      <td className="py-2.5 text-xs text-ink-muted break-all">{item.source_path}</td>
                     </tr>
                   ))}
                 </tbody>

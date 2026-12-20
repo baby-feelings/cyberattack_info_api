@@ -31,19 +31,19 @@ export default function App() {
   const activeDefinition = TAB_DEFINITIONS.find((tab) => tab.key === activeTab)
 
   return (
-    <div className="min-h-screen bg-[#0a0e1a] text-slate-100 flex flex-col items-center">
+    <div className="min-h-screen bg-canvas text-ink flex flex-col items-center">
 
       {/* ヘッダー */}
-      <header className="w-full sticky top-0 z-20 border-b border-slate-800/60 bg-[#0a0e1a]/90 backdrop-blur-md">
+      <header className="w-full sticky top-0 z-20 border-b border-line/60 bg-canvas/90 backdrop-blur-md">
         <div className="max-w-screen-xl mx-auto px-4 sm:px-8 lg:px-12 h-14 flex items-center justify-between gap-4">
 
           <div className="flex items-center gap-2.5 min-w-0">
             <AppLogo size={32} />
             <div className="min-w-0">
-              <p className="text-sm font-semibold text-white leading-tight truncate">
+              <p className="text-sm font-semibold text-ink leading-tight truncate">
                 サイバー攻撃情報ダッシュボード
               </p>
-              <p className="text-[10px] text-slate-500 leading-tight hidden sm:block">
+              <p className="text-[10px] text-ink-muted leading-tight hidden sm:block">
                 CISA KEV / Open Source Vulnerabilities
               </p>
             </div>
@@ -75,8 +75,8 @@ export default function App() {
       </main>
 
       {/* フッター（下部固定タブバーに隠れないよう下部余白を確保） */}
-      <footer className="w-full border-t border-slate-800/60 pb-20">
-        <div className="max-w-screen-xl mx-auto px-4 sm:px-8 lg:px-12 py-5 flex flex-col sm:flex-row sm:items-start items-center justify-between gap-1 sm:gap-6 text-xs text-slate-400">
+      <footer className="w-full border-t border-line/60 pb-20">
+        <div className="max-w-screen-xl mx-auto px-4 sm:px-8 lg:px-12 py-5 flex flex-col sm:flex-row sm:items-start items-center justify-between gap-1 sm:gap-6 text-xs text-ink-muted">
           <span>データソース: CISA KEV / Open Source Vulnerabilities (OSV) / DEPSCAN / CODESCAN / 言語・実行環境（endoflife.date・Flutter 公式）/ GitHub セキュリティ態勢（アラート・設定の監査・外形監視）</span>
           <span className="sm:shrink-0 whitespace-nowrap">毎日 JST 00:00〜00:55 に自動更新</span>
         </div>

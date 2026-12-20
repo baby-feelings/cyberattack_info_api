@@ -72,9 +72,9 @@ export const POSTURE_TEXT = {
 
 // 外形監視の指摘の、重要度ごとの表示（API の値）。色だけに頼らず、記号でも示す
 export const SITE_SEVERITY_VIEW: Record<string, { glyph: string; cls: string }> = {
-  ERROR: { glyph: '✕', cls: 'text-red-300' },
-  WARNING: { glyph: '▲', cls: 'text-amber-300' },
-  INFO: { glyph: '・', cls: 'text-slate-400' },
+  ERROR: { glyph: '✕', cls: 'text-sev-alert' },
+  WARNING: { glyph: '▲', cls: 'text-sev-notice' },
+  INFO: { glyph: '・', cls: 'text-ink-muted' },
 }
 
 // ── アラートの種類 ──────────────────────────────────────────────
@@ -104,20 +104,20 @@ export const ALERT_UNKNOWN_SEVERITY_RANK = Object.keys(ALERT_SEVERITY_RANK).leng
 
 // 重要度のバッジの配色（`SeverityBadge` の classMap に渡す）
 export const ALERT_SEVERITY_CLASS: Record<string, string> = {
-  CRITICAL: 'bg-red-950 text-red-300 border-red-800',
-  HIGH: 'bg-orange-950 text-orange-300 border-orange-800',
-  MEDIUM: 'bg-amber-950 text-amber-300 border-amber-800',
-  LOW: 'bg-slate-800 text-slate-300 border-slate-700',
+  CRITICAL: 'bg-sev-alert/10 text-sev-alert border-sev-alert/40',
+  HIGH: 'bg-sev-high/10 text-sev-high border-sev-high/40',
+  MEDIUM: 'bg-sev-notice/10 text-sev-notice border-sev-notice/40',
+  LOW: 'bg-line text-ink border-line',
 }
 
 // ── 設定の監査 ──────────────────────────────────────────────────
 
 // 点検項目の状態ごとの表示。色だけに頼らず、記号と文言でも示す（色覚・モノクロでも読めるように）
 export const AUDIT_STATUS_VIEW: Record<AuditStatusKind, { label: string; glyph: string; cls: string }> = {
-  ok: { label: '合格', glyph: '✓', cls: 'bg-emerald-950 text-emerald-300 border-emerald-800' },
-  ng: { label: '不合格', glyph: '✕', cls: 'bg-red-950 text-red-300 border-red-800' },
-  unavailable: { label: '取得不可', glyph: '－', cls: 'bg-slate-800 text-slate-400 border-slate-700' },
-  not_enforceable: { label: '強制できない', glyph: '－', cls: 'bg-slate-800 text-slate-400 border-slate-700' },
+  ok: { label: '合格', glyph: '✓', cls: 'bg-accent text-accent border-accent' },
+  ng: { label: '不合格', glyph: '✕', cls: 'bg-sev-alert/10 text-sev-alert border-sev-alert/40' },
+  unavailable: { label: '取得不可', glyph: '－', cls: 'bg-line text-ink-muted border-line' },
+  not_enforceable: { label: '強制できない', glyph: '－', cls: 'bg-line text-ink-muted border-line' },
 }
 
 // 外形監視の取得元（API の `source`）の表示名。未知の値は、そのまま出す

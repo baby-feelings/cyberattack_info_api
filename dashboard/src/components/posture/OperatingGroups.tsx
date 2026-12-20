@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { ChevronDown, ChevronRight } from 'lucide-react'
 import type { OperatingStatus } from '../../api/client'
 import { POSTURE_TEXT } from './postureConfig'
+import { PromptHeading } from '../shared/PromptHeading'
 
 const GROUP_TEXT = POSTURE_TEXT.groups
 
@@ -17,7 +18,7 @@ export function OperatingGroups({ render }: {
   return (
     <div className="flex flex-col gap-8">
       <section aria-label={GROUP_TEXT.active} className="flex flex-col gap-3">
-        <h3 className="text-sm font-semibold text-white">{GROUP_TEXT.active}</h3>
+        <PromptHeading className="text-sm">{GROUP_TEXT.active}</PromptHeading>
         {render('active')}
       </section>
 
@@ -26,11 +27,11 @@ export function OperatingGroups({ render }: {
           type="button"
           onClick={() => setInactiveOpen((open) => !open)}
           aria-expanded={inactiveOpen}
-          className="flex items-center gap-2 text-left text-sm font-semibold text-slate-300 hover:text-white"
+          className="flex items-center gap-2 text-left text-sm font-semibold text-ink hover:text-ink"
         >
           <Chevron size={16} aria-hidden="true" />
           {GROUP_TEXT.inactive}
-          <span className="text-[11px] font-normal text-slate-500">
+          <span className="text-[11px] font-normal text-ink-muted">
             {inactiveOpen ? GROUP_TEXT.close : GROUP_TEXT.inactiveHint}
           </span>
         </button>

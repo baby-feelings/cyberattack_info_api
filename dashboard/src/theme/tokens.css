@@ -11,9 +11,10 @@
   /* 強調（蛍光の緑）: 強調・正常・範囲内で 0 件・フォーカスだけに使う */
   --color-accent: #3DDC97;
 
-  /* 重要度（情報 < 警告 < 重大 < 悪用確認済み） */
+  /* 重要度（情報 < 警告 < 高 < 重大 < 悪用確認済み）。「高」は DEPSCAN・OSV の HIGH 用 */
   --color-sev-info: #6FA8DC;
   --color-sev-notice: #F0BE4A;
+  --color-sev-high: #F59A5B;
   --color-sev-alert: #F2685C;
   --color-sev-critical: #D17BE6;
 

@@ -2,9 +2,10 @@ import { BarChart2 } from 'lucide-react'
 import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip as ReTooltip, XAxis, YAxis } from 'recharts'
 import { ChartCard } from './VulnPanelParts'
 import { DEFAULT_REPO_CHART_COLORS, formatRepoTooltipValue } from './chartFormat'
+import { ChartPalette } from '../../theme/chartColors'
 
 // 例外にした件数の積み上げの色
-const EXCEPTED_COLOR = '#475569'
+const EXCEPTED_COLOR = ChartPalette.muted
 // 表示するリポジトリの数（件数の多い順）
 const TOP_REPOS = 8
 
@@ -41,7 +42,7 @@ export function RepoBarChart({
 
   return (
     <ChartCard
-      icon={<BarChart2 size={13} className="text-slate-400" />}
+      icon={<BarChart2 size={13} className="text-ink-muted" />}
       title={title}
       description={description}
       loading={loading}
@@ -50,10 +51,10 @@ export function RepoBarChart({
     >
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={data} margin={{ top: 4, right: 4, left: -20, bottom: 0 }}>
-          <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" vertical={false} />
+          <CartesianGrid strokeDasharray="3 3" stroke={ChartPalette.grid} vertical={false} />
           <XAxis
             dataKey="name"
-            tick={{ fill: '#475569', fontSize: 9 }}
+            tick={{ fill: ChartPalette.tick, fontSize: 9 }}
             tickLine={false}
             axisLine={false}
             interval={0}
@@ -61,9 +62,9 @@ export function RepoBarChart({
             textAnchor="end"
             height={40}
           />
-          <YAxis tick={{ fill: '#475569', fontSize: 10 }} tickLine={false} axisLine={false} allowDecimals={false} />
+          <YAxis tick={{ fill: ChartPalette.tick, fontSize: 10 }} tickLine={false} axisLine={false} allowDecimals={false} />
           <ReTooltip
-            contentStyle={{ background: '#1e293b', border: '1px solid #334155', borderRadius: 8, fontSize: 12 }}
+            contentStyle={ChartPalette.tooltipStyle}
             formatter={formatRepoTooltipValue}
           />
           <Bar dataKey="count" name={countName} stackId={stacked ? 'repo' : undefined} radius={stacked ? undefined : [3, 3, 0, 0]}>

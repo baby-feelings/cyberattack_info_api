@@ -10,7 +10,7 @@ const SURFACES = ['canvas', 'surface'] as const
 // 文字として使う色。どの地・面の上でも読めること
 const TEXT_COLORS = [
   'ink', 'ink-muted', 'accent',
-  'sev-info', 'sev-notice', 'sev-alert', 'sev-critical',
+  'sev-info', 'sev-notice', 'sev-high', 'sev-alert', 'sev-critical',
   'scan-code', 'scan-secret', 'scan-actions', 'scan-infra', 'scan-crypto',
 ] as const
 

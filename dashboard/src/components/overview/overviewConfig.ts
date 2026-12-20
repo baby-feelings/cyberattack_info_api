@@ -50,9 +50,9 @@ export const OVERVIEW_EOL_STATES: readonly string[] = ['eol', 'eol_soon']
 export type MetricState = 'ok' | 'warn' | 'unknown'
 
 export const METRIC_STATE_CLASS: Record<MetricState, { value: string; border: string }> = {
-  ok: { value: 'text-emerald-400', border: 'border-emerald-900/50' },
-  warn: { value: 'text-amber-400', border: 'border-amber-800/60' },
-  unknown: { value: 'text-slate-500', border: 'border-slate-800' },
+  ok: { value: 'text-accent', border: 'border-accent/50' },
+  warn: { value: 'text-sev-notice', border: 'border-sev-notice/60' },
+  unknown: { value: 'text-ink-muted', border: 'border-line' },
 }
 
 export const OVERVIEW_TEXT = {

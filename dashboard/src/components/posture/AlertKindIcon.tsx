@@ -12,5 +12,5 @@ const ICONS: Record<AlertIconName, LucideIcon> = {
 export function AlertKindIcon({ name, size = 14 }: { name: AlertIconName; size?: number }) {
   const Icon = ICONS[name]
   // 意味は隣の文字（種類の名前）で伝えるため、アイコンは装飾
-  return <Icon size={size} aria-hidden="true" className="text-slate-400 shrink-0" />
+  return <Icon size={size} aria-hidden="true" className="text-ink-muted shrink-0" />
 }

@@ -30,7 +30,7 @@ export function AlertsSection({ source, onRetry, kinds }: {
   )
 }
 
-const selectCls = 'rounded-lg bg-slate-800 border border-slate-700 px-2 py-1.5 text-sm text-slate-200'
+const selectCls = 'rounded-ui bg-line border border-line px-2 py-1.5 text-sm text-ink'
 
 function AlertsView({ list }: { list: AlertList }) {
   const [kind, setKind] = useState('')
@@ -43,7 +43,7 @@ function AlertsView({ list }: { list: AlertList }) {
   return (
     <div className="flex flex-col gap-3">
       {list.count() === 0 ? (
-        <p className="text-sm text-slate-400">{POSTURE_TEXT.alerts.empty}</p>
+        <p className="text-sm text-ink-muted">{POSTURE_TEXT.alerts.empty}</p>
       ) : (
         <>
           <div className="flex flex-wrap items-center gap-3">
@@ -60,7 +60,7 @@ function AlertsView({ list }: { list: AlertList }) {
           <div className="relative overflow-x-auto">
             <table aria-label={POSTURE_TEXT.alerts.title} className="min-w-full text-sm">
               <thead>
-                <tr className="text-left text-xs text-slate-400">
+                <tr className="text-left text-xs text-ink-muted">
                   <th scope="col" className="px-3 py-2 font-medium">{POSTURE_TEXT.alerts.columns.severity}</th>
                   <th scope="col" className="px-3 py-2 font-medium">{POSTURE_TEXT.alerts.columns.kind}</th>
                   <th scope="col" className="px-3 py-2 font-medium">{POSTURE_TEXT.alerts.columns.repo}</th>
@@ -72,19 +72,19 @@ function AlertsView({ list }: { list: AlertList }) {
                 {rows.map((alert) => {
                   const url = alert.safeUrl()
                   return (
-                    <tr key={`${alert.kind.kind}-${alert.repo}-${alert.number}`} className="border-t border-slate-800 align-top">
+                    <tr key={`${alert.kind.kind}-${alert.repo}-${alert.number}`} className="border-t border-line align-top">
                       <td className="px-3 py-2"><SeverityBadge severity={alert.severity} classMap={ALERT_SEVERITY_CLASS} /></td>
                       <td className="px-3 py-2">
-                        <span className="inline-flex items-center gap-1.5 text-slate-300">
+                        <span className="inline-flex items-center gap-1.5 text-ink">
                           <AlertKindIcon name={alert.kind.icon()} />
                           <span>{alert.kind.label()}</span>
                         </span>
                       </td>
-                      <td className="px-3 py-2 text-slate-300 whitespace-nowrap">{alert.repo}</td>
-                      <td className="px-3 py-2 text-slate-200">
+                      <td className="px-3 py-2 text-ink whitespace-nowrap">{alert.repo}</td>
+                      <td className="px-3 py-2 text-ink">
                         {url ? (
                           // 外部のページを新しいタブで開く。opener を渡さない
-                          <a href={url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-sky-400 hover:underline">
+                          <a href={url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-sev-info hover:underline">
                             {alert.title}
                             <ExternalLink size={12} aria-hidden="true" />
                             <span className="sr-only">{POSTURE_TEXT.alerts.opensInNewTab}</span>
@@ -93,7 +93,7 @@ function AlertsView({ list }: { list: AlertList }) {
                           <span>{alert.title}</span>
                         )}
                       </td>
-                      <td className="px-3 py-2 text-slate-400">{alert.tool() ?? '—'}</td>
+                      <td className="px-3 py-2 text-ink-muted">{alert.tool() ?? '—'}</td>
                     </tr>
                   )
                 })}
@@ -104,10 +104,10 @@ function AlertsView({ list }: { list: AlertList }) {
       )}
 
       {hasSecret && (
-        <p className="text-xs text-slate-400">
+        <p className="text-xs text-ink-muted">
           {/* 手順書は公開リポジトリの文書。新しいタブで開き、opener を渡さない */}
           <a href={SECRET_ROTATION_GUIDE_URL} target="_blank" rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 text-sky-400 hover:underline">
+            className="inline-flex items-center gap-1 text-sev-info hover:underline">
             {POSTURE_TEXT.alerts.secretGuide}
             <ExternalLink size={12} aria-hidden="true" />
             <span className="sr-only">{POSTURE_TEXT.alerts.opensInNewTab}</span>
@@ -116,8 +116,8 @@ function AlertsView({ list }: { list: AlertList }) {
       )}
 
       {list.unavailable.length > 0 && (
-        <div role="region" aria-label={POSTURE_TEXT.alerts.unavailableTitle} className="rounded-lg border border-slate-700 bg-slate-800/40 p-3 text-xs text-slate-400">
-          <p className="font-medium text-slate-300 mb-1">{POSTURE_TEXT.alerts.unavailableTitle}</p>
+        <div role="region" aria-label={POSTURE_TEXT.alerts.unavailableTitle} className="rounded-ui border border-line bg-line/40 p-3 text-xs text-ink-muted">
+          <p className="font-medium text-ink mb-1">{POSTURE_TEXT.alerts.unavailableTitle}</p>
           <ul className="flex flex-col gap-0.5">
             {list.unavailable.map((u) => (
               <li key={`${u.kind}-${u.repo_full_name}`}>

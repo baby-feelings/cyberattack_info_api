@@ -39,12 +39,12 @@ export function SlaMetricsSection({ report }: { report: SlaReport }) {
         />
       </div>
       <div>
-        <p className="text-[11px] text-slate-500 mb-1.5">{M.agingLabel}</p>
+        <p className="text-[11px] text-ink-muted mb-1.5">{M.agingLabel}</p>
         <ul className="flex flex-wrap gap-2">
           {aging.buckets.map(b => (
             <li
               key={b.label}
-              className="rounded-lg border border-slate-800 bg-slate-900 px-3 py-1.5 text-xs text-slate-300"
+              className="rounded-ui border border-line bg-surface px-3 py-1.5 text-xs text-ink"
             >
               {b.label}
               <span className="ml-2 font-semibold tabular-nums">{b.count} {SLA_TEXT.unit.count}</span>
@@ -60,7 +60,7 @@ export function SlaPolicyNote({ report }: { report: SlaReport }) {
   const { policy } = report
   const days = SLA_TEXT.unit.days
   return (
-    <p className="text-xs text-slate-500" aria-label={SLA_TEXT.policy.label}>
+    <p className="text-xs text-ink-muted" aria-label={SLA_TEXT.policy.label}>
       {SLA_TEXT.policy.prefix} CRITICAL {policy.critical_days}{days} / HIGH {policy.high_days}{days} /
       MEDIUM {policy.medium_days}{days} / {SLA_TEXT.policy.kev} {policy.kev_days}{days}
       {policy.excluded_osv_ids.length > 0 && (

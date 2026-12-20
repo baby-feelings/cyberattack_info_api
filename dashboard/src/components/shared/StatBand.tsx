@@ -7,14 +7,14 @@ export interface StatItem {
 }
 
 const TONE_CLS: Record<NonNullable<StatItem['tone']>, string> = {
-  sky: 'text-sky-400',
-  red: 'text-red-400',
+  sky: 'text-sev-info',
+  red: 'text-sev-alert',
 }
 
 // KEV・OSV 共通の件数の帯。期間内に何件あり、そのうち注目すべきものが何件かを、大きく見せる
 export function StatBand({ items, loading }: { items: StatItem[]; loading: boolean }) {
   if (loading) {
-    return <div role="status" aria-label="集計中" className="h-12 w-72 rounded-lg bg-slate-800/60 animate-pulse" />
+    return <div role="status" aria-label="集計中" className="h-12 w-72 rounded-ui bg-line/60 animate-pulse" />
   }
   return (
     <div role="group" aria-label="件数の集計" className="flex flex-wrap items-end gap-x-8 gap-y-2">
@@ -23,7 +23,7 @@ export function StatBand({ items, loading }: { items: StatItem[]; loading: boole
           <span className={`text-4xl font-bold leading-none tabular-nums ${TONE_CLS[item.tone ?? 'sky']}`}>
             {item.value}
           </span>
-          <span className="text-sm text-slate-300">{item.label}</span>
+          <span className="text-sm text-ink">{item.label}</span>
         </div>
       ))}
     </div>

@@ -30,7 +30,7 @@ export function ExceptionTag({ exception }: { exception: FindingExceptionSummary
   return (
     <span
       title={`${EXCEPTION_STATUS_LABELS[exception.status]}: ${exception.reason}`}
-      className="inline-flex items-center gap-0.5 px-1 py-0.5 rounded text-[9px] font-bold bg-slate-500/20 text-slate-300 border border-slate-500/40 whitespace-nowrap"
+      className="inline-flex items-center gap-0.5 px-1 py-0.5 rounded-ui text-[9px] font-bold bg-line/20 text-ink border border-line/40 whitespace-nowrap"
     >
       <ShieldOff size={8} />
       {EXCEPTION_STATUS_LABELS[exception.status]}
@@ -91,26 +91,26 @@ export function ExceptionControl({
 
   if (exception) {
     return (
-      <div role="group" aria-label="例外" className="flex flex-col gap-1 rounded border border-slate-700 bg-slate-900/60 px-2 py-1.5">
+      <div role="group" aria-label="例外" className="flex flex-col gap-1 rounded-ui border border-line bg-surface/60 px-2 py-1.5">
         <div className="flex flex-wrap items-center gap-2">
           <ExceptionTag exception={exception} />
           {exception.expires_at && (
-            <span className="text-[10px] text-slate-500">期限 {formatDate(exception.expires_at)}</span>
+            <span className="text-[10px] text-ink-muted">期限 {formatDate(exception.expires_at)}</span>
           )}
-          <span className="text-[10px] text-slate-600">承認者: {exception.approver}</span>
+          <span className="text-[10px] text-ink-muted">承認者: {exception.approver}</span>
           {canEdit && (
             <button
               type="button"
               disabled={busy}
               onClick={() => authToken && run(() => revokeException(authToken, exception.id))}
-              className="ml-auto text-[10px] text-slate-400 hover:text-slate-200 underline disabled:opacity-40"
+              className="ml-auto text-[10px] text-ink-muted hover:text-ink underline disabled:opacity-40"
             >
               解除
             </button>
           )}
         </div>
-        <p className="text-slate-400 whitespace-pre-wrap">理由: {exception.reason}</p>
-        {error && <p role="alert" className="text-[10px] text-red-400">{error}</p>}
+        <p className="text-ink-muted whitespace-pre-wrap">理由: {exception.reason}</p>
+        {error && <p role="alert" className="text-[10px] text-sev-alert">{error}</p>}
       </div>
     )
   }
@@ -122,7 +122,7 @@ export function ExceptionControl({
       <button
         type="button"
         onClick={() => setEditing(true)}
-        className="self-start text-[10px] text-slate-400 hover:text-slate-200 underline"
+        className="self-start text-[10px] text-ink-muted hover:text-ink underline"
       >
         例外にする
       </button>
@@ -133,10 +133,10 @@ export function ExceptionControl({
     <form
       aria-label="例外の登録"
       onSubmit={submit}
-      className="flex flex-col gap-2 rounded border border-slate-700 bg-slate-900/60 p-2"
+      className="flex flex-col gap-2 rounded-ui border border-line bg-surface/60 p-2"
     >
       <div className="flex flex-wrap items-center gap-2">
-        <label className="flex items-center gap-1 text-[11px] text-slate-400">
+        <label className="flex items-center gap-1 text-[11px] text-ink-muted">
           状態
           <select
             value={status}
@@ -146,25 +146,25 @@ export function ExceptionControl({
               // 受容は期限が必須（既定を入れる）。誤検知・影響なしは、期限なしを既定にする
               setExpiry(next === 'accepted' ? dateAfterDays(DEFAULT_EXPIRY_DAYS) : '')
             }}
-            className="rounded bg-slate-800 border border-slate-700 px-1 py-0.5 text-[11px] text-slate-200"
+            className="rounded-ui bg-line border border-line px-1 py-0.5 text-[11px] text-ink"
           >
             {(Object.keys(EXCEPTION_STATUS_LABELS) as ExceptionStatus[]).map(s => (
               <option key={s} value={s}>{EXCEPTION_STATUS_LABELS[s]}</option>
             ))}
           </select>
         </label>
-        <label className="flex items-center gap-1 text-[11px] text-slate-400">
+        <label className="flex items-center gap-1 text-[11px] text-ink-muted">
           期限{status === 'accepted' ? '（必須）' : '（任意）'}
           <input
             type="date"
             value={expiry}
             required={status === 'accepted'}
             onChange={e => setExpiry(e.target.value)}
-            className="rounded bg-slate-800 border border-slate-700 px-1 py-0.5 text-[11px] text-slate-200"
+            className="rounded-ui bg-line border border-line px-1 py-0.5 text-[11px] text-ink"
           />
         </label>
       </div>
-      <label className="flex flex-col gap-1 text-[11px] text-slate-400">
+      <label className="flex flex-col gap-1 text-[11px] text-ink-muted">
         理由（必須）
         <textarea
           value={reason}
@@ -173,22 +173,22 @@ export function ExceptionControl({
           rows={2}
           onChange={e => setReason(e.target.value)}
           placeholder="例: 修正版が公開されていない／到達できないコードのため"
-          className="rounded bg-slate-800 border border-slate-700 px-2 py-1 text-[11px] text-slate-200"
+          className="rounded-ui bg-line border border-line px-2 py-1 text-[11px] text-ink"
         />
       </label>
-      {error && <p role="alert" className="text-[10px] text-red-400">{error}</p>}
+      {error && <p role="alert" className="text-[10px] text-sev-alert">{error}</p>}
       <div className="flex gap-2">
         <button
           type="submit"
           disabled={busy || reason.trim() === ''}
-          className="px-2 py-1 rounded bg-slate-700 hover:bg-slate-600 text-[11px] text-white disabled:opacity-40"
+          className="px-2 py-1 rounded-ui bg-line hover:bg-line text-[11px] text-ink disabled:opacity-40"
         >
           登録
         </button>
         <button
           type="button"
           onClick={() => { setEditing(false); setError(null) }}
-          className="px-2 py-1 rounded text-[11px] text-slate-400 hover:text-slate-200"
+          className="px-2 py-1 rounded-ui text-[11px] text-ink-muted hover:text-ink"
         >
           キャンセル
         </button>

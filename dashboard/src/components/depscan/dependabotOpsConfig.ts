@@ -12,7 +12,7 @@ export const ACTIONS: { key: ActionFilter; label: string }[] = [
   { key: 'merged', label: 'マージ済み' },
 ]
 
-export const TH = 'text-left text-xs font-semibold text-slate-600 uppercase tracking-wider pb-2 pr-3'
+export const TH = 'text-left text-xs font-semibold text-ink-muted pb-2 pr-3'
 
 export const DEPSOPS_TEXT = {
   label: 'Dependabot 運用状況',

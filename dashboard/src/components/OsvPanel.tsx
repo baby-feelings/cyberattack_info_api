@@ -12,6 +12,7 @@ import { WatchKeywords } from './shared/WatchKeywords'
 import { CollapsibleSection } from './shared/CollapsibleSection'
 import { OSV_TEXT as T, SEVERITIES, SEVERITY_CLS, SEVERITY_COLORS } from './osv/osvPanelConfig'
 import { EcosystemFilter, OsvHeader, OsvTable } from './osv/OsvSections'
+import { ChartPalette } from '../theme/chartColors'
 
 export function OsvPanel() {
   const {
@@ -23,7 +24,7 @@ export function OsvPanel() {
   } = useOsvData()
 
   return (
-    <div className="rounded-2xl border border-slate-800 bg-slate-900 p-6 shadow-lg flex flex-col gap-5">
+    <div className="rounded-ui border border-line bg-surface p-6 shadow-lg flex flex-col gap-5">
       <OsvHeader
         period={period} busy={loading || statsLoading}
         onReload={reload}
@@ -33,17 +34,17 @@ export function OsvPanel() {
       <CollapsibleSection summary={T.charts}>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <SeverityPieChart
-            icon={<Shield size={13} className="text-slate-400" />}
+            icon={<Shield size={13} className="text-ink-muted" />}
             data={stats?.severities ?? []}
             colorMap={SEVERITY_COLORS}
             loading={statsLoading}
           />
           <EcosystemBarChart stats={stats} loading={statsLoading} />
           <MonthlyBarChart
-            icon={<BarChart2 size={13} className="text-slate-400" />}
+            icon={<BarChart2 size={13} className="text-ink-muted" />}
             title={T.monthlyTitle}
             data={trend?.monthly_trend ?? []}
-            barColor="#7c3aed"
+            barColor={ChartPalette.color('accent')}
             height={160}
             loading={trend === null && statsLoading}
           />
@@ -90,13 +91,13 @@ export function OsvPanel() {
           onChange={handleSearch}
           onClear={clearSearch}
           placeholder={T.searchPlaceholder}
-          searchIcon={<Search size={11} className="text-slate-500 shrink-0" />}
+          searchIcon={<Search size={11} className="text-ink-muted shrink-0" />}
           clearIcon={<X size={10} />}
         />
         <SortSelector
           sortBy={sortBy}
           onChange={handleSortBy}
-          activeClass="bg-violet-600 text-white"
+          activeClass="bg-accent text-canvas"
         />
       </div>
 
