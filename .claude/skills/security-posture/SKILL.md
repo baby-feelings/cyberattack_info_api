@@ -227,9 +227,11 @@ tarball方式のCODESCANは現在のツリーしか見えないため、GitHub�
 
 
 
-- **レート制限・ロックアウト**（`core/net/rate_limit.py`）: `/admin/`・`/auth/`・`/oauth/`・`/token`・`/register`・`/authorize`が対象
-
-  （公開の読み取りAPI・`/mcp`・`/health`は対象外）。1分あたりの上限（429・`Retry-After`）と、認証失敗（401・403）の連続によるロック。
+- **レート制限・ロックアウト**（`core/net/rate_limit.py`）: **厳しい枠**は`/admin/`・`/auth/`・`/oauth/`・`/token`・`/register`・`/authorize`・`/health/db`
+  （`is_strict_limited_path`。`/health/db`は公開用キーがJSから取り出せ、1回ごとにNeonを起こすため）。1分あたりの上限（429・`Retry-After`）と、
+  認証失敗（401・403）の連続によるロック。**公開の読み取り**（`/api/*`・`/taxii2/*`）は別枠`RATE_LIMIT_PUBLIC_PER_MINUTE`（600。ロックなし。
+  未ログインの403で全体を止めないため）。`/mcp`・`/health`は対象外。**監査ログの範囲は`is_limited_path`（`/health/db`を含まない）**:
+  キー無しの403をDBに書くと、DBに触れさせない設計に反するため。ZAPの使い捨てコンテナは制限を切る（429で診断が浅くなる。`docs/zap-scan.md`）
 
   状態はメモリ（1コンテナ前提）。**クライアントの識別は`X-Forwarded-For`の最後の値**（先頭はクライアントが偽れる）。
 
@@ -240,6 +242,9 @@ tarball方式のCODESCANは現在のツリーしか見えないため、GitHub�
   **記録するのはパス・操作・誰（api-key/session/anonymous）・結果だけ**（IP・ヘッダーの値・クエリ・本文は記録しない）。MCPトークンの発行・失効は
 
   `record_audit`でユーザー名つきに記録し、ミドルウェアでは二重に記録しない（`_EXPLICIT_PREFIXES`）。記録の失敗は、本来の処理を止めない
+
+- **セッションJWTの`aud`**（`auth/session.py`）: MCPトークン・OAuth stateと署名鍵（`SESSION_SECRET_KEY`）を共有するため、用途`aud`で
+  明示的に区別（ライブラリの既定の拒否に頼らない）。`aud`の無い旧形式は、認可（`decode_session_token`）には使えず、更新（`/auth/refresh`）でだけ移行できる
 
 - **ミドルウェアの順序**（`main.py`）: 監査（外側）→レート制限（内側）。制限で拒否した要求（429）も、監査に残る
 
