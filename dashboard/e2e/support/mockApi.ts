@@ -374,12 +374,14 @@ const HANDLERS: Record<string, Handler> = {
     const { query } = req
     const sev = query.get('severity')
     const repo = query.get('repo')
+    const tool = query.get('tool')
     const resolved = query.get('resolved')
     const keep = operatingKeep(query, state)
     const items = codescanItems.filter((f) =>
       keep(f.repo_full_name)
       && (!repo || f.repo_full_name === repo)
       && (!sev || f.severity === sev)
+      && (!tool || f.tool === tool)
       && (resolved === null || (resolved === 'true') === !!f.resolved_at))
     const data = items.map((f) => withException(
       state, 'code', f, `${f.file_path}|${f.rule_id}`,

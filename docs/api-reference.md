@@ -16,9 +16,10 @@
 | GET | `/api/osv/{osv_id}` | 同一osv_idの全行取得（`?format=stix`でSTIX Bundle形式、Issue #134） |
 | GET | `/api/osv/stats` | OSV統計 |
 | GET | `/api/depscan` | DEPSCAN検知結果一覧（`reachability`到達可能性判定・`repo_visibility`・`asset_context`・`priority_reasons`含む） |
-| GET | `/api/depscan/stats` | DEPSCAN統計（リポジトリ別・重要度別） |
+| GET | `/api/depscan/stats` | DEPSCAN統計（リポジトリ別・重要度別。`exploited_count`は、対応が必要な未解決のうち、CISA KEVに掲載された〈悪用が確認された〉CVEを持つ件数。ダッシュボードの概要の「悪用確認済み」） |
 | - | `operating=active\|inactive\|all` | 上の DEPSCAN・CODESCAN・DEPSOPS の一覧・統計共通の絞り込み。運用中／運用停止中（`INACTIVE_REPOS`）で分ける。未指定は `all`（全件） |
 | - | `include_excepted=true\|false` | DEPSCAN・CODESCAN の一覧（`/api/depscan`・`/api/codescan`）の絞り込み。`false` なら、例外（受容・影響なし・誤検知）にした検知を除く（ダッシュボードの初期表示）。未指定は `true`（従来どおり含める） |
+| - | `tool=<名前>` | CODESCAN の一覧（`/api/codescan`）の絞り込み。検査の種類（`semgrep`・`gitleaks`・`zizmor`・`iac`・`crypto`）。未指定はすべて。統計（`/stats`）は、この条件に関わらず、全種類の件数を返す |
 | - | `resolved`・`open_total` | DEPSCAN・CODESCAN の一覧（`/api/depscan`・`/api/codescan`）。`resolved` 未指定は**解決済みも含む全件**（`total`）。応答の `open_total` は、**対応が必要な件数**（未解決かつ例外でない。`repo`・`owner`・`severity` 等は反映し、`resolved`・`include_excepted` には影響されない。`stats` の件数と同じ基準）。未解決だけを一覧にするなら `resolved=false` |
 | GET | `/api/depscan/dependencies` | 使っている依存パッケージの閲覧・横断検索（`package`部分一致・`version`・`ecosystem`・`repo`・`vulnerable`・`operating`。各行に未解決の検知件数`open_vulnerabilities`。MCP: `search_dependencies`） |
 | GET | `/api/depscan/dependencies/repos` | リポジトリごとの依存の数と、未解決の検知がある依存の数（`operating`で絞り込み） |
@@ -38,8 +39,8 @@
 | GET | `/api/exceptions/vex` | 有効な例外（依存ライブラリ）をVEXで出力（`repo`必須・`format=openvex`〈既定〉/`cyclonedx`） |
 | GET | `/api/depscan/assets` | リポジトリ資産コンテキスト一覧（Issue #131） |
 | GET | `/api/depscan/export` | DEPSCAN検知結果をCycloneDX/SPDX形式でエクスポート（`repo`必須、Issue #133。`content=inventory`で使っている依存の全量） |
-| GET | `/api/codescan` | CODESCAN検知結果一覧（Semgrep静的解析 + gitleaksシークレット検知。`cvss_score`はベストエフォート推定〈Issue #203〉。GitHubログイン必須〈`X-API-KEY`またはセッションJWT、Issue #219〉） |
-| GET | `/api/codescan/stats` | CODESCAN統計（リポジトリ別・重要度別。`total`・`count`は例外を除く対応が必要な件数で、例外の件数は`excepted_total`・`excepted_count`） |
+| GET | `/api/codescan` | CODESCAN検知結果一覧（検査の種類は`tool`で絞り込める。Semgrep静的解析・gitleaksシークレット検知・zizmor・インフラ設定・暗号。`cvss_score`はベストエフォート推定〈Issue #203〉。GitHubログイン必須〈`X-API-KEY`またはセッションJWT、Issue #219〉） |
+| GET | `/api/codescan/stats` | CODESCAN統計（リポジトリ別・重要度別・検査の種類別〈`tools`: `name`・`label`・`description`・`count`・`excepted_count`。登録された種類は0件でも含む〉。`total`・`count`は例外を除く対応が必要な件数で、例外の件数は`excepted_total`・`excepted_count`） |
 | GET | `/api/depsops` | DEPSOPS判定履歴（`is_security_update`・`compatibility_badge_url`・`repo_visibility`含む）。`latest_only=true`でPRごとの最新の判定1行（現在の状態）だけを返し、`action`はその最新の状態で絞る（既定は履歴の全行） |
 | GET | `/api/depsops/stats` | DEPSOPSのリポジトリ別未解決PR件数（`(repo, pr_number)`ごとの最新状態のみ集計） |
 | GET | `/api/crawler-logs` | クローラー実行ログ |

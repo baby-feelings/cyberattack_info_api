@@ -265,6 +265,15 @@ export const codescanItems = Array.from({ length: CODESCAN_TOTAL }, (_, i) => {
   }
 })
 
+// 検査の種類（実 API の登録内容と同じ名前・ラベル・説明。登録順）
+const CODESCAN_TOOLS = [
+  { name: 'semgrep', label: 'コード', description: '標準ルールによる静的解析（インジェクション・認可の抜けなど）' },
+  { name: 'gitleaks', label: 'シークレット', description: 'ハードコードされた鍵・トークン' },
+  { name: 'zizmor', label: 'Actions', description: 'GitHub Actions のワークフローの設定不備' },
+  { name: 'iac', label: 'インフラ設定', description: 'Firebase・Docker などの設定不備' },
+  { name: 'crypto', label: '暗号', description: '弱いハッシュ・ECB・短い RSA 鍵・証明書検証の無効化など' },
+]
+
 export function codescanStats(keep: (repo: string) => boolean = () => true) {
   const open = codescanItems.filter((f) => !f.resolved_at && keep(f.repo_full_name))
   const repos = new Map<string, number>()
@@ -278,6 +287,10 @@ export function codescanStats(keep: (repo: string) => boolean = () => true) {
     excepted_total: 0,
     repos: [...repos].map(([repo_full_name, count]) => ({ repo_full_name, count, excepted_count: 0 })),
     severities: [...sev].map(([severity, count]) => ({ severity, count })),
+    // 登録された種類は、0 件でも含める（モックには、semgrep・gitleaks の検知だけがある）
+    tools: CODESCAN_TOOLS.map((t) => ({
+      ...t, count: open.filter((f) => f.tool === t.name).length, excepted_count: 0,
+    })),
   }
 }
 

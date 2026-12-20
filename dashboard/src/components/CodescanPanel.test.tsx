@@ -396,4 +396,30 @@ describe('CodescanPanel', () => {
     await userEvent.click(screen.getByText('グラフ（リポジトリ別）'))
     expect(screen.queryByText('リポジトリ別件数（未解決）')).not.toBeInTheDocument()
   })
+
+  it('filters the list by tool when a tool tile is clicked, and clears it from the filter chip', async () => {
+    mockedList.mockResolvedValue({ total: 1, page: 1, per_page: 30, data: [item()] })
+    mockedStats.mockResolvedValue({
+      total: 1, excepted_total: 0, repos: [], severities: [{ severity: 'ERROR', count: 1 }],
+      tools: [
+        { name: 'semgrep', label: 'コード', description: 'コードの静的解析', count: 1, excepted_count: 0 },
+        { name: 'crypto', label: '暗号', description: '弱い暗号の検出', count: 0, excepted_count: 0 },
+      ],
+    })
+
+    render(<CodescanPanel />)
+    const strip = await screen.findByRole('region', { name: '検査の種類' })
+    await userEvent.click(within(strip).getByRole('button', { name: /暗号/ }))
+    await waitFor(() =>
+      expect(mockedList).toHaveBeenLastCalledWith(expect.objectContaining({ tool: 'crypto' })),
+    )
+    // 絞り込み中は、その種類が表示され、解除できる
+    expect(screen.getByText('絞り込み: 暗号')).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: '絞り込みを解除' }))
+    await waitFor(() =>
+      expect(mockedList).toHaveBeenLastCalledWith(expect.objectContaining({ tool: null })),
+    )
+    expect(screen.queryByText('絞り込み: 暗号')).toBeNull()
+  })
 })
