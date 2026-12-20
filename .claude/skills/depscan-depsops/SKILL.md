@@ -382,7 +382,7 @@ Organization全体への一括デフォルト設定が無い）:
 
 - **OAuthフロー**: `/auth/github/login` → GitHub認可（scope `repo`）→
   `/auth/github/callback` で `code` を `access_token` に交換しログインユーザー名取得 →
-  セッションJWT（PyJWT、`SESSION_SECRET_KEY`でHS256署名、7日有効）発行。
+  セッションJWT（PyJWT、`SESSION_SECRET_KEY`でHS256署名、7日有効、`aud`で用途を区別）発行。
   **スライディング更新**（Issue #337）: `POST /auth/refresh`で有効期間を7日延長した新JWTに交換する
   （`session.refresh_session_token`）。ログイン時刻`login_at`は引き継ぎ、ログインから30日を超えると
   401（GitHubで再認証）。ダッシュボードは`useGithubSession`が表示前（起動時）とタブ復帰時（1時間に1回）に呼ぶ
