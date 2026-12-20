@@ -2,6 +2,7 @@
 
 GET /api/crawler-logs  – 実行履歴一覧（種別・件数・所要時間・成否）
 """
+import hmac
 import logging
 from typing import Annotated
 
@@ -9,6 +10,7 @@ from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
 from app.auth.api_key import require_public_api_key
+from app.core.config import settings
 from app.core.database import get_db
 from app.crawler_logs.models import CrawlerLog
 from app.crawler_logs.schemas import CrawlerLogOut
@@ -18,12 +20,15 @@ logger = logging.getLogger(__name__)
 router = APIRouter(
     prefix="/api/crawler-logs",
     tags=["crawler-logs"],
-    dependencies=[Depends(require_public_api_key)],
 )
 
 
-def _to_out(record: CrawlerLog) -> CrawlerLogOut:
-    """CrawlerLog ORM モデルを CrawlerLogOut スキーマに変換する。"""
+def _to_out(record: CrawlerLog, *, show_error: bool) -> CrawlerLogOut:
+    """CrawlerLog ORM モデルを CrawlerLogOut スキーマに変換する。
+
+    `show_error` が False（公開キー）のときは、`error_message` を返さない。
+    エラー文には、リポジトリ名などの内部情報が混ざることがあるため（Issue #737）。
+    """
     return CrawlerLogOut(
         id=record.id,
         crawler_type=record.crawler_type,
@@ -34,7 +39,7 @@ def _to_out(record: CrawlerLog) -> CrawlerLogOut:
         inserted=record.inserted,
         updated=record.updated,
         deleted=record.deleted,
-        error_message=record.error_message,
+        error_message=record.error_message if show_error else None,
     )
 
 
@@ -49,6 +54,7 @@ def _to_out(record: CrawlerLog) -> CrawlerLogOut:
 )
 def list_crawler_logs(
     db: Annotated[Session, Depends(get_db)],
+    api_key: Annotated[str, Depends(require_public_api_key)],
     crawler_type: str | None = Query(
         None, description="絞り込み: KEV / OSV（省略時は両方）"
     ),
@@ -78,4 +84,6 @@ def list_crawler_logs(
         "list_crawler_logs: crawler_type=%r status=%r limit=%d → %d records",
         crawler_type, status, limit, len(records),
     )
-    return [_to_out(r) for r in records]
+    # 管理者キーのときだけ、エラー文を返す（公開キーには返さない）
+    show_error = hmac.compare_digest(api_key, settings.API_KEY)
+    return [_to_out(r, show_error=show_error) for r in records]

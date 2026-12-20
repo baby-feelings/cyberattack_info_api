@@ -10,8 +10,8 @@ import { ActionFilterButtons, DependabotOpsTable } from './DependabotOpsSections
 import { useDependabotOps } from './useDependabotOps'
 
 // Dependabot PR 自動運用（DEPSOPS）の判定履歴を表示する画面（「依存ライブラリ」タブの小タブ）。
-export function DependabotOpsPanel() {
-  const d = useDependabotOps()
+export function DependabotOpsPanel({ authToken }: { authToken?: string }) {
+  const d = useDependabotOps(authToken)
 
   return (
     <PanelFrame

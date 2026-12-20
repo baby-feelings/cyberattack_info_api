@@ -483,6 +483,12 @@ Vite の `VITE_` 接頭辞の環境変数はビルド時にJSバンドルへ平�
 のまま。DEPSCANはダッシュボードから`X-API-KEY`を一切送らずセッショントークンのみを
 使うため、この分離の対象外。
 
+リポジトリ名・PRタイトル・資産の重要度を返す`/api/depsops`・`/api/depsops/stats`・
+`/api/depscan/assets`は、公開キーでは取得できない（Issue #737）。`require_api_key_or_session`
+（管理者キーは全件、ログインのセッションは本人所有のリポジトリだけ）で保護し、ダッシュボードは
+セッショントークンで呼ぶ。`/api/crawler-logs`の`error_message`は、公開キーには返さない
+（管理者キーのときだけ返す。内部のリポジトリ名などが混ざるため）。
+
 ## 未解決が残る典型パターンと修正の手順（2026-10の一括対応で判明）
 - **修正版なし**（`fixed_versions`が空）: `braces`・`sprintf-js`等。更新では直らない。ライブラリ側の
   新版待ち。**GitHub Pagesの`rubyzip`**は`github-pages` gemの固定依存でGitHub側の更新待ち。

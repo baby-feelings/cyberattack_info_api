@@ -44,10 +44,19 @@ afterEach(() => {
 })
 
 describe('DependabotOpsPanel', () => {
+  it('passes the session token to the list and stats APIs (Issue #737)', async () => {
+    mockedList.mockResolvedValue(listResponse([item()]))
+    mockedStats.mockResolvedValue({ repos: [] })
+    render(<DependabotOpsPanel authToken="session-abc" />)
+    await waitFor(() => expect(mockedList).toHaveBeenCalled())
+    expect(mockedList.mock.calls[0][0]).toMatchObject({ authToken: 'session-abc' })
+    expect(mockedStats.mock.calls[0][1]).toBe('session-abc')
+  })
+
   it('fetches and shows PR entries once opened', async () => {
     mockedList.mockResolvedValue(listResponse([item()]))
     mockedStats.mockResolvedValue({ repos: [] })
-    render(<DependabotOpsPanel />)
+    render(<DependabotOpsPanel authToken="session-abc" />)
 
     await waitFor(() => {
       expect(screen.getByText(/Bump lucide-react/)).toBeInTheDocument()
@@ -61,7 +70,7 @@ describe('DependabotOpsPanel', () => {
   it('shows when the data was last fetched, from the DEPSOPS crawler', async () => {
     mockedList.mockResolvedValue(listResponse([item()]))
     mockedStats.mockResolvedValue({ repos: [] })
-    render(<DependabotOpsPanel />)
+    render(<DependabotOpsPanel authToken="session-abc" />)
 
     expect(await screen.findByTestId('last-fetched')).toBeInTheDocument()
     expect(mockedLogs).toHaveBeenCalledWith(expect.objectContaining({ crawlerType: 'DEPSOPS' }))
@@ -70,7 +79,7 @@ describe('DependabotOpsPanel', () => {
   it('shows the empty state when there are no matching PRs', async () => {
     mockedList.mockResolvedValue(listResponse([]))
     mockedStats.mockResolvedValue({ repos: [] })
-    render(<DependabotOpsPanel />)
+    render(<DependabotOpsPanel authToken="session-abc" />)
 
     await waitFor(() => {
       expect(screen.getByText('該当する PR はありません')).toBeInTheDocument()
@@ -82,7 +91,7 @@ describe('DependabotOpsPanel', () => {
       item({ pr_number: 7, action: 'flagged', reason: 'メジャーバージョンアップ' }),
     ]))
     mockedStats.mockResolvedValue({ repos: [] })
-    render(<DependabotOpsPanel />)
+    render(<DependabotOpsPanel authToken="session-abc" />)
     await waitFor(() => expect(screen.getByText('メジャーバージョンアップ')).toBeInTheDocument())
 
     mockedList.mockClear()
@@ -111,7 +120,7 @@ describe('DependabotOpsPanel', () => {
       item({ pr_number: 3, is_security_update: null }),
     ]))
     mockedStats.mockResolvedValue({ repos: [] })
-    render(<DependabotOpsPanel />)
+    render(<DependabotOpsPanel authToken="session-abc" />)
 
     await waitFor(() => expect(screen.getByText('セキュリティ更新')).toBeInTheDocument())
     expect(screen.getByText('バージョン更新')).toBeInTheDocument()
@@ -125,7 +134,7 @@ describe('DependabotOpsPanel', () => {
       item({ pr_number: 3, repo_visibility: null }),
     ]))
     mockedStats.mockResolvedValue({ repos: [] })
-    render(<DependabotOpsPanel />)
+    render(<DependabotOpsPanel authToken="session-abc" />)
 
     // 非公開の1件だけに、サインインが必要という注記が出る（公開・未取得には出さない）
     expect(await screen.findAllByText(/GitHub へのサインインが必要/)).toHaveLength(1)
@@ -139,7 +148,7 @@ describe('DependabotOpsPanel', () => {
       }),
     ]))
     mockedStats.mockResolvedValue({ repos: [] })
-    render(<DependabotOpsPanel />)
+    render(<DependabotOpsPanel authToken="session-abc" />)
 
     await waitFor(() => {
       expect(screen.getByAltText('Dependabot compatibility score')).toHaveAttribute(
@@ -151,7 +160,7 @@ describe('DependabotOpsPanel', () => {
   it('shows a placeholder when no compatibility score badge is available', async () => {
     mockedList.mockResolvedValue(listResponse([item({ pr_number: 1 })]))
     mockedStats.mockResolvedValue({ repos: [] })
-    render(<DependabotOpsPanel />)
+    render(<DependabotOpsPanel authToken="session-abc" />)
 
     await waitFor(() => expect(screen.getByText(/Bump lucide-react/)).toBeInTheDocument())
     expect(screen.queryByAltText('Dependabot compatibility score')).not.toBeInTheDocument()
@@ -160,7 +169,7 @@ describe('DependabotOpsPanel', () => {
   it('renders the unresolved repo chart from all fetched entries', async () => {
     mockedList.mockResolvedValue(listResponse([item()]))
     mockedStats.mockResolvedValue({ repos: [{ repo_full_name: 'u/r1', count: 1 }] })
-    render(<DependabotOpsPanel />)
+    render(<DependabotOpsPanel authToken="session-abc" />)
 
     await waitFor(() => {
       expect(screen.getByText('リポジトリ別 要確認PR件数（未解決）')).toBeInTheDocument()
@@ -171,7 +180,7 @@ describe('DependabotOpsPanel', () => {
   it('offers all / unresolved / merged filters, with unresolved selected first', async () => {
     mockedList.mockResolvedValue(listResponse([item({ pr_number: 1, action: 'flagged' })]))
     mockedStats.mockResolvedValue({ repos: [] })
-    render(<DependabotOpsPanel />)
+    render(<DependabotOpsPanel authToken="session-abc" />)
 
     await waitFor(() => expect(screen.getByRole('button', { name: '未解決' })).toBeInTheDocument())
     expect(screen.getByRole('button', { name: '未解決' })).toHaveAttribute('aria-pressed', 'true')
@@ -182,12 +191,12 @@ describe('DependabotOpsPanel', () => {
   it('shows only running apps by default, and switches to stopped / all (page reset)', async () => {
     mockedList.mockResolvedValue(listResponse([item()]))
     mockedStats.mockResolvedValue({ repos: [] })
-    render(<DependabotOpsPanel />)
+    render(<DependabotOpsPanel authToken="session-abc" />)
 
     await waitFor(() =>
       expect(mockedList).toHaveBeenCalledWith(expect.objectContaining({ operating: 'active' })),
     )
-    expect(mockedStats).toHaveBeenCalledWith('active')
+    expect(mockedStats).toHaveBeenCalledWith('active', 'session-abc')
 
     await userEvent.click(screen.getByRole('button', { name: '運用停止中' }))
     await waitFor(() =>
@@ -195,7 +204,7 @@ describe('DependabotOpsPanel', () => {
         expect.objectContaining({ operating: 'inactive', page: 1 }),
       ),
     )
-    expect(mockedStats).toHaveBeenLastCalledWith('inactive')
+    expect(mockedStats).toHaveBeenLastCalledWith('inactive', 'session-abc')
 
     // 「すべて」は状態フィルターにもあるため、運用状態のグループの中から選ぶ
     const operatingGroup = screen.getByRole('group', { name: '運用状態フィルター' })
@@ -203,13 +212,13 @@ describe('DependabotOpsPanel', () => {
     await waitFor(() =>
       expect(mockedList).toHaveBeenLastCalledWith(expect.objectContaining({ operating: 'all' })),
     )
-    expect(mockedStats).toHaveBeenLastCalledWith('all')
+    expect(mockedStats).toHaveBeenLastCalledWith('all', 'session-abc')
   })
 
   it('refetches the table and the stats when the reload button is pressed', async () => {
     mockedList.mockResolvedValue(listResponse([item()]))
     mockedStats.mockResolvedValue({ repos: [] })
-    render(<DependabotOpsPanel />)
+    render(<DependabotOpsPanel authToken="session-abc" />)
     await waitFor(() => expect(screen.getByText(/Bump lucide-react/)).toBeInTheDocument())
     const before = [mockedList.mock.calls.length, mockedStats.mock.calls.length]
 

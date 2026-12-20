@@ -12,9 +12,10 @@ from fastapi import APIRouter, Depends, Query, Security
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
-from app.auth.api_key import require_api_key, require_public_api_key
+from app.auth.api_key import require_api_key, require_api_key_or_session
 from app.core.database import get_db
 from app.core.findings.operating_status import OperatingQuery, apply_operating_status
+from app.core.findings.owner_scope import restrict_to_owner
 from app.core.pagination import DEFAULT_PER_PAGE, MAX_PER_PAGE, paginate
 from app.core.runner.background import run_in_background
 from app.depsops.models import DependabotPrLog
@@ -28,11 +29,9 @@ from app.depsops.schemas import (
 
 logger = logging.getLogger(__name__)
 
-router = APIRouter(
-    prefix="/api/depsops",
-    tags=["depsops"],
-    dependencies=[Depends(require_public_api_key)],
-)
+# リポジトリ名・PR タイトルを返すため、公開キー（JS に埋め込まれる）は許可しない（Issue #737）。
+# 管理者キー（全件）か、GitHub ログインのセッション（本人所有のリポジトリだけ）を要求する。
+router = APIRouter(prefix="/api/depsops", tags=["depsops"])
 
 # 管理者用エンドポイント（/admin/dependabot-ops）。prefix なし・require_api_key で保護する。
 admin_router = APIRouter(tags=["admin"])
@@ -81,6 +80,7 @@ def trigger_dependabot_ops(
 )
 def list_depsops(
     db: Annotated[Session, Depends(get_db)],
+    forced_owner: Annotated[str | None, Depends(require_api_key_or_session)],
     page: int = Query(1, ge=1, description="ページ番号（1始まり）"),
     per_page: int = Query(
         DEFAULT_PER_PAGE, ge=1, le=MAX_PER_PAGE, description="1ページあたりの件数",
@@ -95,7 +95,10 @@ def list_depsops(
     operating: OperatingQuery = "all",
 ) -> DependabotPrLogListResponse:
     """DEPSOPS の判定履歴（自動マージ・要確認）を取得する。直近の処理日時順。"""
-    query = db.query(DependabotPrLog)
+    # セッション認証のときは、ログイン中のユーザー本人のリポジトリだけに絞る
+    query = restrict_to_owner(
+        db.query(DependabotPrLog), DependabotPrLog.repo_full_name, forced_owner,
+    )
 
     if latest_only:
         # 最新の判定を決めてから（action の絞り込みより前に）、その行だけに絞る。
@@ -137,6 +140,7 @@ def list_depsops(
 )
 def get_depsops_stats(
     db: Annotated[Session, Depends(get_db)],
+    forced_owner: Annotated[str | None, Depends(require_api_key_or_session)],
     operating: OperatingQuery = "all",
 ) -> DepsOpsStatsResponse:
     """リポジトリ別の未解決（最新状態がflagged）PR件数を集計する。
@@ -159,6 +163,8 @@ def get_depsops_stats(
         subq.c.latest_rank == 1, subq.c.action == "flagged",
     )
     unresolved = apply_operating_status(unresolved, subq.c.repo_full_name, operating)
+    # セッション認証のときは、ログイン中のユーザー本人のリポジトリだけに絞る
+    unresolved = restrict_to_owner(unresolved, subq.c.repo_full_name, forced_owner)
     rows = (
         unresolved.group_by(subq.c.repo_full_name).order_by(func.count().desc()).all()
     )
