@@ -37,13 +37,13 @@
 | POST | `/api/exceptions` | 例外を理由つきで登録（受容は期限必須・`EXCEPTION_MAX_DAYS`日以内。同じ検知に有効な例外があれば更新）。登録後、有効な検知が0件になったリポジトリのDEPSCAN Issueを閉じる |
 | DELETE | `/api/exceptions/{id}` | 例外を解除（検知は「対応中」に戻り、Issueに再び示される） |
 | GET | `/api/exceptions/vex` | 有効な例外（依存ライブラリ）をVEXで出力（`repo`必須・`format=openvex`〈既定〉/`cyclonedx`） |
-| GET | `/api/depscan/assets` | リポジトリ資産コンテキスト一覧（Issue #131） |
+| GET | `/api/depscan/assets` | リポジトリ資産コンテキスト一覧（Issue #131）。公開用の鍵では取得できない（管理者の鍵は全件、ログインのセッションは本人所有のみ。#737） |
 | GET | `/api/depscan/export` | DEPSCAN検知結果をCycloneDX/SPDX形式でエクスポート（`repo`必須、Issue #133。`content=inventory`で使っている依存の全量） |
 | GET | `/api/codescan` | CODESCAN検知結果一覧（検査の種類は`tool`で絞り込める。Semgrep静的解析・gitleaksシークレット検知・zizmor・インフラ設定・暗号。`cvss_score`はベストエフォート推定〈Issue #203〉。GitHubログイン必須〈`X-API-KEY`またはセッションJWT、Issue #219〉） |
 | GET | `/api/codescan/stats` | CODESCAN統計（リポジトリ別・重要度別・検査の種類別〈`tools`: `name`・`label`・`description`・`count`・`excepted_count`。登録された種類は0件でも含む〉。`total`・`count`は例外を除く対応が必要な件数で、例外の件数は`excepted_total`・`excepted_count`） |
 | GET | `/api/depsops` | DEPSOPS判定履歴（`is_security_update`・`compatibility_badge_url`・`repo_visibility`含む）。`latest_only=true`でPRごとの最新の判定1行（現在の状態）だけを返し、`action`はその最新の状態で絞る（既定は履歴の全行） |
-| GET | `/api/depsops/stats` | DEPSOPSのリポジトリ別未解決PR件数（`(repo, pr_number)`ごとの最新状態のみ集計） |
-| GET | `/api/crawler-logs` | クローラー実行ログ |
+| GET | `/api/depsops/stats` | DEPSOPSのリポジトリ別未解決PR件数（`(repo, pr_number)`ごとの最新状態のみ集計）。`/api/depsops` と同じく、公開用の鍵では取得できない（#737） |
+| GET | `/api/crawler-logs` | クローラー実行ログ。公開用の鍵には KEV・OSV の行だけを返す（ほかの種別を指定すると 403）。`error_message` は管理者の鍵のときだけ返す（#739） |
 | GET | `/auth/github/login` | DEPSCANダッシュボードのGitHubログイン開始（ブラウザ専用） |
 | GET | `/auth/github/callback` | GitHub OAuthのコールバック（ブラウザ専用。使い捨て交換コード付きでダッシュボードへリダイレクト） |
 | POST | `/auth/exchange` | 交換コード→セッションJWT |
