@@ -36,7 +36,7 @@
 | `COMMITWATCH_REQUIRE_SIGNATURE` | - | `true` で、信頼するユーザーでも署名のないコミットを通知（なりすまし対策。デフォルト: `false`）（#405） |
 | `COMMITWATCH_CRON_HOUR_UTC` / `COMMITWATCH_CRON_MINUTE_UTC` | - | コミットの監視の実行時刻（時・分・UTC）（デフォルト: `15`:`30`）（#405） |
 | `ACCESS_LOG_PATH` | - | Caddyのアクセスログの場所（デフォルト: `/var/log/caddy/access.log`。composeで`caddy_logs`を読み取り専用で渡す）（#588） |
-| `ACCESSPROBE_CRON_MINUTE_UTC` | - | アクセスログの集計の毎時の実行分（UTC）（デフォルト: `20`）（#588） |
+| `ACCESSPROBE_CRON_HOURS_UTC` / `ACCESSPROBE_CRON_MINUTE_UTC` | - | アクセスログの集計の実行時刻（UTC）。時はカンマ区切り（デフォルト: `3,9,15,21`。`*` は不可。毎回 DB に書き Neon を起こすため。#741）、分は `20`（#588） |
 | `ACCESSPROBE_SPIKE_FACTOR` / `ACCESSPROBE_SPIKE_MIN` / `ACCESSPROBE_IP_THRESHOLD` | - | 急増（直近7日の中央値の何倍以上・最低何件）と、1つのIPへの集中（件数）の通知のしきい値（デフォルト: `5.0`・`50`・`100`。実データを見て調整）（#588） |
 | `EXTERNAL_MONITOR_URLS` | - | 外形監視の対象に追加する公開サイトのURL（https・カンマ区切り。自分の所有するドメインのみ）。`URL=owner/repo` で所有リポジトリに紐づけると、そのリポジトリの所有者の画面（運用画面）にも出る（紐づけないと、管理者のAPIキーでしか見えない）。`<id>.web.app` はFirestoreの確認先も付く。リポジトリのHomepage・Firebase（`.firebaserc`の全環境）・GitHub Pagesは自動検出（#401）。`.firebaserc`に無い環境（本番など）や、このAPI自体・Grafanaは、ここで足す |
 | `EXTMON_CRON_HOUR_UTC` / `EXTMON_CRON_MINUTE_UTC` | - | 公開サイトの外形監視の実行時刻（時・分・UTC）（デフォルト: `15`:`45`）（#401） |

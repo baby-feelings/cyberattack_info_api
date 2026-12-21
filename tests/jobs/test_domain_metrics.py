@@ -8,8 +8,10 @@ os.environ.setdefault("API_KEY", "test-api-key-for-pytest")
 os.environ.setdefault("ENVIRONMENT", "development")
 
 from app.crawler_logs.models import CrawlerLog  # noqa: E402
+from app.crawler_logs.writer import write_crawler_log  # noqa: E402
 from app.jobs import domain_metrics  # noqa: E402
 from app.jobs.domain_metrics import DomainMetricsCollector  # noqa: E402
+from tests.conftest import TestSessionLocal  # noqa: E402
 from tests.depscan.support import make_finding  # noqa: E402
 
 _T0 = datetime(2026, 6, 15, 19, 0, 0, tzinfo=UTC)
@@ -111,6 +113,37 @@ class TestCaching:
             # 失敗の直後は、すぐには再び問い合わせない
             assert collector.collect() == ["ok"]
         assert build.call_count == 1
+
+
+class TestInvalidation:
+    """Neon を起こさないため、更新は「クローラーの記録が書かれたとき」に限る（Issue #741）。"""
+
+    def test_default_ttl_is_a_day_so_the_database_is_not_woken_every_hour(self):
+        assert domain_metrics.CACHE_TTL_SECONDS >= 24 * 3600
+
+    def test_invalidate_makes_the_next_collect_query_again(self):
+        collector = DomainMetricsCollector(ttl_seconds=3600)
+        with patch.object(domain_metrics, "build_metric_families", return_value=[]) as build:
+            collector.collect()
+            collector.collect()
+            assert build.call_count == 1
+            collector.invalidate()
+            collector.collect()
+        assert build.call_count == 2
+
+    def test_invalidate_itself_does_not_query(self):
+        collector = DomainMetricsCollector(ttl_seconds=3600)
+        with patch.object(domain_metrics, "build_metric_families") as build:
+            collector.invalidate()
+        build.assert_not_called()
+
+    def test_registration_listens_to_crawler_log_writes(self, db_session):
+        """クローラーの記録が書かれると、登録済みのコレクタが次の収集で、最新の結果を求め直す。"""
+        collector = domain_metrics.register_domain_metrics()
+        collector._next_refresh = float("inf")  # キャッシュが有効な状態にする
+        with patch("app.crawler_logs.writer.SessionLocal", TestSessionLocal):
+            write_crawler_log("KEV", "success", _T0, _T1)
+        assert collector._next_refresh == 0.0
 
 
 class TestRegistration:

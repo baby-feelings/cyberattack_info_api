@@ -12,7 +12,10 @@ Grafana は「本アプリが正常に動いているか」の把握に絞る。
 Web ダッシュボード（と API）が担うため、ここでは扱わない（重複させない）。
 
 本番 DB（Neon）はアクセスが無いと休止するため、30秒ごとのスクレイプのたびに問い合わせると
-常時起動になってしまう。更新は1日1回程度のため、結果は `CACHE_TTL_SECONDS` の間キャッシュする。
+常時起動になってしまう。値が変わるのはクローラーの記録が書かれたときだけなので、
+**記録が書かれたとき（DB がすでに起きているとき）にだけ**、キャッシュを捨てて求め直す
+（`add_crawl_logged_listener`）。`CACHE_TTL_SECONDS` は、取りこぼしに備えた保険の期限（1日）。
+以前は期限が 1 時間で、1 日 24 回 DB を起こしていた（Issue #741）。
 """
 import logging
 import threading
@@ -29,12 +32,14 @@ from sqlalchemy.orm import Session
 from app.core.database import SessionLocal
 from app.crawler_logs.models import CrawlerLog
 from app.crawler_logs.status import CrawlStatus
+from app.crawler_logs.writer import add_crawl_logged_listener
 from app.jobs.secret_expiry import secret_days_left
 
 logger = logging.getLogger(__name__)
 
-# 集計結果をキャッシュする秒数（Neon を常時起動にしないため）
-CACHE_TTL_SECONDS = 3600
+# 集計結果をキャッシュする秒数。通常は、クローラーの記録が書かれたときに捨てる。
+# これは取りこぼしに備えた保険で、短くすると Neon を定期的に起こす（Issue #741）
+CACHE_TTL_SECONDS = 24 * 3600
 # 集計に失敗したとき、再び試すまでの秒数（失敗が続いても DB を叩き続けないため）
 RETRY_AFTER_FAILURE_SECONDS = 300
 
@@ -117,6 +122,11 @@ class DomainMetricsCollector(Collector):
         self._families: list[GaugeMetricFamily] = []
         self._next_refresh = 0.0
 
+    def invalidate(self) -> None:
+        """キャッシュを捨てる。DB は読まない（次の収集で、求め直す）。"""
+        with self._lock:
+            self._next_refresh = 0.0
+
     def describe(self) -> Iterable[GaugeMetricFamily]:
         """何も宣言しない。登録時に `collect()` が呼ばれ、DB の準備前に集計されるのを防ぐ。"""
         return []
@@ -145,4 +155,6 @@ def register_domain_metrics() -> DomainMetricsCollector:
     if _collector is None:
         _collector = DomainMetricsCollector()
         REGISTRY.register(_collector)
+        # クローラーの記録が書かれたら、次の収集で、最新の結果を求め直す
+        add_crawl_logged_listener(_collector.invalidate)
     return _collector
