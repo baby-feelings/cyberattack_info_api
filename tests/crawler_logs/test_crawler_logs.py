@@ -7,7 +7,11 @@ from unittest.mock import patch
 
 from app.core.types import CrawlerType
 from app.crawler_logs.models import CrawlerLog
-from app.crawler_logs.writer import write_crawler_log
+from app.crawler_logs.writer import (
+    add_crawl_logged_listener,
+    remove_crawl_logged_listener,
+    write_crawler_log,
+)
 from tests.conftest import TEST_API_KEY
 
 HEADERS = {"X-API-KEY": TEST_API_KEY}
@@ -317,3 +321,76 @@ def test_crawler_type_column_fits_every_crawler_type():
     max_length = CrawlerLog.__table__.c.crawler_type.type.length
     too_long = [t for t in get_args(CrawlerType) if len(t) > max_length]
     assert too_long == []
+
+
+# ---------------------------------------------------------------------------
+# 記録が書かれたことの通知（Issue #741。メトリクスの更新を、DB が起きているときに限るため）
+# ---------------------------------------------------------------------------
+
+class TestCrawlLoggedListeners:
+    def _write(self):
+        # write_crawler_log は内部で SessionLocal を使うため、テスト DB を注入する
+        from tests.conftest import TestSessionLocal
+        with patch("app.crawler_logs.writer.SessionLocal", TestSessionLocal):
+            write_crawler_log("KEV", "success", _T0, _T1)
+
+    def test_listener_is_called_after_the_log_is_committed(self, db_session):
+        seen: list[int] = []
+
+        # 呼ばれた時点で、記録がすでに DB にあること（先に通知すると、古い内容を読んでしまう）
+        def listener():
+            seen.append(db_session.query(CrawlerLog).count())
+
+        add_crawl_logged_listener(listener)
+        try:
+            self._write()
+        finally:
+            remove_crawl_logged_listener(listener)
+        assert seen == [1]
+
+    def test_failing_listener_does_not_break_the_crawl_or_other_listeners(self, db_session):
+        called: list[str] = []
+
+        def broken():
+            raise RuntimeError("boom")
+
+        def healthy():
+            called.append("ok")
+
+        add_crawl_logged_listener(broken)
+        add_crawl_logged_listener(healthy)
+        try:
+            self._write()  # 例外にならない
+        finally:
+            remove_crawl_logged_listener(broken)
+            remove_crawl_logged_listener(healthy)
+        assert called == ["ok"]
+        assert db_session.query(CrawlerLog).count() == 1
+
+    def test_listener_is_not_called_when_the_log_could_not_be_saved(self):
+        called: list[str] = []
+
+        def listener():
+            called.append("x")
+
+        add_crawl_logged_listener(listener)
+        try:
+            with patch("app.crawler_logs.writer.CrawlerLog", side_effect=RuntimeError("db down")):
+                self._write()
+        finally:
+            remove_crawl_logged_listener(listener)
+        assert called == []
+
+    def test_adding_the_same_listener_twice_registers_it_once(self, db_session):
+        called: list[str] = []
+
+        def listener():
+            called.append("x")
+
+        add_crawl_logged_listener(listener)
+        add_crawl_logged_listener(listener)
+        try:
+            self._write()
+        finally:
+            remove_crawl_logged_listener(listener)
+        assert called == ["x"]

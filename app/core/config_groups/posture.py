@@ -50,10 +50,14 @@ class PostureSettings(BaseSettings):
     COMMITWATCH_CRON_HOUR_UTC: int = 15
     COMMITWATCH_CRON_MINUTE_UTC: int = 30
 
-    # 攻撃試行（探りアクセス）の集計（Issue #588）: Caddy のアクセスログを、毎時 :20 に読む。
+    # 攻撃試行（探りアクセス）の集計（Issue #588）: Caddy のアクセスログを、
+    # ACCESSPROBE_CRON_HOURS_UTC の各時の :20 に読む。毎回 DB に書くため、回数を増やすほど
+    # Neon（無料枠）の compute を消費する（毎時だと 1 日 24 回起こしていた。Issue #741）。
+    # 既定は 1 日 4 回で、15 時は毎日の収集バッチと重ねる。
     # 急増: 直近7日の中央値の ACCESSPROBE_SPIKE_FACTOR 倍以上、かつ ACCESSPROBE_SPIKE_MIN 件以上。
     # 集中: 1つの IP からの探りが ACCESSPROBE_IP_THRESHOLD 件以上（実データを見て調整する）
     ACCESS_LOG_PATH: str = "/var/log/caddy/access.log"
+    ACCESSPROBE_CRON_HOURS_UTC: str = "3,9,15,21"
     ACCESSPROBE_CRON_MINUTE_UTC: int = 20
     ACCESSPROBE_SPIKE_FACTOR: float = 5.0
     ACCESSPROBE_SPIKE_MIN: int = 50
@@ -73,6 +77,22 @@ class PostureSettings(BaseSettings):
     # 期限切れ・修正版の公開の確認と通知: 毎日 UTC 16:05（DEPSCAN・CODESCAN・言語監視の後）
     EXCEPTION_CRON_HOUR_UTC: int = 16
     EXCEPTION_CRON_MINUTE_UTC: int = 5
+
+    @field_validator("ACCESSPROBE_CRON_HOURS_UTC")
+    @classmethod
+    def _validate_accessprobe_hours(cls, value: str) -> str:
+        """集計の実行時刻は、0〜23 の時をカンマ区切りで指定する。
+
+        `*` や `*/1` を許すと、気づかないうちに毎時（DB を 1 日 24 回起こす）に戻るため、
+        受け付けない。
+        """
+        hours = [h.strip() for h in value.split(",")]
+        if not all(h.isdecimal() and 0 <= int(h) <= 23 for h in hours):
+            raise ValueError(
+                "ACCESSPROBE_CRON_HOURS_UTC は 0〜23 の時をカンマ区切りで指定してください"
+                f"（例: 3,9,15,21）: {value!r}",
+            )
+        return ",".join(hours)
 
     @field_validator("SLA_TRIAGE_HOURS")
     @classmethod

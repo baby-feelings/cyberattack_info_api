@@ -46,7 +46,7 @@ class ScheduledJob:
     job_id: str
     label: str
     func: Callable[..., Any]
-    # 時。"*" は毎時（アクセスログの集計だけ）
+    # 時。複数なら "3,9,15,21" のようにカンマ区切り（アクセスログの集計だけ）
     hour: int | str
     minute: int = 0
     # 曜日（"mon" など）。None なら毎日。週次ジョブだけ指定する
@@ -125,10 +125,11 @@ def _posture_jobs() -> list[ScheduledJob]:
             settings.COMMITWATCH_CRON_HOUR_UTC, settings.COMMITWATCH_CRON_MINUTE_UTC,
             force=True,
         ),
-        # アクセスログの集計と、探り・急増の通知（Issue #588）: 毎時
+        # アクセスログの集計と、探り・急増の通知（Issue #588）: 1 日 4 回（既定）。毎時にしない
+        # （毎回 DB に書き、Neon の休止を妨げるため。Issue #741）
         ScheduledJob(
             "access_probe", "ACCESSPROBE", scan_access_log,
-            "*", settings.ACCESSPROBE_CRON_MINUTE_UTC,
+            settings.ACCESSPROBE_CRON_HOURS_UTC, settings.ACCESSPROBE_CRON_MINUTE_UTC,
         ),
         # GitHub Projects への Issue・PR の自動追加（PROJSYNC）
         ScheduledJob(

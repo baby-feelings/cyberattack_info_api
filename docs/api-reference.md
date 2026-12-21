@@ -61,7 +61,7 @@
 | POST | `/admin/depscan-crawl` | DEPSCAN手動実行（`?force=true`対応） |
 | POST | `/admin/commit-watch-crawl` | コミットの監視（見慣れないコミッター・ワークフローの危険な変更。Issue #405）をいま実行（`?force=true`対応。バックグラウンド。結果はSlack通知） |
 | POST | `/admin/site-monitor-crawl` | 公開サイトの外形監視をいま実行（`?force=true`対応。バックグラウンド） |
-| POST | `/admin/access-probe-scan` | アクセスログの集計をいま実行（バックグラウンド。通常は毎時） |
+| POST | `/admin/access-probe-scan` | アクセスログの集計をいま実行（バックグラウンド。通常は 1 日 4 回。`ACCESSPROBE_CRON_HOURS_UTC`） |
 | POST | `/admin/repo-audit-crawl` | リポジトリの設定の監査をいま実行（`?force=true`対応。バックグラウンド） |
 | POST | `/admin/github-alerts-crawl` | GitHubのセキュリティアラートの取り込みをいま実行（`?force=true`対応。バックグラウンド） |
 | POST | `/admin/exception-lifecycle` | 例外の期限切れ・修正版の公開の確認と通知をいま実行（バックグラウンド） |

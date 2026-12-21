@@ -249,11 +249,13 @@ Issue #227でダッシュボードからのユーザー別登録方式（`UserAc
   いずれもメモリ上のCounterで、再起動で0に戻るが、`rate()`/`increase()`が吸収する
   - メモリ上のGaugeを更新する方式だった頃は、**API再起動（デプロイ）のたびに消え**、次のクロール
     まで「クローラー実行結果」等のパネルが空になっていた。DBから求めるので消えない
-  - **結果は`CACHE_TTL_SECONDS`（1時間）キャッシュする**。本番DB（Neon）は、アクセスが無いと
-    休止するため、30秒ごとのスクレイプのたびに問い合わせると常時起動になってしまうため。
+  - **結果はキャッシュし、クローラーの記録が書かれたときだけ求め直す**（`crawler_logs.writer`の
+    `add_crawl_logged_listener`→`collector.invalidate()`。書いた直後はDBが起きている）。本番DB（Neon）は、
+    アクセスが無いと休止するため、スクレイプのたびに問い合わせると常時起動になる。`CACHE_TTL_SECONDS`
+    （24時間）は取りこぼしに備えた保険で、**短くしない**（以前は1時間で、1日24回DBを起こしていた。#741）。
     集計に失敗したら直前の結果を返し、5分後に再試行する（`/metrics`全体は止めない）
   - コレクタは`describe()`で何も返す（何も集計しない）。Prometheusは**登録時に`collect()`を
-    呼んで指標名を調べる**ため、定義しないと起動直後（DBの準備前）の結果が1時間キャッシュされる
+    呼んで指標名を調べる**ため、定義しないと起動直後（DBの準備前）の結果がキャッシュされる
   - 新しい指標を足すときは、ここに`GaugeMetricFamily`を足し、ダッシュボードJSONにパネルを足す
 - **Grafanaのヘッダー**: CSPはGrafana組み込み（`GF_SECURITY_CONTENT_SECURITY_POLICY=true`。`connect-src`のWebSocketを公開ドメインに合わせるため`GF_SERVER_ROOT_URL=https://$GRAFANA_DOMAIN/`も必須）、Referrer-Policyは`deploy/Caddyfile`で付与（外形監視の指摘対応）。変更後は手元のDockerでGrafanaを起動し、ログイン画面と、ログイン後の画面にCSP違反が無いことを確認する。
 - **Grafanaダッシュボードの作成ルール**:
