@@ -1,5 +1,5 @@
 // Docker イメージの監視（IMAGEWATCH）の API クライアント（バックエンドの /api/images）。
-import { apiFetch } from './shared'
+import { apiFetch, type OperatingStatus } from './shared'
 
 // outdated=要更新 / ok=問題なし / unmonitored=監視できない / unknown=確認できていない
 export type ImageState = 'outdated' | 'ok' | 'unmonitored' | 'unknown'
@@ -24,7 +24,10 @@ export interface RepoImageListResponse {
   data: RepoImageOut[]
 }
 
-// 件数が少ないため、全件を1回で取得する（絞り込みは画面側で行う）
-export async function fetchImages(authToken?: string): Promise<RepoImageListResponse> {
-  return apiFetch<RepoImageListResponse>('/api/images', authToken)
+// 件数が少ないため、運用状態ごとに全件を1回で取得する（ほかの絞り込みは画面側で行う）
+export async function fetchImages(
+  { operating = 'all', authToken }: { operating?: OperatingStatus; authToken?: string } = {},
+): Promise<RepoImageListResponse> {
+  const query = operating === 'all' ? '' : `?operating=${operating}`
+  return apiFetch<RepoImageListResponse>(`/api/images${query}`, authToken)
 }

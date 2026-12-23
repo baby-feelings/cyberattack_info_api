@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 from app.auth.admin_trigger import add_crawl_trigger
 from app.auth.api_key import require_api_key_or_session
 from app.core.database import get_db
+from app.core.findings.operating_status import OperatingQuery
 from app.posture.image_watch.crawler import fetch_and_watch_images
 from app.posture.image_watch.releases import ImageState
 from app.posture.image_watch.repository import RepoImageRepository
@@ -32,11 +33,12 @@ _STATE_ORDER = (
 def list_images(
     db: Annotated[Session, Depends(get_db)],
     forced_owner: Annotated[str | None, Depends(require_api_key_or_session)],
+    operating: OperatingQuery = "all",
 ) -> RepoImageListResponse:
     """compose ファイルの Docker イメージと判定を返す。セッション認証時は本人所有のみ。"""
     # 件数が少ないため、全件を返す（同じ状態の中では、リポジトリ名の順のまま）
     rows = sorted(
-        RepoImageRepository(db).all(owner=forced_owner),
+        RepoImageRepository(db).all(owner=forced_owner, operating=operating),
         key=lambda row: _STATE_ORDER.index(ImageState(row.state)),
     )
     return RepoImageListResponse(

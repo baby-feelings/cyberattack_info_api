@@ -261,13 +261,14 @@ tarball方式のCODESCANは現在のツリーしか見えないため、GitHub�
 
 ## Docker イメージの監視（IMAGEWATCH。`app/posture/image_watch/`）
 
-Docker イメージの脆弱性は GitHub のアラートに出ないため、運用中の全リポジトリの compose ファイルを毎日 UTC 15:58（RUNTIME の直後。DB を起こす回数を
+Docker イメージの脆弱性は GitHub のアラートに出ないため、全リポジトリの compose ファイルを毎日 UTC 15:58（RUNTIME の直後。DB を起こす回数を
 増やさないため）に読み、使用中より新しい版にセキュリティ修正があるかを調べる。設計は`docs/superpowers/specs/2026-12-23-image-watch-design.md`。
 
 - **製品の追加**: `catalog.py`の`IMAGE_CATALOG`に1件足すだけ。取得元（Strategy）は、リリースノートに修正の有無が書かれる`GitHubReleaseSource`
   （「CVE-」か「security」を含むリリースをセキュリティ修正とみなす）と、最新版だけが分かる`EndOfLifeSource`（PostgreSQL。「内容は要確認」と知らせる）
 - **状態**（`ImageState`）: `outdated`／`ok`／`unmonitored`（対応表に無い・`latest`や`2.11`のように版が固定されていない）／`unknown`
   （取得の失敗、または使用中の版が取得した範囲に無い）。**確認できないものを`ok`にしない**
+- **運用停止中（`INACTIVE_REPOS`）も調べて一覧に出すが、Slack・Issue で知らせるのは運用中だけ**。再開すると、次の実行で知らせる
 - **別の系列の版は公開日も見る**: 同じ修正が同じ日に複数の系列へ出るため、版だけで比べると、修正済みの版を「要更新」と誤る
 - **知らせるのは1回だけ**: Slack と Issue に知らせた内容を`notified_key`・`issue_key`に別々に記録し、失敗した方だけを翌日やり直す
   （手で閉じた Issue を毎日作り直さない）。Issue は該当するリポジトリに起票し、要更新が0件になると閉じる

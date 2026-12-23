@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from 'react'
-import { fetchImages, type RepoImageOut } from '../../api/client'
+import { fetchImages, type OperatingStatus, type RepoImageOut } from '../../api/client'
 import { useFetched } from '../../hooks/useFetched'
 import { useReloadKey } from '../../hooks/useReloadKey'
 
@@ -23,19 +23,29 @@ function summarize(items: RepoImageOut[]): ImageRepoStat[] {
   return [...stats.values()].sort((a, b) => b.needsAction - a.needsAction || a.repo.localeCompare(b.repo))
 }
 
-// Docker イメージの取得と、絞り込みの状態。全件を1回で取得し、絞り込みは手元で行う
+// Docker イメージの取得と、絞り込みの状態。運用状態ごとに全件を取得し、ほかの絞り込みは手元で行う
 export function useImages(authToken?: string) {
   const [reloadKey, reload] = useReloadKey()
+  const [operating, setOperating] = useState<OperatingStatus>('active')
   const [repo, setRepo] = useState<string | null>(null)
   const [needsActionOnly, setNeedsActionOnly] = useState(false)
-  const { data, loading, error } = useFetched(useCallback(() => fetchImages(authToken), [authToken]), reloadKey)
+  const { data, loading, error } = useFetched(
+    useCallback(() => fetchImages({ operating, authToken }), [operating, authToken]), reloadKey,
+  )
 
   const all = useMemo(() => (error === undefined && data?.data) || [], [data, error])
   const repos = useMemo(() => summarize(all), [all])
   const items = all.filter((item) =>
     (repo === null || item.repo_full_name === repo) && (!needsActionOnly || isOutdated(item)))
 
+  function handleOperating(next: OperatingStatus) {
+    // 切り替え先に無いアプリを選んだままにしないよう、アプリの選択は外す
+    setOperating(next)
+    setRepo(null)
+  }
+
   return {
+    operating, handleOperating,
     loading,
     failed: error !== undefined,
     total: all.length,

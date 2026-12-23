@@ -1,7 +1,8 @@
 """イメージの監視（IMAGEWATCH）のジョブ。
 
-運用中の全リポジトリの compose ファイルを読み、使用中より新しい版にセキュリティ修正があるかを
-調べて、保存・起票・通知する。毎日 APScheduler から呼ばれる（`app.jobs.scheduler_jobs`）。
+全リポジトリの compose ファイルを読み、使用中より新しい版にセキュリティ修正があるかを調べて
+保存する。起票と通知は、運用中のリポジトリだけ（運用を止めたものは、一覧で見られるだけにする）。
+毎日 APScheduler から呼ばれる（`app.jobs.scheduler_jobs`）。
 """
 import logging
 from typing import Any
@@ -9,7 +10,6 @@ from typing import Any
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
-from app.core.findings.operating_status import inactive_repo_names
 from app.core.github.accounts import list_target_repos
 from app.core.github.repo import GitHubRepo
 from app.core.runner.crawler_runner import CrawlCounters, CrawlJob
@@ -37,15 +37,12 @@ class ImageWatchJob(CrawlJob):
 
     def execute(self, db: Session, counters: CrawlCounters) -> None:
         repository = RepoImageRepository(db)
-        inactive = inactive_repo_names()
-        repository.delete_repos(inactive)
-        with_issue = repository.repos_with_issue()  # 更新で行が消える前に控える
+        # 更新で行が消える前に控える
+        with_issue = repository.repos_with_issue(operating="active")
 
         assessor = ImageAssessor(IMAGE_CATALOG, settings.GITHUB_TOKEN)
         failures: list[str] = []
         for repo_info in list_target_repos(settings.GITHUB_TOKEN):
-            if repo_info["full_name"].lower() in inactive:
-                continue
             try:
                 self._update_repo(repository, assessor, repo_info)
             except ImageScanError as exc:
@@ -72,8 +69,11 @@ class ImageWatchJob(CrawlJob):
 
     @staticmethod
     def _report(db: Session, repository: RepoImageRepository, with_issue: set[str]) -> None:
-        """起票・クローズ・通知。結果は、それぞれすぐに保存する（後の失敗で記録を失わないため）。"""
-        rows = repository.all()
+        """起票・クローズ・通知。結果は、それぞれすぐに保存する（後の失敗で記録を失わないため）。
+
+        運用を止めたリポジトリには何もしない（再開した後の実行で知らせる）。
+        """
+        rows = repository.all(operating="active")
         reporter = ImageIssueReporter()
         reporter.file(rows)
         db.commit()

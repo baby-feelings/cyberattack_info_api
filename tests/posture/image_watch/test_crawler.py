@@ -225,9 +225,22 @@ def test_vendored_files_are_ignored(db_session, world):
     assert _states(db_session) == {}
 
 
-def test_inactive_repositories_are_dropped_without_closing_issues(db_session, world, monkeypatch):
-    world.run()
+def test_inactive_repositories_are_listed_but_not_reported(db_session, world, monkeypatch):
     monkeypatch.setattr(settings, "INACTIVE_REPOS", "Alice/Web")
+    world.run()
+    assert _states(db_session) == {"alice/web grafana/grafana:13.4.0": "outdated"}
+    assert (world.slack, world.issues) == ([], [])
+
+    # 運用を再開したら、そのときに知らせる
+    monkeypatch.setattr(settings, "INACTIVE_REPOS", "")
+    world.run()
+    assert (len(world.slack), len(world.issues)) == (1, 1)
+
+
+def test_stopping_a_repository_leaves_its_issue_open(db_session, world, monkeypatch):
+    world.run()
+    monkeypatch.setattr(settings, "INACTIVE_REPOS", "alice/web")
+    world.files["alice/web"] = {}
     world.run()
     assert _states(db_session) == {}
     assert world.closed == []

@@ -51,7 +51,7 @@ describe('ImagesPanel', () => {
     expect(row).toHaveTextContent(IMAGE_STATE_BADGE.outdated.label)
     expect(within(row).getByRole('link', { name: /13\.4\.1/ })).toHaveAttribute('href', OUTDATED.release_url)
     expect(within(row).getByTitle('CVE-2026-1, CVE-2026-2')).toHaveTextContent('2 件')
-    expect(mocked).toHaveBeenCalledWith('tok')
+    expect(mocked).toHaveBeenCalledWith({ operating: 'active', authToken: 'tok' })
   })
 
   it('does not link a release URL that is not http(s)', async () => {
@@ -77,6 +77,20 @@ describe('ImagesPanel', () => {
     await user.click(screen.getByRole('button', { name: IMAGES_TEXT.needsActionOnly }))
     expect(screen.getByText(IMAGES_TEXT.emptyNeedsAction)).toBeInTheDocument()
     expect(mocked).toHaveBeenCalledTimes(1)
+  })
+
+  it('switches to the apps out of operation and clears the selected app', async () => {
+    const user = userEvent.setup()
+    render(<ImagesPanel authToken="tok" />)
+    await table()
+    await user.click(screen.getByRole('button', { name: /app-two/ }))
+
+    respond([image({ repo_full_name: 'me/stopped', tag: '2.0.0' })])
+    await user.click(screen.getByRole('button', { name: '運用停止中' }))
+
+    // 選んでいた app-two は切り替え先に無い。選択が残ると、一覧が空になる
+    expect(await screen.findByText('me/stopped')).toBeInTheDocument()
+    expect(mocked).toHaveBeenLastCalledWith({ operating: 'inactive', authToken: 'tok' })
   })
 
   it('distinguishes a failure from an empty list, and recovers on reload', async () => {
