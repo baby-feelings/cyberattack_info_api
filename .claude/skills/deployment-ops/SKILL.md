@@ -303,9 +303,11 @@ Issue #227でダッシュボードからのユーザー別登録方式（`UserAc
 - **イメージのセキュリティ修正は、Dependabot を待たずに手動で上げる**: Docker イメージの脆弱性は GitHub の
   アラートに出ず、更新の PR も週次 + 7日の cooldown で遅れる（2026-12-22 公開の Grafana 13.4.1〈CVE-2026-142621
   ほか〉で、アラート 0 件・PR なしのまま、本番が脆弱な 13.4.0 だった）。「アラート 0 件」を、イメージが安全な根拠に
-  しない。稼働中の版は `https://<GRAFANA_DOMAIN>/api/health`、修正の有無は GitHub のリリースノートの
-  「Security」で確認する。上げる前に、手元の使い捨てボリュームで旧版→新版の順に起動し、ダッシュボードと
-  データソースが引き継がれることを確かめる
+  しない。同じ時期に Prometheus も、2026-12-11 公開の 3.17.0（CVE-2026-111943 ほか）が未適用だった。1 つ見つけたら、
+  compose の全イメージを調べる。修正の有無は GitHub のリリースノートの「Security」で確認する。
+  稼働中の版は、Grafana は `https://<GRAFANA_DOMAIN>/api/health`、外部に公開していない Prometheus・node-exporter は、
+  デプロイの出力（作り直したコンテナのイメージ）で見る。上げる前に、手元の使い捨てボリュームで旧版→新版の順に
+  起動し、データ（Grafana はダッシュボードとデータソース、Prometheus は過去の指標）が引き継がれることを確かめる
 - **ダッシュボードJSONを直すとき**: Grafanaを手元のDockerで起動し、`POST /api/dashboards/db`で
   読み込ませ、`GET /apis/dashboard.grafana.app/v1beta1/namespaces/default/dashboards/<uid>`の
   `spec`と比べる。差分が無い形（基準の閾値の`value: null`を省く、空の`fieldConfig`を省く、
