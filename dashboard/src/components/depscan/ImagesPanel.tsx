@@ -52,7 +52,7 @@ export function ImagesPanel({ authToken }: { authToken?: string }) {
           ) : images.failed ? (
             <EmptyState icon={icon} message={T.failed} />
           ) : images.items.length === 0 ? (
-            <EmptyState icon={icon} message={images.needsActionOnly ? T.emptyNeedsAction : T.empty} />
+            <EmptyState icon={icon} message={images.needsActionOnly && images.total > 0 ? T.emptyNeedsAction : T.empty} />
           ) : (
             <ImagesTable items={images.items} showRepo={images.repo === null} />
           )}

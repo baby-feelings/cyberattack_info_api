@@ -18,7 +18,7 @@ export const IMAGES_TEXT = {
   needsActionOnly: '更新が必要なものだけ',
   failed: '取得に失敗しました。時間をおいて再度お試しください',
   emptyNeedsAction: '更新が必要な Docker イメージはありません',
-  empty: 'Docker イメージはありません',
+  empty: '確認済みの Docker イメージはありません',
   tableLabel: 'Docker イメージ一覧',
   none: '—',
   cveCount: (count: number) => `${count} 件`,
