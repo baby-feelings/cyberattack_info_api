@@ -2,6 +2,8 @@ import { ExternalLink } from 'lucide-react'
 import type { DependabotPrLogOut } from '../../api/client'
 import { githubPullUrl } from '../shared/externalLinks'
 import { ACTIONS, DEPSOPS_TEXT as T, TH, type ActionFilter } from './dependabotOpsConfig'
+import { TONE_CLS } from '../shared/tones'
+import { formatRowDate } from '../shared/dateFormat'
 
 // 状態のバッジ。一覧は PR ごとの最新の状態（latest_only）なので、バッジがそのまま PR の現在の状態。
 // 解決済みのPR（DEPSOPS外の要因で解消）は履歴ごと削除されるため、一覧に出るのは
@@ -9,13 +11,13 @@ import { ACTIONS, DEPSOPS_TEXT as T, TH, type ActionFilter } from './dependabotO
 function ActionBadge({ action }: { action: 'merged' | 'flagged' }) {
   if (action === 'merged') {
     return (
-      <span className="inline-block px-1.5 py-0.5 rounded-ui text-xs font-medium bg-accent/15 text-accent border border-accent/30">
+      <span className={`inline-block px-1.5 py-0.5 rounded-ui text-xs font-medium border ${TONE_CLS.accent}`}>
         {T.merged}
       </span>
     )
   }
   return (
-    <span className="inline-block px-1.5 py-0.5 rounded-ui text-xs font-medium bg-sev-notice/15 text-sev-notice border border-sev-notice/30">
+    <span className={`inline-block px-1.5 py-0.5 rounded-ui text-xs font-medium border ${TONE_CLS.notice}`}>
       {T.flagged}
     </span>
   )
@@ -28,7 +30,7 @@ function SecurityUpdateBadge({ isSecurityUpdate }: { isSecurityUpdate: boolean |
     return <span className="text-[10px] text-ink-muted">{T.unknown}</span>
   }
   return isSecurityUpdate ? (
-    <span className="inline-block px-1.5 py-0.5 rounded-ui text-[10px] font-medium bg-sev-alert/15 text-sev-alert border border-sev-alert/30 whitespace-nowrap">
+    <span className={`inline-block px-1.5 py-0.5 rounded-ui text-[10px] font-medium border ${TONE_CLS.alert} whitespace-nowrap`}>
       {T.securityUpdate}
     </span>
   ) : (
@@ -117,9 +119,7 @@ export function DependabotOpsTable({ items }: { items: DependabotPrLogOut[] }) {
                 <SecurityUpdateBadge isSecurityUpdate={item.is_security_update} />
               </td>
               <td className="py-2.5 text-xs text-ink-muted tabular-nums whitespace-nowrap">
-                {new Date(item.processed_at).toLocaleDateString('ja-JP', {
-                  year: 'numeric', month: 'short', day: 'numeric',
-                })}
+                {formatRowDate(item.processed_at)}
               </td>
             </tr>
           ))}

@@ -5,8 +5,10 @@ import { ExceptionTag } from '../shared/ExceptionControl'
 import { githubRepoUrl } from '../shared/externalLinks'
 import { KevListedBadge, MaliciousBadge, ReachabilityBadge, RepoVisibilityBadge } from './DepscanBadges'
 import { DepscanGroupDetail, type ExceptionActionProps } from './DepscanGroupDetail'
+import { SEVERITY_CLS } from '../shared/severityStyle'
+import { formatRowDate } from '../shared/dateFormat'
 import {
-  SEVERITY_CLS, severityRank,
+  severityRank,
   groupFixedVersions, groupIsResolved, groupLatestDetectedAt,
   groupReachability,
   type FindingGroup,
@@ -31,9 +33,7 @@ export function DepscanGroupRow({
   const hasMalicious = group.findings.some(f => f.is_malicious)
   // 全件が例外（受容など）のグループは、一覧でも分かるようにする（件数からは外れている）
   const allExcepted = group.findings.every(f => f.exception)
-  const latestDate = new Date(groupLatestDetectedAt(group)).toLocaleDateString('ja-JP', {
-    year: 'numeric', month: 'short', day: 'numeric',
-  })
+  const latestDate = formatRowDate(groupLatestDetectedAt(group))
 
   return (
     <>

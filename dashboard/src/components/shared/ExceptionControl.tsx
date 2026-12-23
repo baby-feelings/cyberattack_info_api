@@ -4,6 +4,7 @@ import {
   createException, revokeException, EXCEPTION_STATUS_LABELS,
   type ExceptionStatus, type FindingExceptionSummary,
 } from '../../api/exceptions'
+import { formatNumericDate } from './dateFormat'
 
 // 受容の期限の既定（登録日から何日後か）。長すぎる放置を避けるため、短めにしている
 const DEFAULT_EXPIRY_DAYS = 90
@@ -19,10 +20,6 @@ function dateAfterDays(days: number): string {
 // 日付（YYYY-MM-DD）の終わりを、UTC の ISO 8601 にする（その日いっぱいを期限にする）
 function endOfDayIso(date: string): string {
   return `${date}T23:59:59Z`
-}
-
-function formatDate(iso: string): string {
-  return new Date(iso).toLocaleDateString('ja-JP', { year: 'numeric', month: 'numeric', day: 'numeric' })
 }
 
 // 例外の状態を示す小さなタグ（一覧の行に出す）
@@ -95,7 +92,7 @@ export function ExceptionControl({
         <div className="flex flex-wrap items-center gap-2">
           <ExceptionTag exception={exception} />
           {exception.expires_at && (
-            <span className="text-[10px] text-ink-muted">期限 {formatDate(exception.expires_at)}</span>
+            <span className="text-[10px] text-ink-muted">期限 {formatNumericDate(exception.expires_at)}</span>
           )}
           <span className="text-[10px] text-ink-muted">承認者: {exception.approver}</span>
           {canEdit && (

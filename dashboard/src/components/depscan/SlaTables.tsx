@@ -3,6 +3,7 @@ import type { SlaReport } from '../../api/client'
 import { EmptyState } from '../shared/VulnPanelParts'
 import { SLA_TEXT, SLA_TH as TH, mttrText } from './slaConfig'
 import { OverdueBadge } from './SlaParts'
+import { TONE_CLS } from '../shared/tones'
 
 // 対応状況（SLA）の表（期限超過・重大度別・リポジトリ別）
 export function SlaOverdueTable({ report }: { report: SlaReport }) {
@@ -29,7 +30,7 @@ export function SlaOverdueTable({ report }: { report: SlaReport }) {
                 {item.severity ?? t.unknownSeverity}
                 {item.is_malicious && <span className="ml-1" title={t.maliciousTitle}>🛑</span>}
                 {item.is_kev && (
-                  <span className="ml-1 px-1 rounded-ui text-[9px] font-bold bg-sev-alert/20 text-sev-alert border border-sev-alert/40">
+                  <span className={`ml-1 px-1 rounded-ui text-[9px] font-bold border ${TONE_CLS.alertStrong}`}>
                     {t.kev}
                   </span>
                 )}

@@ -1,4 +1,5 @@
 import type { OperatingStatus } from '../../api/client'
+import { LOAD_FAILED } from '../shared/messages'
 
 // 依存パッケージの画面の、文言・既定値（画面は、これを読んで描くだけ）
 export const PER_PAGE = 20
@@ -41,7 +42,7 @@ export const DEPENDENCIES_TEXT = {
   all: 'すべて',
   search: '検索',
   vulnerableOnly: '脆弱性ありのみ',
-  failed: '取得に失敗しました。時間をおいて再度お試しください',
+  failed: LOAD_FAILED,
   emptyVulnerable: '未解決の検知がある依存パッケージはありません',
   empty: '該当する依存パッケージはありません',
   tableLabel: '依存パッケージ一覧',

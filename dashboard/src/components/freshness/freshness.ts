@@ -1,6 +1,7 @@
 // 「最終取得」の判定と、日時の整形。表示から切り離した純粋な関数で、時刻を引数で受け取る（テストしやすくする）。
 import type { CrawlerLogOut } from '../../api/crawlerLogs'
-import { DISPLAY_LOCALE, STALE_AFTER_HOURS, type FreshnessState } from './freshnessConfig'
+import { DISPLAY_LOCALE } from '../shared/dateFormat'
+import { STALE_AFTER_HOURS, type FreshnessState } from './freshnessConfig'
 
 const MS_PER_HOUR = 3_600_000
 
