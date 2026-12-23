@@ -1,8 +1,10 @@
 // DEPSCAN の検知の行に付けるバッジ（到達可能性・公開範囲・悪意・KEV・優先度の理由）
+import { TONE_CLS } from '../shared/tones'
+
 
 const REACHABILITY_LABELS: Record<string, { label: string; cls: string }> = {
-  reachable: { label: '到達可能', cls: 'bg-sev-alert/15 text-sev-alert border-sev-alert/30' },
-  unreachable: { label: '未使用の可能性', cls: 'bg-line/40 text-ink-muted border-line' },
+  reachable: { label: '到達可能', cls: TONE_CLS.alert },
+  unreachable: { label: '未使用の可能性', cls: TONE_CLS.muted },
   unknown: { label: '不明', cls: 'bg-line text-ink-muted border-line' },
 }
 
@@ -21,13 +23,13 @@ export function ReachabilityBadge({ reachability }: { reachability: string | nul
 export function RepoVisibilityBadge({ visibility }: { visibility: 'public' | 'private' | null }) {
   if (visibility === null) return null
   return visibility === 'public' ? (
-    <span className="inline-block px-1 py-0.5 rounded-ui text-[9px] font-medium bg-sev-notice/15 text-sev-notice border border-sev-notice/30 whitespace-nowrap">
+    <span className={`inline-block px-1 py-0.5 rounded-ui text-[9px] font-medium border ${TONE_CLS.notice} whitespace-nowrap`}>
       Public
     </span>
   ) : (
     <span
       title="非公開リポジトリです。GitHub のリンクは、サインインしていないと 404 になります"
-      className="inline-block px-1 py-0.5 rounded-ui text-[9px] font-medium bg-line/40 text-ink-muted border border-line whitespace-nowrap"
+      className={`inline-block px-1 py-0.5 rounded-ui text-[9px] font-medium border ${TONE_CLS.muted} whitespace-nowrap`}
     >
       Private
     </span>
@@ -65,7 +67,7 @@ export function MaliciousBadge({ show }: { show: boolean }) {
 export function KevListedBadge({ show }: { show: boolean }) {
   if (!show) return null
   return (
-    <span className="inline-flex items-center px-1 py-0.5 rounded-ui text-[9px] font-bold bg-sev-alert/20 text-sev-alert border border-sev-alert/40 whitespace-nowrap">
+    <span className={`inline-flex items-center px-1 py-0.5 rounded-ui text-[9px] font-bold border ${TONE_CLS.alertStrong} whitespace-nowrap`}>
       KEV
     </span>
   )
@@ -78,7 +80,7 @@ export function PriorityReasonBadges({ reasons }: { reasons: string[] }) {
       {reasons.map(reason => (
         <span
           key={reason}
-          className="inline-block px-1 py-0.5 rounded-ui text-[9px] font-medium bg-accent/15 text-accent border border-accent/30 whitespace-nowrap"
+          className={`inline-block px-1 py-0.5 rounded-ui text-[9px] font-medium border ${TONE_CLS.accent} whitespace-nowrap`}
         >
           {PRIORITY_REASON_LABELS[reason] ?? reason}
         </span>

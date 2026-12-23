@@ -4,7 +4,6 @@ import {
   severityRank, ownerOf, groupFindings, groupBestSeverityRank,
   groupLatestDetectedAt, groupIsResolved, groupFixedVersions,
   groupReachability,
-  SEVERITY_CLS, SEVERITY_COLORS,
 } from './grouping'
 
 function makeFinding(overrides: Partial<DependencyFindingOut> = {}): DependencyFindingOut {
@@ -141,15 +140,5 @@ describe('groupReachability', () => {
       makeFinding({ osv_id: 'GHSA-3', reachability: 'unreachable' }),
     ])[0]
     expect(groupReachability(group)).toBe('reachable')
-  })
-})
-
-describe('style maps', () => {
-  it('define a class/color for every known severity', () => {
-    for (const sev of ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW']) {
-      expect(SEVERITY_CLS[sev]).toBeTruthy()
-      expect(SEVERITY_COLORS[sev]).toBeTruthy()
-    }
-    expect(SEVERITY_COLORS['N/A']).toBeTruthy()
   })
 })

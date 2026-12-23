@@ -1,10 +1,12 @@
 // 対応状況（SLA）画面の文言・表の見出し・しきい値。画面（SlaPanel・SlaSummarySections・SlaTables など）には、文言を直書きしない。
+import { LOAD_FAILED } from '../shared/messages'
+
 export const SLA_TEXT = {
   label: '対応状況',
   description:
     '検知から解決までの日数と、重要度ごとの対応期限（SLA）を超えている検知です。'
     + 'LOW・重要度不明は期限がありません。CISA KEV に掲載された検知は、重要度によらず期限が短くなります。',
-  loadFailed: '取得に失敗しました。時間をおいて再度お試しください',
+  loadFailed: LOAD_FAILED,
   summaryLabel: '対応状況の概要',
   noMttr: '—',
   unit: { count: '件', days: '日' },

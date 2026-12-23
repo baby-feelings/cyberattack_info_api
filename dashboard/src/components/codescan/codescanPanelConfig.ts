@@ -1,8 +1,11 @@
 // CODESCAN（検知）の画面の、文言・色・既定値（画面は、これを読んで描くだけ）
+import { TONE_CLS } from '../shared/tones'
+
+// 重要度バッジのスタイル（Semgrep の ERROR/WARNING/INFO 用）
 export const SEVERITY_CLS: Record<string, string> = {
-  ERROR: 'bg-sev-alert/15 text-sev-alert border-sev-alert/30',
-  WARNING: 'bg-sev-notice/15 text-sev-notice border-sev-notice/30',
-  INFO: 'bg-sev-info/15 text-sev-info border-sev-info/30',
+  ERROR: TONE_CLS.alert,
+  WARNING: TONE_CLS.notice,
+  INFO: TONE_CLS.info,
 }
 
 // 検査の種類ごとの色。重要度の色（赤・黄・青）と別系統で、一覧のバッジと帯の点にそろえて使う。
@@ -21,7 +24,7 @@ export const TOOL_STYLE: Record<string, ToolStyle> = {
   iac: { badge: 'bg-scan-infra/15 text-scan-infra border-scan-infra/30', dot: 'bg-scan-infra' },
 }
 // 未登録の種類は、名前のまま地味な色で出す
-export const UNKNOWN_TOOL_STYLE: ToolStyle = { badge: 'bg-line/40 text-ink-muted border-line', dot: 'bg-ink-muted' }
+export const UNKNOWN_TOOL_STYLE: ToolStyle = { badge: TONE_CLS.muted, dot: 'bg-ink-muted' }
 
 // 一覧の行のバッジの表示名（帯は、API が返す label を使う）
 export const TOOL_BADGE_LABELS: Record<string, string> = {

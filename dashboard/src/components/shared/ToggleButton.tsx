@@ -1,13 +1,14 @@
 import type { ReactNode } from 'react'
 import type { LucideIcon } from 'lucide-react'
+import { TONE_CLS } from './tones'
 
 type ToggleTone = 'high' | 'alert' | 'accent' | 'neutral'
 
 // オンのときの色。オフのときは、どれも同じ
-const TONE_CLS: Record<ToggleTone, string> = {
-  high: 'bg-sev-high/15 text-sev-high border-sev-high/30',
-  alert: 'bg-sev-alert/15 text-sev-alert border-sev-alert/30',
-  accent: 'bg-accent/15 text-accent border-accent/30',
+const ON_CLS: Record<ToggleTone, string> = {
+  high: TONE_CLS.high,
+  alert: TONE_CLS.alert,
+  accent: TONE_CLS.accent,
   neutral: 'bg-line/30 text-ink border-line/50',
 }
 const OFF_CLS = 'bg-line/60 text-ink-muted border-line hover:text-ink'
@@ -29,7 +30,7 @@ export function ToggleButton({
       onClick={onToggle}
       aria-pressed={active}
       className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-ui text-xs font-medium border transition-colors ${
-        active ? TONE_CLS[tone] : OFF_CLS
+        active ? ON_CLS[tone] : OFF_CLS
       } ${className}`}
     >
       <Icon size={12} />

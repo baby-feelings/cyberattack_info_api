@@ -3,6 +3,7 @@ import { Search, Bug } from 'lucide-react'
 import type { RepoDependencyOut, RepoDependencyRepoStat } from '../../api/client'
 import { ToggleButton } from '../shared/ToggleButton'
 import { DEPENDENCIES_TEXT as T, ECOSYSTEMS, INPUT_CLS, TH } from './dependenciesConfig'
+import { TONE_CLS } from '../shared/tones'
 
 // 未解決の検知がある版は赤く目立たせる（対応が必要な版を一目で区別するため）
 export function OpenVulnBadge({ count }: { count: number | null }) {
@@ -10,7 +11,7 @@ export function OpenVulnBadge({ count }: { count: number | null }) {
     return <span className="text-[10px] text-ink-muted">{T.noFinding}</span>
   }
   return (
-    <span className="inline-block px-1.5 py-0.5 rounded-ui text-xs font-medium bg-sev-alert/15 text-sev-alert border border-sev-alert/30 whitespace-nowrap">
+    <span className={`inline-block px-1.5 py-0.5 rounded-ui text-xs font-medium border ${TONE_CLS.alert} whitespace-nowrap`}>
       {T.openFindings(count)}
     </span>
   )

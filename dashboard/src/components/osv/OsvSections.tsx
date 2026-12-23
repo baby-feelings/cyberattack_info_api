@@ -5,7 +5,8 @@ import { DateDividerRow } from '../shared/DateDividerRow'
 import { ReloadButton } from '../shared/ReloadButton'
 import { isNewDay } from '../shared/dateDay'
 import { OsvRow } from './OsvRow'
-import { ECOSYSTEMS, OSV_TEXT as T, SEVERITY_CLS, TH } from './osvPanelConfig'
+import { SEVERITY_CLS } from '../shared/severityStyle'
+import { ECOSYSTEMS, OSV_TEXT as T, TH } from './osvPanelConfig'
 
 // タイトルと再読み込み
 export function OsvHeader({

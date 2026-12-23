@@ -83,7 +83,7 @@ CODESCANの呼び出し側だけで`labels={{ ERROR: '重大', WARNING: '警告'
 行コンポーネント（`KevRow`/`OsvRow`）とグラフコンポーネント
 （`VendorBarChart`/`EcosystemBarChart`）はドメイン固有のため、`DepscanGroupRow`/`RepoBarChart`
 （`components/depscan/`）に倣い `components/{kev,osv}/` 配下に切り出している。深刻度バッジの
-配色（`SEVERITY_CLS`）は各 Panel の重要度フィルターボタンでも使うため Panel 側に残し、Row
+配色（`SEVERITY_CLS`。`shared/severityStyle.ts`）は各 Panel の重要度フィルターボタンでも使い、Row
 コンポーネントには `severityClassMap` として props で渡す。Recharts の Tooltip `formatter` は
 jsdom 上でホバーをシミュレートしてもテストから呼び出されないため、
 `formatVendorTooltipValue` のように名前付き関数として切り出しテストから直接呼び出す。
@@ -151,7 +151,7 @@ DEPSCANだけは`DepscanScanView.tsx`がオンデマンドスキャンの進捗�
 有効なものへの「失効」ボタン（`window.confirm`で確認。表示中のコマンドのトークンを失効したらコマンドも消す）を出す。
 上限（有効10個）超過の409だけはサーバーの説明文をそのまま表示し、他のエラーは固定文言（詳細を漏らさない）。
 一覧の日付ごとの区切り行は、全一覧で共通の`shared/DateDividerRow`（行の`aria-label`は「〜の区切り」、`data-divider`付き）と、
-日を比べる`shared/dateDay`（`isNewDay`。行に表示する日付と同じ`toLocaleDateString('ja-JP')`基準）を使う。区切りを出す条件:
+日を比べる`shared/dateDay`（`isNewDay`。行に表示する日付と同じ基準（`shared/dateFormat`の`formatRowDate`））を使う。区切りを出す条件:
 KEV=追加日順（常時）・OSV=**更新日順のときだけ**（CVSS順は日付が混ざるため出さない）・CODESCAN=検知日の新しい順（API側の並び。常時）・
 DEPSCAN=並び順を「検知日」にしたときだけ（`depscan/DepscanSortSelector`。既定は重要度順で、対応が必要なものが上）。
 E2Eで行数・位置を見るときは、区切りを除く`dataRows(table)`（`e2e/support/test.ts`）を使う（OSV-13・DEP-30・COD-16・KEV-13）。
@@ -160,6 +160,7 @@ DEPSCAN・CODESCANの一覧は、初期表示で例外（受容・影響なし�
 件数・グラフ・左のアプリ一覧は従来どおり例外を除き、CODESCANは灰色の「+N」で例外を併記する。
 どれか1つを選ぶ見出し付きの切り替えは`shared/SegmentedControl`（期間・運用状態・並び順・解決状態）、オン・オフのボタンは`shared/ToggleButton`、
 状態のバッジは`shared/StatusBadge`を使い、色は`tone`か設定ファイルで選ぶ（ボタンのクラスを画面ごとに書かない）。
+バッジの色の組は`shared/tones.ts`（`TONE_CLS`）、重要度の配色は`shared/severityStyle.ts`（DEPSCAN・OSV共通）、日付の書式とロケールは`shared/dateFormat.ts`、共通の文言は`shared/messages.ts`。
 コピーは`navigator.clipboard`。DEPSCAN・DEPSOPS（モーダル）・CODESCANは、`shared/OperatingFilter`で運用中／運用停止中／すべてを切り替える（初期表示は運用中。
 APIの`operating`パラメータで絞る。`all`は付けない＝従来どおり。E2Eのモックは`state.inactiveRepos`で再現。表示名はポートフォリオと同じ）。
 DEPSCAN・CODESCANは「いま対応が必要な運用中の脆弱性は何件で、どのアプリか」を最初に答える構成:
@@ -199,7 +200,7 @@ http(s)のみリンクにする（`javascript:`等を弾くXSS対策）。
 言語・実行環境・依存パッケージ・対応状況・Dependabot運用状況のモーダルにも同じ部品を置く。データは`GET /api/crawler-logs`（成功時刻の記録）。
 - **ハードコードを避ける**: 種別は、タブは`TabDefinition.crawlerType`（タブ定義の1か所）、モーダルは`SCREEN_FETCH_SOURCE`
   （`freshnessConfig.ts`。依存パッケージ・対応状況＝DEPSCAN、Dependabot運用状況＝DEPSOPS、言語・実行環境＝RUNTIME、Docker イメージ＝IMAGEWATCH）。しきい値（実行間隔24時間＋余裕6時間）・
-  文言・状態ごとの色・更新間隔・ロケールは`freshnessConfig.ts`に置く。しきい値は環境変数`VITE_CRAWL_INTERVAL_HOURS`・
+  文言・状態ごとの色・更新間隔は`freshnessConfig.ts`に置く。しきい値は環境変数`VITE_CRAWL_INTERVAL_HOURS`・
   `VITE_STALE_GRACE_HOURS`で上書きできる（不正な値は既定値）。「○時間前」は`Intl.RelativeTimeFormat`で作り、手書きしない
 - **状態**: fresh（最新）・stale（成功から実行間隔＋余裕を超えた）・failed（直近の実行が失敗。最終成功も併記。成功の記録が無ければ最終実行）・
   unknown（実行履歴が無い・取得失敗。画面は壊さない）。判定は純粋関数（`freshness.ts`）で、時刻は引数で受ける。

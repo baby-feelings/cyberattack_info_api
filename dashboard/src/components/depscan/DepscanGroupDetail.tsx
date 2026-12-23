@@ -4,7 +4,8 @@ import { ExceptionControl } from '../shared/ExceptionControl'
 import { osvUrl } from '../shared/externalLinks'
 import { SeverityBadge } from '../shared/VulnPanelParts'
 import { PriorityReasonBadges } from './DepscanBadges'
-import { SEVERITY_CLS, severityRank, type FindingGroup } from './grouping'
+import { SEVERITY_CLS } from '../shared/severityStyle'
+import { severityRank, type FindingGroup } from './grouping'
 
 // authToken: ログイン中のセッショントークン（例外の登録・解除に使う。無ければ操作できない）
 // onExceptionChanged: 例外を登録・解除したとき（一覧と件数を読み直す）

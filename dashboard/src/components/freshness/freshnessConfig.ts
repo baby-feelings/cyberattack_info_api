@@ -41,9 +41,6 @@ export const TICK_MS = 60_000
 // 実行履歴を取り直す間隔（ミリ秒）
 export const REFETCH_MS = 10 * 60_000
 
-// 日時・相対時間の表示ロケール。タイムゾーンは、閲覧者のブラウザの設定に従う（固定しない）
-export const DISPLAY_LOCALE = 'ja-JP'
-
 // 表示する文言。状態の判別を色だけに頼らないため、状態ごとの文言を持つ
 export const FRESHNESS_TEXT = {
   label: '最終取得',

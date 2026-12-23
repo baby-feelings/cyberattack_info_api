@@ -6,6 +6,8 @@ import { safeHttpUrl } from '../shared/safeUrl'
 import { nvdUrl, osvUrl } from '../shared/externalLinks'
 
 import { Markdown } from '../shared/Markdown'
+import { TONE_CLS } from '../shared/tones'
+import { formatRowDate } from '../shared/dateFormat'
 
 // エコシステムのバッジは、色で区別せず（名前が書いてある）、1 種類の落ち着いた色にそろえる
 const ECO_BADGE_CLS = 'bg-line text-ink-muted'
@@ -23,9 +25,7 @@ export function OsvRow({
 }: { item: OsvVulnerabilityOut; severityClassMap: Record<string, string> }) {
   const [open, setOpen] = useState(false)
   const cveAliases = item.aliases.filter(a => a.startsWith('CVE-'))
-  const modifiedDate = new Date(item.modified).toLocaleDateString('ja-JP', {
-    year: 'numeric', month: 'short', day: 'numeric',
-  })
+  const modifiedDate = formatRowDate(item.modified)
 
   return (
     <>
@@ -106,7 +106,7 @@ export function OsvRow({
               <p className="flex flex-wrap items-center gap-1.5">
                 <span className="text-ink-muted">修正済みバージョン:</span>
                 {item.fixed_versions.map(v => (
-                  <span key={v} className="px-1.5 py-0.5 rounded-ui bg-accent/15 text-accent border border-accent/30 text-[10px] font-mono">
+                  <span key={v} className={`px-1.5 py-0.5 rounded-ui border ${TONE_CLS.accent} text-[10px] font-mono`}>
                     {v}
                   </span>
                 ))}

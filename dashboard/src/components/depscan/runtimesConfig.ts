@@ -1,5 +1,7 @@
 import type { OperatingStatus, RuntimeState } from '../../api/client'
 import type { BadgeStyle } from '../shared/StatusBadge'
+import { TONE_CLS } from '../shared/tones'
+import { LOAD_FAILED } from '../shared/messages'
 
 // 言語・実行環境の画面の、文言・色・既定値（画面は、これを読んで描くだけ）
 export const INPUT_CLS =
@@ -17,12 +19,12 @@ export const RUNTIME_OPTIONS = [
 
 // 状態の表示（文言と色）。対応が急ぐものほど目立たせる
 export const STATE_BADGE: Record<RuntimeState, BadgeStyle> = {
-  eol: { label: 'サポート終了', cls: 'bg-sev-alert/15 text-sev-alert border-sev-alert/30' },
-  eol_soon: { label: '期限間近', cls: 'bg-sev-high/15 text-sev-high border-sev-high/30' },
-  update_available: { label: '更新あり', cls: 'bg-sev-notice/15 text-sev-notice border-sev-notice/30' },
-  latest: { label: '最新', cls: 'bg-accent/15 text-accent border-accent/30' },
-  reference: { label: '参考（下限の指定）', cls: 'bg-line/40 text-ink-muted border-line' },
-  unknown: { label: '不明', cls: 'bg-line/40 text-ink-muted border-line' },
+  eol: { label: 'サポート終了', cls: TONE_CLS.alert },
+  eol_soon: { label: '期限間近', cls: TONE_CLS.high },
+  update_available: { label: '更新あり', cls: TONE_CLS.notice },
+  latest: { label: '最新', cls: TONE_CLS.accent },
+  reference: { label: '参考（下限の指定）', cls: TONE_CLS.muted },
+  unknown: { label: '不明', cls: TONE_CLS.muted },
 }
 
 // 表示に使う条件。変わるたびに取り直す
@@ -50,7 +52,7 @@ export const RUNTIMES_TEXT = {
   language: '言語',
   all: 'すべて',
   needsActionOnly: '更新が必要なものだけ',
-  failed: '取得に失敗しました。時間をおいて再度お試しください',
+  failed: LOAD_FAILED,
   emptyNeedsAction: '更新が必要な言語・実行環境はありません',
   empty: '該当する言語・実行環境はありません',
   tableLabel: '言語・実行環境一覧',

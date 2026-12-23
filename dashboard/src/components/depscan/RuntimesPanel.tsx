@@ -4,12 +4,12 @@ import { SCREEN_FETCH_SOURCE } from '../freshness/freshnessConfig'
 import { Cpu, AlertTriangle } from 'lucide-react'
 import { TableLoadingSkeleton, EmptyState } from '../shared/VulnPanelParts'
 import { OperatingFilter } from '../shared/OperatingFilter'
-import { StatusBadge } from '../shared/StatusBadge'
 import { ToggleButton } from '../shared/ToggleButton'
 import { RepoRail } from '../shared/RepoRail'
 import { repoShortName } from '../shared/repoName'
-import { INPUT_CLS, RUNTIMES_TEXT, RUNTIME_OPTIONS, STATE_BADGE, TH } from './runtimesConfig'
-import { EolCell, NewerSeriesNote, RecommendedStrip, RepoBadge } from './RuntimesSections'
+import { INPUT_CLS, RUNTIMES_TEXT, RUNTIME_OPTIONS } from './runtimesConfig'
+import { NewerSeriesNote, RecommendedStrip, RepoBadge } from './RuntimesSections'
+import { RuntimesTable } from './RuntimesTable'
 import { useRuntimes } from './useRuntimes'
 
 // 使っている画面（タブの中の小タブ）。取得は、表示されたときに始まる
@@ -86,46 +86,7 @@ export function RuntimesPanel({ authToken }: { authToken?: string }) {
                 : RUNTIMES_TEXT.empty}
             />
           ) : (
-            <div className="overflow-x-auto -mx-1 px-1">
-              <table aria-label={RUNTIMES_TEXT.tableLabel} className="w-full text-sm min-w-[760px]">
-                <thead>
-                  <tr className="border-b border-line">
-                    {!filters.repo && <th className={`${TH} w-48`}>{RUNTIMES_TEXT.columns.app}</th>}
-                    <th className={`${TH} w-24`}>{RUNTIMES_TEXT.columns.runtime}</th>
-                    <th className={`${TH} w-28`}>{RUNTIMES_TEXT.columns.version}</th>
-                    <th className={`${TH} w-36`}>{RUNTIMES_TEXT.columns.state}</th>
-                    <th className={`${TH} w-28`}>{RUNTIMES_TEXT.columns.recommended}</th>
-                    <th className={`${TH} w-44`}>{RUNTIMES_TEXT.columns.eol}</th>
-                    <th className={TH}>{RUNTIMES_TEXT.columns.source}</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-line/60">
-                  {items.map(item => (
-                    <tr key={`${item.repo_full_name}-${item.runtime}-${item.cycle}-${item.source_path}`}>
-                      {!filters.repo && (
-                        <td className="py-2.5 pr-3">
-                          <p className="text-ink text-xs truncate max-w-[200px]">{item.repo_full_name}</p>
-                        </td>
-                      )}
-                      <td className="py-2.5 pr-3 text-xs text-ink">{item.runtime_label}</td>
-                      <td className="py-2.5 pr-3 text-xs text-ink tabular-nums">
-                        {item.cycle}
-                        {!item.pinned && <span className="text-ink-muted">{' 以上'}</span>}
-                        {item.latest_version && (
-                          <p className="text-[10px] text-ink-muted">最新 {item.latest_version}</p>
-                        )}
-                      </td>
-                      <td className="py-2.5 pr-3"><StatusBadge badge={STATE_BADGE[item.state]} /></td>
-                      <td className="py-2.5 pr-3 text-xs text-ink tabular-nums">
-                        {item.recommended_cycle ?? <span className="text-ink-muted">—</span>}
-                      </td>
-                      <td className="py-2.5 pr-3 text-xs text-ink-muted"><EolCell item={item} /></td>
-                      <td className="py-2.5 text-xs text-ink-muted break-all">{item.source_path}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <RuntimesTable items={items} showRepo={!filters.repo} />
           )}
         </div>
       </div>

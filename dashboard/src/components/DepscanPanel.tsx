@@ -5,7 +5,7 @@ import {
   SeverityFilterButtons,
 } from './shared/VulnPanelParts'
 import { RepoBarChart } from './depscan/RepoBarChart'
-import { SEVERITY_CLS, SEVERITY_COLORS } from './depscan/grouping'
+import { SEVERITY_CLS, SEVERITY_COLORS } from './shared/severityStyle'
 import { useDepscanData } from './depscan/useDepscanData'
 import { OperatingFilter } from './shared/OperatingFilter'
 import { ExceptedToggle } from './shared/ExceptedToggle'

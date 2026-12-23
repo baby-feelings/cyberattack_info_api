@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { ExternalLink, ChevronDown, ChevronUp } from 'lucide-react'
 import { type VulnerabilityOut } from '../../api/client'
 import { nvdUrl } from '../shared/externalLinks'
+import { formatNumericDate, formatRowDate } from '../shared/dateFormat'
 
 
 // EPSSスコア（0.0〜1.0）の高さに応じた色分け（重要度バッジに準じた配色）
@@ -14,9 +15,7 @@ function epssColorClass(score: number): string {
 
 export function KevRow({ item }: { item: VulnerabilityOut }) {
   const [open, setOpen] = useState(false)
-  const dateAdded = new Date(item.date_added).toLocaleDateString('ja-JP', {
-    year: 'numeric', month: 'short', day: 'numeric',
-  })
+  const dateAdded = formatRowDate(item.date_added)
 
   return (
     <>
@@ -93,7 +92,7 @@ export function KevRow({ item }: { item: VulnerabilityOut }) {
                 )}
                 {item.epss_updated_at && (
                   <span className="text-ink-muted">
-                    {' '}· 更新: {new Date(item.epss_updated_at).toLocaleDateString('ja-JP')}
+                    {' '}· 更新: {formatNumericDate(item.epss_updated_at)}
                   </span>
                 )}
               </p>

@@ -4,20 +4,9 @@ import { type CodeFindingOut } from '../../api/client'
 import { SeverityBadge } from '../shared/VulnPanelParts'
 import { ExceptionControl, ExceptionTag } from '../shared/ExceptionControl'
 import { ToolBadge } from '../shared/ToolBadge'
-
-// 重要度バッジのスタイル（Semgrep の ERROR/WARNING/INFO 用）
-const SEVERITY_CLS: Record<string, string> = {
-  ERROR: 'bg-sev-alert/15 text-sev-alert border-sev-alert/30',
-  WARNING: 'bg-sev-notice/15 text-sev-notice border-sev-notice/30',
-  INFO: 'bg-sev-info/15 text-sev-info border-sev-info/30',
-}
-
-// 重要度の表示ラベル。ERRORはシステムエラーと紛らわしいため日本語表記にする
-const SEVERITY_LABELS: Record<string, string> = {
-  ERROR: '重大',
-  WARNING: '警告',
-  INFO: '情報',
-}
+import { formatRowDate } from '../shared/dateFormat'
+import { TONE_CLS } from '../shared/tones'
+import { SEVERITY_CLS, SEVERITY_LABELS } from './codescanPanelConfig'
 
 // CVSS 7.0以上を視覚的に強調するバッジ（Issue #203 の要件）
 function CvssBadge({ score }: { score: number | null }) {
@@ -29,7 +18,7 @@ function CvssBadge({ score }: { score: number | null }) {
     <span
       className={`inline-block px-1.5 py-0.5 rounded-ui text-[11px] font-mono font-semibold tabular-nums ${
         isHigh
-          ? 'bg-sev-alert/20 text-sev-alert border border-sev-alert/40'
+          ? `border ${TONE_CLS.alertStrong}`
           : 'text-ink-muted'
       }`}
     >
@@ -51,9 +40,7 @@ export function CodescanRow({
   item, showRepo = true, authToken, onExceptionChanged,
 }: CodescanRowProps) {
   const [open, setOpen] = useState(false)
-  const detectedDate = new Date(item.detected_at).toLocaleDateString('ja-JP', {
-    year: 'numeric', month: 'short', day: 'numeric',
-  })
+  const detectedDate = formatRowDate(item.detected_at)
 
   return (
     <>

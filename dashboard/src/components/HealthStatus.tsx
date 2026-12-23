@@ -2,6 +2,7 @@ import { useCallback, useState, type ReactNode } from 'react'
 import { Activity, Database, RefreshCw, CheckCircle, XCircle, Server } from 'lucide-react'
 import { fetchDbHealth, fetchHealth, type HealthResponse } from '../api/client'
 import { useFetched } from '../hooks/useFetched'
+import { formatTime } from './shared/dateFormat'
 
 // 1 回の確認の結果
 interface HealthCheck {
@@ -120,7 +121,7 @@ export function HealthStatus() {
       {/* 最終確認時刻 */}
       {lastChecked && (
         <p className="text-xs text-ink-muted text-right">
-          最終確認: {lastChecked.toLocaleTimeString('ja-JP')}
+          最終確認: {formatTime(lastChecked)}
         </p>
       )}
     </div>

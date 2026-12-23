@@ -1,6 +1,7 @@
 import type { SlaReport } from '../../api/client'
 import { SLA_TEXT, SLA_TH as TH } from './slaConfig'
 import { PromptHeading } from '../shared/PromptHeading'
+import { TONE_CLS } from '../shared/tones'
 
 // 影響判断の期限（CRITICAL・KEV）を超えて、解決も例外の登録も無い検知。判断の記録が要るもの
 export function SlaTriageSection({ report }: { report: SlaReport }) {
@@ -29,7 +30,7 @@ export function SlaTriageSection({ report }: { report: SlaReport }) {
                   <td className="py-2.5 pr-3 text-xs text-ink">
                     {item.severity ?? SLA_TEXT.overdue.unknownSeverity}
                     {item.is_kev && (
-                      <span className="ml-1 px-1 rounded-ui text-[9px] font-bold bg-sev-alert/20 text-sev-alert border border-sev-alert/40">
+                      <span className={`ml-1 px-1 rounded-ui text-[9px] font-bold border ${TONE_CLS.alertStrong}`}>
                         {SLA_TEXT.overdue.kev}
                       </span>
                     )}

@@ -1,22 +1,4 @@
 import type { DependencyFindingOut } from '../../api/client'
-import { ChartPalette } from '../../theme/chartColors'
-
-// 深刻度バッジのスタイル（OSV と同じ CRITICAL/HIGH/MEDIUM/LOW 表記）
-export const SEVERITY_CLS: Record<string, string> = {
-  CRITICAL: 'bg-sev-alert/15 text-sev-alert border-sev-alert/30',
-  HIGH:     'bg-sev-high/15 text-sev-high border-sev-high/30',
-  MEDIUM:   'bg-sev-notice/15 text-sev-notice border-sev-notice/30',
-  LOW:      'bg-sev-info/15 text-sev-info border-sev-info/30',
-}
-
-export const SEVERITY_COLORS: Record<string, string> = {
-  CRITICAL: ChartPalette.severity('CRITICAL'),
-  HIGH:     ChartPalette.severity('HIGH'),
-  MEDIUM:   ChartPalette.severity('MEDIUM'),
-  LOW:      ChartPalette.severity('LOW'),
-  'N/A':    ChartPalette.severity('N/A'),
-}
-
 const SEVERITY_ORDER: Record<string, number> = { CRITICAL: 0, HIGH: 1, MEDIUM: 2, LOW: 3 }
 
 export function severityRank(severity: string | null): number {

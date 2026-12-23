@@ -1,14 +1,16 @@
 import type { ImageState } from '../../api/client'
 import type { BadgeStyle } from '../shared/StatusBadge'
+import { TONE_CLS } from '../shared/tones'
+import { LOAD_FAILED } from '../shared/messages'
 
 // Docker イメージの画面の、文言・色（画面は、これを読んで描くだけ）
 
 // 状態の表示（文言と色）。「確認できていない」を「問題なし」と見間違えないよう、別の文言・色にする
 export const IMAGE_STATE_BADGE: Record<ImageState, BadgeStyle> = {
-  outdated: { label: '要更新', cls: 'bg-sev-high/15 text-sev-high border-sev-high/30' },
-  unknown: { label: '確認できていない', cls: 'bg-sev-notice/15 text-sev-notice border-sev-notice/30' },
-  unmonitored: { label: '監視できない', cls: 'bg-line/40 text-ink-muted border-line' },
-  ok: { label: '問題なし', cls: 'bg-accent/15 text-accent border-accent/30' },
+  outdated: { label: '要更新', cls: TONE_CLS.high },
+  unknown: { label: '確認できていない', cls: TONE_CLS.notice },
+  unmonitored: { label: '監視できない', cls: TONE_CLS.muted },
+  ok: { label: '問題なし', cls: TONE_CLS.accent },
 }
 
 export const IMAGES_TEXT = {
@@ -18,7 +20,7 @@ export const IMAGES_TEXT = {
     + 'ファイルに書かれた版で判定するため、デプロイ前でも「問題なし」になります。 '
     + 'Slack と Issue で知らせるのは、運用中のアプリだけです。',
   needsActionOnly: '更新が必要なものだけ',
-  failed: '取得に失敗しました。時間をおいて再度お試しください',
+  failed: LOAD_FAILED,
   emptyNeedsAction: '更新が必要な Docker イメージはありません',
   empty: '確認済みの Docker イメージはありません',
   tableLabel: 'Docker イメージ一覧',
