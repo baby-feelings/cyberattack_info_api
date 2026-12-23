@@ -609,9 +609,9 @@ defusedxml==0.7.1 \
     #   -c requirements.txt
     #   -r requirements.in
     #   py-serializable
-fastapi==0.167.0 \
-    --hash=sha256:22199e232db1f211319e78da9a3eaea1ed18e1060d9c712d194f430a86cf68da \
-    --hash=sha256:824ab1a0aaed21e2bfea98c9e4b77e673d5d75a26e7e2d61c599319b822cd432
+fastapi==0.168.1 \
+    --hash=sha256:8d1c9698383b146ec270dbe27d117371d899e0976f703e2b4c404eadc0308e3e \
+    --hash=sha256:d1fb01eb0cd91bb28f9363dd7b5f836e51d38df9d03361fe936d968354cb3d28
     # via
     #   -c requirements.txt
     #   -r requirements.in
@@ -853,9 +853,9 @@ httpx-sse==0.4.3 \
     # via
     #   -c requirements.txt
     #   mcp
-idna==3.21 \
-    --hash=sha256:13c8b14853c5c336eaab526f3390817e9c8fcd8fa175abdd1a7480a5c94f99cb \
-    --hash=sha256:387ab0bbea1ee7a196ea5b24eb007bad0242cc3127fe96713939942bc9e720d7
+idna==3.22 \
+    --hash=sha256:136575f565152762663bf6bd8c7f11b78fc2e31c9b7bc2305c5a7bc61b7788ed \
+    --hash=sha256:31a31af1332d71003834bba75d6ace36b5c68932a27e803d745d3fb0e78988e4
     # via
     #   -c requirements.txt
     #   -r requirements.in
@@ -2112,16 +2112,16 @@ tzlocal==5.4.5 \
     # via
     #   -c requirements.txt
     #   apscheduler
-urllib3==2.8.0 \
-    --hash=sha256:0cf3cae568d36aa9576b28dfb35f11328f1cb974ca7647d9475ebb86c75ac6e3 \
-    --hash=sha256:63bf2ead4c879426ebf22ef2a781eeb4aa3b4ae798a0435506f8687fd5bb9b63
+urllib3==2.8.1 \
+    --hash=sha256:12e17a1ecf5a4b92c85b50e43c624b039033bf0ffadb98f77cd8e53fa57b0435 \
+    --hash=sha256:e7d3300530d62cdca7358781619e2d9ec169098e948ec0a2c5bef45b652f6b95
     # via
     #   -c requirements.txt
     #   -r requirements.in
     #   requests
-uvicorn==0.56.0 \
-    --hash=sha256:060a22a20146effda0dc29a84b500504a5645f357b796f2e53c075b39c3ca440 \
-    --hash=sha256:978b4f27e7959078085df9213cc290aa1e3eb03de47dbee9dc3522dbd861827d
+uvicorn==0.58.0 \
+    --hash=sha256:438461e63406d4d7688c70cfe5b83ac9bbb3dae0554e653fe4d154c64665603e \
+    --hash=sha256:fa388b2da85283ab6fe2d656cff2c5e067c510b10db907ef71b5903deca4c62f
     # via
     #   -c requirements.txt
     #   -r requirements.in
@@ -2438,9 +2438,9 @@ websockets==17.4 \
     #   uvicorn
 
 # The following packages are considered to be unsafe in a requirements file:
-pip==26.3 \
-    --hash=sha256:6c36ae7da8695be67e3cd9f7d87919667ced53f57ce2ede75d89b5912ed2bc4c \
-    --hash=sha256:f3b60b20ffaadd4415ed7957212a38ac63fa4c5fa375bd0f4a797777940fad13
+pip==26.3.1 \
+    --hash=sha256:5a08f47025d7d2502ca1434017098ba9ad26ab253cbfde8065aa4accc0d22afb \
+    --hash=sha256:ee241985dd691cdaad474d27452e5014a546fb24b174c8b6419f8b77792c6a79
     # via
     #   -r requirements-dev.in
     #   pip-api

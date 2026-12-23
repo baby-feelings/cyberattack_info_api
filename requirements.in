@@ -6,8 +6,8 @@
 # （Dockerfile・CI・pip-audit・OSV-Scanner が読むのはロック。Dependabot もこの組を更新する。
 #  手順の詳細は deployment-ops スキルの「Python 依存のロック」）
 # ── 本番依存パッケージ ──────────────────────────────────────────
-fastapi>=0.167.0
-uvicorn[standard]>=0.56.0
+fastapi>=0.168.1
+uvicorn[standard]>=0.58.0
 # uvloop は Windows では動かない（uvicorn[standard] の間接依存）。ロックに環境条件つきで残すため明示する
 uvloop>=0.24.0; sys_platform != "win32"
 # SQLAlchemy 2.1.0でmypyプラグイン（sqlalchemy.ext.mypy.plugin、pyproject.tomlで
@@ -40,8 +40,8 @@ prometheus-client>=0.26.0
 
 # ── セキュリティピン留め（間接依存の脆弱性対策） ──────────────────
 cryptography>=50.0.2
-urllib3>=2.8.0
-idna>=3.20
+urllib3>=2.8.1
+idna>=3.22
 starlette>=1.10.0
 Mako>=1.4.3
 # httpx/starlette経由の間接依存。GHSA-5p39-cfhj-2xmp・GHSA-82r6-8w77-94w6
