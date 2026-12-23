@@ -12,11 +12,13 @@ os.environ.setdefault("API_KEY", "test-api-key-for-pytest")
 os.environ.setdefault("ENVIRONMENT", "development")
 
 from app.auth.session import create_session_token  # noqa: E402
+from app.core.github.repo import GitHubRepo  # noqa: E402
 from app.posture.repo_audit import checks as c  # noqa: E402
 from app.posture.repo_audit import collector, webhooks  # noqa: E402
 from app.posture.repo_audit.crawler import RepoAuditError, _RepoAuditJob, audit_repo  # noqa: E402
 from app.posture.repo_audit.models import RepoAudit  # noqa: E402
 from app.posture.repo_audit.notifier import RepoAuditChangeNotifier  # noqa: E402
+from tests.github_transport import github_responds  # noqa: E402
 
 HEADERS = {"X-API-KEY": "test-api-key-for-pytest"}
 NOW = datetime(2026, 10, 31, tzinfo=UTC)
@@ -227,10 +229,11 @@ def _repo(routes):
     """パスの末尾で応答を返す、偽のリポジトリ。"""
     api = MagicMock()
 
-    def get(path, **kw):
+    def get(path, allow=(), **kw):
         resp = next((r for suffix, r in routes.items() if path.endswith(suffix)), _resp(404))
-        # 本物の GitHubApi.get（request_with_retry）と同じく、エラーのステータスは例外で返る
-        resp.raise_for_status()
+        # 本物の GitHubApi.get と同じく、`allow` に無いエラーのステータスは例外で返る
+        if resp.status_code not in allow:
+            resp.raise_for_status()
         return resp
 
     api.get.side_effect = get
@@ -249,7 +252,7 @@ class TestCollector:
             "/branches/main/protection": _resp(404, {"message": "Branch not protected"}),
             "/keys": _resp(body=[{"id": 9, "title": "k", "read_only": True}]),
             "/hooks": _resp(403),
-            "/collaborators?affiliation=direct": _resp(body=[{"login": "alice"}]),
+            "/collaborators": _resp(body=[{"login": "alice"}]),
         })
 
         raw = collector.collect(repo, "main")
@@ -310,6 +313,36 @@ class TestCollector:
         except httpx.HTTPStatusError:
             return
         raise AssertionError("expected an error")
+
+    def test_a_rate_limit_is_an_error_not_missing_permission(self):
+        """回数制限の 403 を「取得不可」にすると、点検できていない項目を除いたスコアを保存してしまう。"""
+        limited = httpx.Response(403, headers={"X-RateLimit-Remaining": "0"}, json={"message": "API rate limit exceeded"})
+
+        def handler(request):
+            return limited if request.url.path.endswith("/hooks") else httpx.Response(200, json={})
+
+        with github_responds(handler), patch("app.core.net.retry.time.sleep"), pytest.raises(httpx.HTTPStatusError):
+            collector.collect(GitHubRepo("u", "app", "t"), "main")
+
+    def test_only_direct_collaborators_are_requested(self):
+        """`params` は URL のクエリを置き換えるため、絞り込みも `params` で渡す。"""
+        urls = []
+
+        def handler(request):
+            urls.append(request.url)
+            return httpx.Response(200, json={})
+
+        with github_responds(handler):
+            collector.collect(GitHubRepo("u", "app", "t"), "main")
+        (url,) = [u for u in urls if u.path.endswith("/collaborators")]
+        assert dict(url.params) == {"affiliation": "direct", "per_page": "100"}
+
+    def test_a_forbidden_item_is_unavailable_through_the_real_client(self):
+        def handler(request):
+            return httpx.Response(403 if request.url.path.endswith("/hooks") else 200, json={})
+
+        with github_responds(handler):
+            assert collector.collect(GitHubRepo("u", "app", "t"), "main")["hooks"] is None
 
 
 class TestCrawler:

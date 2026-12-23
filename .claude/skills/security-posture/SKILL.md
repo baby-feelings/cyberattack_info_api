@@ -119,7 +119,7 @@ tarball方式のCODESCANは現在のツリーしか見えないため、GitHub�
 
   **非公開の無料リポジトリのブランチ保護**は403「Upgrade」、**個人所有の非公開リポジトリのフォーク許可**は GitHub が変更させない〈`owner.type`が`User`〉）。後者2つは不備と区別し、分母に含めない。スコア＝重み付きの達成率。**ブランチ保護は、従来の保護（`/branches/{b}/protection`）が無いとき、ルールセット（`/rules/branches/{b}`）の`pull_request`・`required_status_checks`も、必須のレビュー・チェックとして数える**（Rulesetsは従来のAPIに出ないため）
 
-- **収集**（`collector.py`）: 403・404は例外にせず`None`（取得不可）。`GitHubApi.get`（`request_with_retry`）は403・404でも`HTTPStatusError`を送出するため、`_optional_get`で受けて応答を取り出す（受けないと「取得不可」に到達せず、リポジトリごと失敗になる）。「保護されていない」と「見えない」は404のメッセージで区別。
+- **収集**（`collector.py`）: 403・404は例外にせず`None`（取得不可）。`GitHubApi.get`の`allow`に403・404を渡す`_fetch`に集約。**回数制限の403は例外のまま**（権限不足と取り違えると、点検できていない項目を除いたスコアを保存してしまう）。「保護されていない」と「見えない」は404のメッセージで区別。
 
   5xx・通信は例外で伝わり、そのリポジトリは飛ばして続ける。**1件も点検できなかったときは`RepoAuditError`**（0件の成功にせず、error の記録と Slack 通知）
 
