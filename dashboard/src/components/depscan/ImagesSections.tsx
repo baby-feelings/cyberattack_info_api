@@ -1,18 +1,10 @@
 import { ExternalLink } from 'lucide-react'
-import type { ImageState, RepoImageOut } from '../../api/client'
+import type { RepoImageOut } from '../../api/client'
 import { safeHttpUrl } from '../shared/safeUrl'
+import { StatusBadge } from '../shared/StatusBadge'
 import { IMAGES_TEXT as T, IMAGE_STATE_BADGE } from './imagesConfig'
 import { TH } from './runtimesConfig'
 import type { ImageRepoStat } from './useImages'
-
-function ImageStateBadge({ state }: { state: ImageState }) {
-  const { label, cls } = IMAGE_STATE_BADGE[state]
-  return (
-    <span className={`inline-block px-1.5 py-0.5 rounded-ui text-xs font-medium border whitespace-nowrap ${cls}`}>
-      {label}
-    </span>
-  )
-}
 
 // 左のアプリ一覧に出すバッジ。対応が必要な数を目立たせ、無いアプリは使っている数を薄く出す
 export function ImageRepoBadge({ stat }: { stat: ImageRepoStat }) {
@@ -70,7 +62,7 @@ export function ImagesTable({ items, showRepo }: { items: RepoImageOut[]; showRe
               )}
               <td className="py-2.5 pr-3 text-xs text-ink break-all">{item.image}</td>
               <td className="py-2.5 pr-3 text-xs text-ink tabular-nums break-all">{item.tag}</td>
-              <td className="py-2.5 pr-3"><ImageStateBadge state={item.state} /></td>
+              <td className="py-2.5 pr-3"><StatusBadge badge={IMAGE_STATE_BADGE[item.state]} /></td>
               <td className="py-2.5 pr-3 text-xs text-ink tabular-nums"><RecommendedVersion item={item} /></td>
               <td className="py-2.5 pr-3 text-xs text-ink tabular-nums">
                 {item.cve_ids.length === 0

@@ -3,6 +3,7 @@ import { ScanSearch } from 'lucide-react'
 import type { CodescanListResponse } from '../../api/client'
 import { DateDividerRow } from '../shared/DateDividerRow'
 import { ReloadButton } from '../shared/ReloadButton'
+import { SegmentedControl } from '../shared/SegmentedControl'
 import { isNewDay } from '../shared/dateDay'
 import { CodescanRow } from './CodescanRow'
 import { CODESCAN_TEXT as T, RESOLVED_OPTIONS, TH } from './codescanPanelConfig'
@@ -27,23 +28,10 @@ export function ResolvedFilter({
   resolved, onChange,
 }: { resolved: boolean | null; onChange: (value: boolean | null) => void }) {
   return (
-    <div role="group" aria-label={T.resolvedGroup} className="flex items-center gap-1 bg-line/60 border border-line rounded-ui px-2.5 py-1.5">
-      <span className="text-[10px] text-ink-muted whitespace-nowrap">{T.resolvedLabel}</span>
-      {RESOLVED_OPTIONS.map(opt => (
-        <button
-          key={opt.label}
-          onClick={() => onChange(opt.value)}
-          aria-pressed={resolved === opt.value}
-          className={`px-2 py-0.5 rounded-ui text-[11px] font-medium transition-colors ${
-            resolved === opt.value
-              ? 'bg-sev-alert text-canvas'
-              : 'text-ink-muted hover:text-ink'
-          }`}
-        >
-          {opt.label}
-        </button>
-      ))}
-    </div>
+    <SegmentedControl
+      groupLabel={T.resolvedGroup} caption={T.resolvedLabel} tone="alert"
+      options={RESOLVED_OPTIONS} value={resolved} onChange={onChange}
+    />
   )
 }
 

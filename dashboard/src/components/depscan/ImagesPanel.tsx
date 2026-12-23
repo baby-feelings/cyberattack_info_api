@@ -4,6 +4,7 @@ import { SCREEN_FETCH_SOURCE } from '../freshness/freshnessConfig'
 import { PanelFrame } from '../shared/PanelFrame'
 import { RepoRail } from '../shared/RepoRail'
 import { repoShortName } from '../shared/repoName'
+import { ToggleButton } from '../shared/ToggleButton'
 import { EmptyState, TableLoadingSkeleton } from '../shared/VulnPanelParts'
 import { IMAGES_TEXT as T } from './imagesConfig'
 import { ImageRepoBadge, ImagesTable } from './ImagesSections'
@@ -33,19 +34,12 @@ export function ImagesPanel({ authToken }: { authToken?: string }) {
         />
 
         <div className="flex-1 min-w-0 flex flex-col gap-4">
-          <button
-            type="button"
-            onClick={images.toggleNeedsAction}
-            aria-pressed={images.needsActionOnly}
-            className={`self-start flex items-center gap-1.5 px-2.5 py-1.5 rounded-ui text-xs font-medium whitespace-nowrap border transition-colors ${
-              images.needsActionOnly
-                ? 'bg-sev-high/15 text-sev-high border-sev-high/30'
-                : 'bg-line/60 text-ink-muted border-line hover:text-ink'
-            }`}
+          <ToggleButton
+            icon={AlertTriangle} active={images.needsActionOnly} onToggle={images.toggleNeedsAction}
+            tone="high" className="self-start whitespace-nowrap"
           >
-            <AlertTriangle size={12} />
             {T.needsActionOnly}
-          </button>
+          </ToggleButton>
 
           {images.loading ? (
             <TableLoadingSkeleton columnWidths={['w-40', 'w-32', 'w-24', 'w-28', 'flex-1']} />

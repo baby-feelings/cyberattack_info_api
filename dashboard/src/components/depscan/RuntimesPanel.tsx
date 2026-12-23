@@ -4,10 +4,12 @@ import { SCREEN_FETCH_SOURCE } from '../freshness/freshnessConfig'
 import { Cpu, AlertTriangle } from 'lucide-react'
 import { TableLoadingSkeleton, EmptyState } from '../shared/VulnPanelParts'
 import { OperatingFilter } from '../shared/OperatingFilter'
+import { StatusBadge } from '../shared/StatusBadge'
+import { ToggleButton } from '../shared/ToggleButton'
 import { RepoRail } from '../shared/RepoRail'
 import { repoShortName } from '../shared/repoName'
-import { INPUT_CLS, RUNTIMES_TEXT, RUNTIME_OPTIONS, TH } from './runtimesConfig'
-import { EolCell, NewerSeriesNote, RecommendedStrip, RepoBadge, StateBadge } from './RuntimesSections'
+import { INPUT_CLS, RUNTIMES_TEXT, RUNTIME_OPTIONS, STATE_BADGE, TH } from './runtimesConfig'
+import { EolCell, NewerSeriesNote, RecommendedStrip, RepoBadge } from './RuntimesSections'
 import { useRuntimes } from './useRuntimes'
 
 // 使っている画面（タブの中の小タブ）。取得は、表示されたときに始まる
@@ -63,19 +65,13 @@ export function RuntimesPanel({ authToken }: { authToken?: string }) {
                 {RUNTIME_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
               </select>
             </label>
-            <button
-              type="button"
-              onClick={() => update({ needsActionOnly: !filters.needsActionOnly })}
-              aria-pressed={filters.needsActionOnly}
-              className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-ui text-xs font-medium whitespace-nowrap border transition-colors ${
-                filters.needsActionOnly
-                  ? 'bg-sev-high/15 text-sev-high border-sev-high/30'
-                  : 'bg-line/60 text-ink-muted border-line hover:text-ink'
-              }`}
+            <ToggleButton
+              icon={AlertTriangle} active={filters.needsActionOnly}
+              onToggle={() => update({ needsActionOnly: !filters.needsActionOnly })}
+              tone="high" className="whitespace-nowrap"
             >
-              <AlertTriangle size={12} />
               {RUNTIMES_TEXT.needsActionOnly}
-            </button>
+            </ToggleButton>
           </div>
 
           {loading ? (
@@ -119,7 +115,7 @@ export function RuntimesPanel({ authToken }: { authToken?: string }) {
                           <p className="text-[10px] text-ink-muted">最新 {item.latest_version}</p>
                         )}
                       </td>
-                      <td className="py-2.5 pr-3"><StateBadge state={item.state} /></td>
+                      <td className="py-2.5 pr-3"><StatusBadge badge={STATE_BADGE[item.state]} /></td>
                       <td className="py-2.5 pr-3 text-xs text-ink tabular-nums">
                         {item.recommended_cycle ?? <span className="text-ink-muted">—</span>}
                       </td>

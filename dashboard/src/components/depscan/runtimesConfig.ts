@@ -1,4 +1,5 @@
 import type { OperatingStatus, RuntimeState } from '../../api/client'
+import type { BadgeStyle } from '../shared/StatusBadge'
 
 // 言語・実行環境の画面の、文言・色・既定値（画面は、これを読んで描くだけ）
 export const INPUT_CLS =
@@ -15,7 +16,7 @@ export const RUNTIME_OPTIONS = [
 ]
 
 // 状態の表示（文言と色）。対応が急ぐものほど目立たせる
-export const STATE_BADGE: Record<RuntimeState, { label: string; cls: string }> = {
+export const STATE_BADGE: Record<RuntimeState, BadgeStyle> = {
   eol: { label: 'サポート終了', cls: 'bg-sev-alert/15 text-sev-alert border-sev-alert/30' },
   eol_soon: { label: '期限間近', cls: 'bg-sev-high/15 text-sev-high border-sev-high/30' },
   update_available: { label: '更新あり', cls: 'bg-sev-notice/15 text-sev-notice border-sev-notice/30' },

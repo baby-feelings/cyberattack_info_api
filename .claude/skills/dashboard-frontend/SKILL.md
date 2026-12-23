@@ -158,6 +158,8 @@ E2Eで行数・位置を見るときは、区切りを除く`dataRows(table)`（
 画面全体のモーダル（依存パッケージ・言語・対応状況・Dependabot運用状況）は、`shared/FullScreenModal`（dialog・ヘッダー・閉じるボタン・Escで閉じる）を使う。
 DEPSCAN・CODESCANの一覧は、初期表示で例外（受容・影響なし・誤検知）を隠し（`include_excepted=false`で取得）、`shared/ExceptedToggle`（「例外を含む」）で表示する。
 件数・グラフ・左のアプリ一覧は従来どおり例外を除き、CODESCANは灰色の「+N」で例外を併記する。
+どれか1つを選ぶ見出し付きの切り替えは`shared/SegmentedControl`（期間・運用状態・並び順・解決状態）、オン・オフのボタンは`shared/ToggleButton`、
+状態のバッジは`shared/StatusBadge`を使い、色は`tone`か設定ファイルで選ぶ（ボタンのクラスを画面ごとに書かない）。
 コピーは`navigator.clipboard`。DEPSCAN・DEPSOPS（モーダル）・CODESCANは、`shared/OperatingFilter`で運用中／運用停止中／すべてを切り替える（初期表示は運用中。
 APIの`operating`パラメータで絞る。`all`は付けない＝従来どおり。E2Eのモックは`state.inactiveRepos`で再現。表示名はポートフォリオと同じ）。
 DEPSCAN・CODESCANは「いま対応が必要な運用中の脆弱性は何件で、どのアプリか」を最初に答える構成:
@@ -269,7 +271,8 @@ GitHub のセキュリティアラート（`/api/github-alerts`）・リポジ�
   `react-refresh/only-export-components`は警告に下げてあるが、既存の分は解消済み（#716・本PR）。新しく出したら直す。
   一覧・統計の取得は、共通フック`hooks/useFetched.ts`を使う（取得関数を`useCallback`で包み、条件を依存に入れる。
   再読み込みは`reloadKey`を増やす。取得中は状態に持たず、結果と現在の関数の違いから導く。同じ取得は重複して走らせず、
-  失敗は前の結果を残す。`useKevData`・`useOsvData`・`useCodescanData`・`useDepscanData`・`useDependabotOps`・`HealthStatus`）。
+  失敗は前の結果を残して`error`を返す。再読み込みの回数は`hooks/useReloadKey.ts`、左のアプリ一覧は`depscan/useOperatingRepos.ts`。
+  取得の`useEffect`を各フックに書かない。`useKevData`・`useOsvData`・`useCodescanData`・`useDepscanData`・`useDependabotOps`・`HealthStatus`）。
   `coverage/`等の生成物は対象外。
 - **シナリオ網羅率**: 網羅率の指標は「画面・機能・状態遷移のシナリオ」。`e2e/support/scenarios.ts`が
   カタログで、各テストは`scenario('KEV-01', ...)`でIDに紐づく。`scenario-coverage-reporter.ts`が

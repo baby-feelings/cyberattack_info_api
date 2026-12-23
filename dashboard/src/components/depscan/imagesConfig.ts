@@ -1,9 +1,10 @@
 import type { ImageState } from '../../api/client'
+import type { BadgeStyle } from '../shared/StatusBadge'
 
 // Docker イメージの画面の、文言・色（画面は、これを読んで描くだけ）
 
 // 状態の表示（文言と色）。「確認できていない」を「問題なし」と見間違えないよう、別の文言・色にする
-export const IMAGE_STATE_BADGE: Record<ImageState, { label: string; cls: string }> = {
+export const IMAGE_STATE_BADGE: Record<ImageState, BadgeStyle> = {
   outdated: { label: '要更新', cls: 'bg-sev-high/15 text-sev-high border-sev-high/30' },
   unknown: { label: '確認できていない', cls: 'bg-sev-notice/15 text-sev-notice border-sev-notice/30' },
   unmonitored: { label: '監視できない', cls: 'bg-line/40 text-ink-muted border-line' },

@@ -2,6 +2,7 @@ import { Fragment, type ReactNode } from 'react'
 import { Bug, CheckCircle2, Sparkles } from 'lucide-react'
 import { DateDividerRow } from '../shared/DateDividerRow'
 import { ReloadButton } from '../shared/ReloadButton'
+import { ToggleButton } from '../shared/ToggleButton'
 import { isNewDay } from '../shared/dateDay'
 import { DepscanGroupRow } from './DepscanGroupRow'
 import { groupLatestDetectedAt, type FindingGroup } from './grouping'
@@ -87,18 +88,9 @@ export function OwnerFilter({
 // 解決済みを含めるかの切り替え
 export function ResolvedToggle({ active, onToggle }: { active: boolean; onToggle: () => void }) {
   return (
-    <button
-      onClick={onToggle}
-      aria-pressed={active}
-      className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-ui text-xs font-medium border transition-colors ${
-        active
-          ? 'bg-accent/15 text-accent border-accent/30'
-          : 'bg-line/60 text-ink-muted border-line hover:text-ink'
-      }`}
-    >
-      <CheckCircle2 size={12} />
+    <ToggleButton icon={CheckCircle2} active={active} onToggle={onToggle} tone="accent">
       {T.showResolved}
-    </button>
+    </ToggleButton>
   )
 }
 

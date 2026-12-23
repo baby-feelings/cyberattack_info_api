@@ -1,6 +1,7 @@
 import type { FormEvent } from 'react'
 import { Search, Bug } from 'lucide-react'
 import type { RepoDependencyOut, RepoDependencyRepoStat } from '../../api/client'
+import { ToggleButton } from '../shared/ToggleButton'
 import { DEPENDENCIES_TEXT as T, ECOSYSTEMS, INPUT_CLS, TH } from './dependenciesConfig'
 
 // 未解決の検知がある版は赤く目立たせる（対応が必要な版を一目で区別するため）
@@ -85,19 +86,11 @@ export function DependenciesSearchForm({
         <Search size={14} />
         {T.search}
       </button>
-      <button
-        type="button"
-        onClick={onToggleVulnerable}
-        aria-pressed={vulnerableOnly}
-        className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-ui text-xs font-medium whitespace-nowrap border transition-colors ${
-          vulnerableOnly
-            ? 'bg-sev-alert/15 text-sev-alert border-sev-alert/30'
-            : 'bg-line/60 text-ink-muted border-line hover:text-ink'
-        }`}
+      <ToggleButton
+        icon={Bug} active={vulnerableOnly} onToggle={onToggleVulnerable} tone="alert" className="whitespace-nowrap"
       >
-        <Bug size={12} />
         {T.vulnerableOnly}
-      </button>
+      </ToggleButton>
     </form>
   )
 }
