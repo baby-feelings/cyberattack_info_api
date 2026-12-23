@@ -17,6 +17,7 @@ from app.core.database import SessionLocal
 from app.core.db_utils import now_utc
 from app.core.github.accounts import list_target_repos
 from app.core.runner.user_scan import UserScanJob
+from app.core.types import CrawlerType
 from app.depsops.notifier import notify_dependabot_ops
 from app.depsops.pr_log_repository import PrLogRepository
 from app.depsops.pr_log_retention import PrLogRetention
@@ -28,7 +29,7 @@ logger = logging.getLogger(__name__)
 class DependabotOpsUserScan(UserScanJob):
     """登録済みユーザー自身のリポジトリの DEPSOPS（安全な Dependabot PR の自動マージ）。"""
 
-    source = "DEPSOPS"
+    source = CrawlerType.DEPSOPS
 
     def __init__(self, username, token, session_factory, webhook_url: str):
         super().__init__(username, token, session_factory)

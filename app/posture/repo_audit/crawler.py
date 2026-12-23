@@ -14,6 +14,7 @@ from app.core.db_utils import now_utc
 from app.core.github.accounts import list_target_repos
 from app.core.github.repo import GitHubRepo
 from app.core.runner.crawler_runner import CrawlCounters, CrawlJob
+from app.core.types import CrawlerType
 from app.posture.repo_audit import checks as audit_checks
 from app.posture.repo_audit.collector import collect, snapshot_of
 from app.posture.repo_audit.models import RepoAudit
@@ -60,7 +61,7 @@ class _RepoAuditJob(CrawlJob):
     updated=設定に不備（ng）があるリポジトリ数、deleted=変化（追加・削除）の件数。
     """
 
-    crawler_type = "REPOAUDIT"
+    crawler_type = CrawlerType.REPOAUDIT
 
     def __init__(self) -> None:
         self.changes: dict[str, list[dict[str, str]]] = {}

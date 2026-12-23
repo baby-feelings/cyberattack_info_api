@@ -2,24 +2,14 @@
 
 「使っている版（系列）」と「リリース情報」を突き合わせ、対応が必要かを返す。DB にも HTTP にも
 触れない純粋な判定のため、日付を引数で受け取る（テストしやすくするため）。
-
-状態（`RuntimeState`）:
-
-- `eol`: サポートが終了している（セキュリティ修正が提供されない）
-- `eol_soon`: サポート終了が近い（`EOL_SOON_DAYS` 日以内）
-- `update_available`: 推奨の系列（サポート中で公開から経った最新）が、使っている系列より新しい
-- `latest`: 最新の系列を使っている
-- `reference`: 下限の指定（`engines` など）で、実際に動いている版が分からない。参考表示のみ
-- `unknown`: リリース情報に無い系列（取得前・未対応）
+状態の一覧は `RuntimeState`。
 """
 from dataclasses import dataclass
 from datetime import date
-from typing import Literal
 
 from app.runtimes.detector import NODEJS
+from app.runtimes.enums import RuntimeState
 from app.runtimes.models import RuntimeRelease
-
-RuntimeState = Literal["eol", "eol_soon", "update_available", "latest", "reference", "unknown"]
 
 # サポート終了まで、この日数以内になったら「期限間近」とする
 EOL_SOON_DAYS = 180
@@ -29,7 +19,9 @@ EOL_SOON_DAYS = 180
 RECOMMEND_MIN_AGE_DAYS = 180
 
 # 対応が必要な状態（ダッシュボードの「更新が必要なものだけ」・通知の対象）
-NEEDS_ACTION_STATES: frozenset[str] = frozenset({"eol", "eol_soon", "update_available"})
+NEEDS_ACTION_STATES = frozenset(
+    {RuntimeState.EOL, RuntimeState.EOL_SOON, RuntimeState.UPDATE_AVAILABLE},
+)
 
 
 @dataclass(frozen=True)
@@ -81,19 +73,18 @@ def evaluate(
     eol_date = used.eol_date if used else None
     days_to_eol = (eol_date - today).days if eol_date else None
 
-    state: RuntimeState
     if not pinned:
-        state = "reference"
+        state = RuntimeState.REFERENCE
     elif used is None:
-        state = "unknown"
+        state = RuntimeState.UNKNOWN
     elif used.is_eol or (days_to_eol is not None and days_to_eol < 0):
-        state = "eol"
+        state = RuntimeState.EOL
     elif days_to_eol is not None and days_to_eol <= EOL_SOON_DAYS:
-        state = "eol_soon"
+        state = RuntimeState.EOL_SOON
     elif recommended is not None and cycle_key(recommended.cycle) > cycle_key(cycle):
-        state = "update_available"
+        state = RuntimeState.UPDATE_AVAILABLE
     else:
-        state = "latest"
+        state = RuntimeState.LATEST
 
     return RuntimeStatus(
         state=state,

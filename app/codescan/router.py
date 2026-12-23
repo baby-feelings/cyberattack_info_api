@@ -36,6 +36,7 @@ from app.core.database import get_db
 from app.core.findings.operating_status import OperatingQuery, apply_operating_status
 from app.core.pagination import DEFAULT_PER_PAGE, MAX_PER_PAGE, paginate
 from app.core.schemas import SeverityStat
+from app.core.types import CrawlerType
 from app.posture.finding_exceptions.matching import exception_map, key_of_finding, not_excepted
 from app.posture.finding_exceptions.models import KIND_CODE
 from app.posture.finding_exceptions.schemas import FindingExceptionSummary
@@ -50,7 +51,7 @@ admin_router = APIRouter(tags=["admin"])
 
 add_crawl_trigger(
     admin_router, "/admin/codescan-crawl", name="trigger_codescan_crawl",
-    source="CODESCAN",
+    source=CrawlerType.CODESCAN,
     run=lambda force: fetch_and_scan_code(force=force),
     message="Code vulnerability scan started in background",
     summary="自アプリコード脆弱性スキャン手動実行（バックグラウンド）",

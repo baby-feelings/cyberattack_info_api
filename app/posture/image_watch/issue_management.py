@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.core.findings.issue_filing import IssueReporter
 from app.core.notifications.dashboard_links import DEPS_IMAGES
+from app.core.types import CrawlerType
 from app.posture.image_watch.models import RepoImage
 from app.posture.image_watch.releases import ImageState
 
@@ -19,7 +20,7 @@ ISSUE_TITLE = "🐳 Docker イメージにセキュリティ修正がありま�
 class ImageIssueReporter(IssueReporter):
     """IMAGEWATCH の Issue の起票とクローズ。"""
 
-    source = "IMAGEWATCH"
+    source = CrawlerType.IMAGEWATCH
     issue_title = ISSUE_TITLE
     resolved_subject = "Docker イメージの更新"
 

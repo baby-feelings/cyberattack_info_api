@@ -15,7 +15,7 @@
 """
 import logging
 from collections import defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date, timedelta
 from typing import Any
 
@@ -25,6 +25,7 @@ from app.core.database import SessionLocal
 from app.core.db_utils import now_utc
 from app.runtimes.browse import list_runtimes
 from app.runtimes.detector import RUNTIME_LABELS
+from app.runtimes.enums import RuntimeAlertKind, RuntimeState
 from app.runtimes.filters import RuntimeFilter
 from app.runtimes.models import RuntimeAlert, RuntimeRelease
 from app.runtimes.notifier import notify_runtime_alerts
@@ -39,12 +40,22 @@ NEW_RELEASE_WINDOW_DAYS = 90
 # 最初の実行（既存の状況を記録だけして、通知しなかった）の印となる記録のキー
 INITIALIZED_KEY = "initialized"
 
+# (言語, 系列) と、そのリリース情報
+RuntimeCycle = tuple[str, str]
+Releases = dict[RuntimeCycle, RuntimeRelease]
+
+# 使っている版の状態のうち、サポート期限の通知にするもの
+_SUPPORT_ALERTS = {
+    RuntimeState.EOL: RuntimeAlertKind.EOL,
+    RuntimeState.EOL_SOON: RuntimeAlertKind.EOL_SOON,
+}
+
 
 @dataclass(frozen=True)
 class RuntimeAlertItem:
     """通知1件（言語・系列ごとの出来事）。"""
 
-    kind: str  # new_release / eol_soon / eol
+    kind: RuntimeAlertKind
     runtime: str
     cycle: str
     latest_version: str
@@ -73,53 +84,76 @@ class RuntimeAlertItem:
         }
 
 
+@dataclass
+class _Usage:
+    """運用中のアプリが使っている、言語・実行環境。"""
+
+    # 言語 → 使っているアプリ
+    repos_by_runtime: dict[str, set[str]] = field(default_factory=lambda: defaultdict(set))
+    # 版を固定して使っている (言語, 系列) → アプリ・状態（下限の指定は、含めない）
+    pinned_repos: dict[RuntimeCycle, set[str]] = field(default_factory=lambda: defaultdict(set))
+    states: dict[RuntimeCycle, RuntimeState] = field(default_factory=dict)
+
+    @classmethod
+    def load(cls, db: Session, today: date) -> "_Usage":
+        usage = cls()
+        for row, status in list_runtimes(db, RuntimeFilter(operating="active"), today=today):
+            usage.repos_by_runtime[row.runtime].add(row.repo_full_name)
+            if row.pinned:
+                usage.pinned_repos[(row.runtime, row.cycle)].add(row.repo_full_name)
+                usage.states[(row.runtime, row.cycle)] = status.state
+        return usage
+
+
+def _support_alerts(usage: _Usage, releases: Releases, today: date) -> list[RuntimeAlertItem]:
+    """使っている系列の、サポート終了・サポート終了が近い。"""
+    alerts = []
+    for (runtime, cycle), repos in usage.pinned_repos.items():
+        kind = _SUPPORT_ALERTS.get(usage.states[(runtime, cycle)])
+        release = releases.get((runtime, cycle))
+        if kind is None or release is None:
+            continue
+        alerts.append(RuntimeAlertItem(
+            kind=kind, runtime=runtime, cycle=cycle, latest_version=release.latest_version,
+            eol_date=release.eol_date,
+            days_to_eol=(release.eol_date - today).days if release.eol_date else None,
+            repos=tuple(sorted(repos)),
+        ))
+    return alerts
+
+
+def _new_release_alerts(
+    usage: _Usage, releases: Releases, today: date,
+) -> list[RuntimeAlertItem]:
+    """新しい系列の公開（その言語を使うアプリがあるときだけ）。"""
+    window_start = today - timedelta(days=NEW_RELEASE_WINDOW_DAYS)
+    alerts = []
+    for (runtime, cycle), release in releases.items():
+        # defaultdict の添字は、参照しただけで空の集合を作るため、`in` で確かめてから読む
+        if runtime not in usage.repos_by_runtime or release.is_eol:
+            continue
+        if release.release_date is None or release.release_date < window_start:
+            continue
+        recommended = recommended_release(runtime, list(releases.values()), today)
+        alerts.append(RuntimeAlertItem(
+            kind=RuntimeAlertKind.NEW_RELEASE, runtime=runtime, cycle=cycle,
+            latest_version=release.latest_version, eol_date=release.eol_date,
+            days_to_eol=None, repos=tuple(sorted(usage.repos_by_runtime[runtime])),
+            # 通知した系列自身が推奨なら、併記しない
+            recommended_cycle=(
+                recommended.cycle if recommended and recommended.cycle != cycle else None
+            ),
+        ))
+    return alerts
+
+
 def find_alerts(db: Session, today: date) -> list[RuntimeAlertItem]:
     """いま通知の対象になりうる出来事を、全て求める（送信済みかは、ここでは見ない）。"""
     releases = {(r.runtime, r.cycle): r for r in db.query(RuntimeRelease).all()}
-
-    # 運用中のアプリが使っている、(言語, 系列) → アプリの一覧（版を固定しているものは別に数える）
-    pinned_repos: dict[tuple[str, str], set[str]] = defaultdict(set)
-    using_runtime: dict[str, set[str]] = defaultdict(set)
-    states: dict[tuple[str, str], str] = {}
-    for row, status in list_runtimes(db, RuntimeFilter(operating="active"), today=today):
-        using_runtime[row.runtime].add(row.repo_full_name)
-        if row.pinned:
-            pinned_repos[(row.runtime, row.cycle)].add(row.repo_full_name)
-            states[(row.runtime, row.cycle)] = status.state
-
-    alerts: list[RuntimeAlertItem] = []
-
-    # サポート終了・サポート終了が近い（使っている系列ごと）
-    for (runtime, cycle), repos in pinned_repos.items():
-        state = states[(runtime, cycle)]
-        release = releases.get((runtime, cycle))
-        if state not in ("eol", "eol_soon") or release is None:
-            continue
-        days = (release.eol_date - today).days if release.eol_date else None
-        alerts.append(RuntimeAlertItem(
-            kind=state, runtime=runtime, cycle=cycle, latest_version=release.latest_version,
-            eol_date=release.eol_date, days_to_eol=days, repos=tuple(sorted(repos)),
-        ))
-
-    # 新しい系列の公開（その言語を使うアプリがあるときだけ）
-    window_start = today - timedelta(days=NEW_RELEASE_WINDOW_DAYS)
-    for (runtime, cycle), release in releases.items():
-        # `.get` は、無ければ None を返すため、型が `set | None` になる。defaultdict の添字は、
-        # 参照しただけで空の集合を作ってしまうため、`in` で確かめてから読む
-        if runtime not in using_runtime or release.is_eol or release.release_date is None:
-            continue
-        repos = using_runtime[runtime]
-        if release.release_date >= window_start:
-            recommended = recommended_release(runtime, list(releases.values()), today)
-            alerts.append(RuntimeAlertItem(
-                kind="new_release", runtime=runtime, cycle=cycle,
-                latest_version=release.latest_version, eol_date=release.eol_date,
-                days_to_eol=None, repos=tuple(sorted(repos)),
-                # 通知した系列自身が推奨なら、併記しない
-                recommended_cycle=(
-                    recommended.cycle if recommended and recommended.cycle != cycle else None
-                ),
-            ))
+    usage = _Usage.load(db, today)
+    alerts = [
+        *_support_alerts(usage, releases, today), *_new_release_alerts(usage, releases, today),
+    ]
     return sorted(alerts, key=lambda a: (a.kind, a.runtime, a.cycle))
 
 

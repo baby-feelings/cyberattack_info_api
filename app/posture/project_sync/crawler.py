@@ -18,6 +18,7 @@ from app.core.github.accounts import list_target_repos
 from app.core.github.api import GitHubApi
 from app.core.github.repo import GitHubRepo
 from app.core.runner.crawler_runner import CrawlCounters, CrawlJob
+from app.core.types import CrawlerType
 from app.posture.project_sync.client import (
     ProjectSyncError,
     add_item,
@@ -35,7 +36,7 @@ class _ProjectSyncJob(CrawlJob):
     updated=取得・追加に失敗した件数、deleted=未使用（0）。
     """
 
-    crawler_type = "PROJSYNC"
+    crawler_type = CrawlerType.PROJSYNC
 
     def __init__(self) -> None:
         self.repos_scanned = 0

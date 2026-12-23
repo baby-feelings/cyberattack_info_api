@@ -9,6 +9,7 @@ from app.core.findings.finding_format import (
 from app.core.notifications import recipients as recipient_resolver
 from app.core.notifications.base import CRAWLER_LABELS, Notifier
 from app.core.notifications.slack import truncate_for_slack
+from app.core.types import CrawlerType
 
 
 class DependencyFindingsNotifier(Notifier):
@@ -31,10 +32,10 @@ class DependencyFindingsNotifier(Notifier):
 
     def default_recipients(self) -> list[str]:
         # 省略時は GITHUB_USERNAME 自身の登録済み Webhook へ送る（毎日クロールの既定経路）
-        return recipient_resolver.resolve_recipients("DEPSCAN")
+        return recipient_resolver.resolve_recipients(CrawlerType.DEPSCAN)
 
     def build_message(self) -> str:
-        emoji, label = CRAWLER_LABELS["DEPSCAN"]
+        emoji, label = CRAWLER_LABELS[CrawlerType.DEPSCAN]
         by_repo: dict[str, list[dict[str, Any]]] = {}
         for finding in self._findings:
             by_repo.setdefault(finding["repo_full_name"], []).append(finding)

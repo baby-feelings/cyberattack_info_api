@@ -19,6 +19,7 @@ from app.auth.api_key import require_api_key_or_session
 from app.core.database import get_db
 from app.core.findings.operating_status import OperatingQuery, apply_operating_status
 from app.core.findings.owner_scope import owner_prefix
+from app.core.types import CrawlerType
 from app.posture.github_alerts.crawler import fetch_and_store_github_alerts
 from app.posture.github_alerts.models import SOURCE_UNAVAILABLE, GithubAlert, GithubAlertSource
 from app.posture.github_alerts.repository import dependabot_vs_depscan
@@ -59,7 +60,7 @@ class GithubAlertListResponse(BaseModel):
 
 add_crawl_trigger(
     admin_router, "/admin/github-alerts-crawl", name="trigger_github_alerts_crawl",
-    source="GHALERT",
+    source=CrawlerType.GHALERT,
     run=lambda force: fetch_and_store_github_alerts(force=force),
     message="GitHub alerts crawl started in background",
     summary="GitHub のセキュリティアラートの取り込みを手動実行（バックグラウンド）",

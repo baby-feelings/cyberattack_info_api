@@ -22,6 +22,7 @@ from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.core.notifications.crawler import notify_error
 from app.core.runner.crawler_runner import CrawlCounters, CrawlJob
+from app.core.types import CrawlerType
 from app.depscan.inventory import RepoDependencyRepository
 from app.depscan.issues.issue_management import close_resolved_repo_issues, file_github_issues
 from app.depscan.issues.notifier import notify_dependency_findings
@@ -44,7 +45,7 @@ class _DepscanJob(CrawlJob):
     deleted=今回解決済みにした件数。戻り値は (新規検知, 解決済み, スキャンしたリポジトリ数)。
     """
 
-    crawler_type = "DEPSCAN"
+    crawler_type = CrawlerType.DEPSCAN
 
     def __init__(self) -> None:
         self.new_snapshots: list[dict[str, Any]] = []
@@ -67,7 +68,7 @@ class _DepscanJob(CrawlJob):
             logger.error("Failed to save dependency inventory: %s", exc, exc_info=True)
             # ログだけでは気づけないため、管理者の Slack にも知らせる（スキャンは成功扱いで続ける。
             # SBOM・依存の検索は、次回のスキャンまで、前回の内容のままになる）
-            notify_error("DEPSCAN", f"依存の全量（SBOM）の保存に失敗しました: {exc}")
+            notify_error(CrawlerType.DEPSCAN, f"依存の全量（SBOM）の保存に失敗しました: {exc}")
 
         records = build_findings(dep_to_repos, repo_visibility)
 

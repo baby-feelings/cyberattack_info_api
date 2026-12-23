@@ -20,6 +20,7 @@ from app.auth.api_key import require_api_key_or_session
 from app.core.database import get_db
 from app.core.db_utils import now_utc
 from app.core.findings.operating_status import OperatingQuery
+from app.core.types import CrawlerType
 from app.runtimes.browse import list_runtimes, summarize_repos
 from app.runtimes.crawler import fetch_and_scan_runtimes
 from app.runtimes.detector import RUNTIME_LABELS, RUNTIMES
@@ -75,7 +76,7 @@ def repo_list_filter(operating: OperatingQuery = "all") -> RuntimeFilter:
 
 add_crawl_trigger(
     admin_router, "/admin/runtime-crawl", name="trigger_runtime_crawl",
-    source="RUNTIME",
+    source=CrawlerType.RUNTIME,
     run=lambda force: fetch_and_scan_runtimes(force=force),
     message="Runtime version scan started in background",
     summary="言語・実行環境のバージョン監視の手動実行（バックグラウンド）",

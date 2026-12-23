@@ -17,6 +17,7 @@ from apscheduler.schedulers.background import BackgroundScheduler
 
 from app.codescan.crawler import fetch_and_scan_code
 from app.core.config import settings
+from app.core.types import CrawlerType
 from app.depscan.scan.crawler import fetch_and_scan_dependencies
 from app.depsops.runner import run_dependabot_ops
 from app.jobs.repo_cleanup import run_repo_cleanup
@@ -63,36 +64,36 @@ def _collection_jobs() -> list[ScheduledJob]:
     return [
         # CISA KEV クローラー: 毎日 UTC 15:00（JST 0:00）
         ScheduledJob(
-            "cisa_kev_crawler", "KEV", fetch_and_store_kev,
+            "cisa_kev_crawler", CrawlerType.KEV, fetch_and_store_kev,
             settings.CRON_HOUR_UTC, settings.CRON_MINUTE_UTC,
             force=True,
         ),
         ScheduledJob(
-            "osv_crawler", "OSV", fetch_and_store_osv,
+            "osv_crawler", CrawlerType.OSV, fetch_and_store_osv,
             settings.OSV_CRON_HOUR_UTC, settings.OSV_CRON_MINUTE_UTC,
             force=True,
         ),
         # 依存ライブラリ脆弱性スキャナー（DEPSCAN）
         ScheduledJob(
-            "depscan_crawler", "DEPSCAN", fetch_and_scan_dependencies,
+            "depscan_crawler", CrawlerType.DEPSCAN, fetch_and_scan_dependencies,
             settings.DEPSCAN_CRON_HOUR_UTC, settings.DEPSCAN_CRON_MINUTE_UTC,
             force=True,
         ),
         # 自アプリコード脆弱性診断（CODESCAN）: DEPSCAN の後段に配置
         ScheduledJob(
-            "codescan_crawler", "CODESCAN", fetch_and_scan_code,
+            "codescan_crawler", CrawlerType.CODESCAN, fetch_and_scan_code,
             settings.CODESCAN_CRON_HOUR_UTC, settings.CODESCAN_CRON_MINUTE_UTC,
             force=True,
         ),
         # 言語・実行環境のバージョン監視（RUNTIME）: CODESCAN の後段に配置
         ScheduledJob(
-            "runtime_crawler", "RUNTIME", fetch_and_scan_runtimes,
+            "runtime_crawler", CrawlerType.RUNTIME, fetch_and_scan_runtimes,
             settings.RUNTIME_CRON_HOUR_UTC, settings.RUNTIME_CRON_MINUTE_UTC,
             force=True,
         ),
         # Dependabot PR 自動運用（DEPSOPS）
         ScheduledJob(
-            "dependabot_ops", "DEPSOPS", run_dependabot_ops,
+            "dependabot_ops", CrawlerType.DEPSOPS, run_dependabot_ops,
             settings.DEPSOPS_CRON_HOUR_UTC, settings.DEPSOPS_CRON_MINUTE_UTC,
             force=True,
         ),
@@ -104,31 +105,31 @@ def _posture_jobs() -> list[ScheduledJob]:
     return [
         # GitHub のセキュリティアラートの取り込み（Issue #402）
         ScheduledJob(
-            "github_alerts", "GHALERT", fetch_and_store_github_alerts,
+            "github_alerts", CrawlerType.GHALERT, fetch_and_store_github_alerts,
             settings.GHALERT_CRON_HOUR_UTC, settings.GHALERT_CRON_MINUTE_UTC,
             force=True,
         ),
         # Docker イメージのセキュリティ修正の監視（IMAGEWATCH）
         ScheduledJob(
-            "image_watch", "IMAGEWATCH", fetch_and_watch_images,
+            "image_watch", CrawlerType.IMAGEWATCH, fetch_and_watch_images,
             settings.IMAGEWATCH_CRON_HOUR_UTC, settings.IMAGEWATCH_CRON_MINUTE_UTC,
             force=True,
         ),
         # リポジトリの設定の監査（Issue #398）
         ScheduledJob(
-            "repo_audit", "REPOAUDIT", fetch_and_audit_repos,
+            "repo_audit", CrawlerType.REPOAUDIT, fetch_and_audit_repos,
             settings.REPOAUDIT_CRON_HOUR_UTC, settings.REPOAUDIT_CRON_MINUTE_UTC,
             force=True,
         ),
         # 公開サイトの外形監視（Issue #401）
         ScheduledJob(
-            "site_monitor", "EXTMON", fetch_and_monitor_sites,
+            "site_monitor", CrawlerType.EXTMON, fetch_and_monitor_sites,
             settings.EXTMON_CRON_HOUR_UTC, settings.EXTMON_CRON_MINUTE_UTC,
             force=True,
         ),
         # コミットの監視（Issue #405）
         ScheduledJob(
-            "commit_watch", "COMMITWATCH", fetch_and_watch_commits,
+            "commit_watch", CrawlerType.COMMITWATCH, fetch_and_watch_commits,
             settings.COMMITWATCH_CRON_HOUR_UTC, settings.COMMITWATCH_CRON_MINUTE_UTC,
             force=True,
         ),
@@ -140,7 +141,7 @@ def _posture_jobs() -> list[ScheduledJob]:
         ),
         # GitHub Projects への Issue・PR の自動追加（PROJSYNC）
         ScheduledJob(
-            "project_sync", "PROJSYNC", sync_project_items,
+            "project_sync", CrawlerType.PROJSYNC, sync_project_items,
             settings.PROJSYNC_CRON_HOUR_UTC, settings.PROJSYNC_CRON_MINUTE_UTC,
             force=True,
         ),

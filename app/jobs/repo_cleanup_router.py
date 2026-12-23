@@ -7,6 +7,7 @@ POST /admin/repo-cleanup – baby-feelings（GITHUB_USERNAME）向けに、GitHu
 from fastapi import APIRouter
 
 from app.auth.admin_trigger import add_task_trigger
+from app.core.types import CrawlerType
 from app.jobs.repo_cleanup import run_repo_cleanup
 
 admin_router = APIRouter(tags=["admin"])
@@ -14,7 +15,7 @@ admin_router = APIRouter(tags=["admin"])
 
 add_task_trigger(
     admin_router, "/admin/repo-cleanup", name="trigger_repo_cleanup",
-    source="CLEANUP",
+    source=CrawlerType.CLEANUP,
     run=run_repo_cleanup,
     message="Repo cleanup started in background",
     summary="削除済みリポジトリのDEPSCAN/CODESCAN/DEPSOPSデータ削除を手動実行（バックグラウンド）",

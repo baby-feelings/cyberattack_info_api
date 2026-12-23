@@ -17,7 +17,7 @@ from app.core.types import CrawlerType
 
 # グローバル（リポジトリに紐づかない）扱いにするクローラー種別。
 # それ以外（DEPSCAN/DEPSOPS/CODESCAN）は GITHUB_USERNAME 自身の通知先にのみ送る
-GLOBAL_CRAWLER_TYPES: frozenset[str] = frozenset({"KEV", "OSV"})
+GLOBAL_CRAWLER_TYPES: frozenset[CrawlerType] = frozenset({CrawlerType.KEV, CrawlerType.OSV})
 
 
 def resolve_recipients(crawler_type: CrawlerType) -> list[str]:

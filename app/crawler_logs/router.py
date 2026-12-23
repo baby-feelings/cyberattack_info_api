@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from app.auth.api_key import resolve_read_access
 from app.core.database import get_db
+from app.core.types import CrawlerType
 from app.crawler_logs.models import CrawlerLog
 from app.crawler_logs.schemas import CrawlerLogOut
 
@@ -24,7 +25,7 @@ router = APIRouter(
 # 公開キー（JS に埋め込まれ、誰でも取り出せる）に見せるクローラーの種類。
 # それ以外（DEPSCAN・CODESCAN・DEPSOPS など）は、内部のジョブの実行状況なので、
 # 管理者キーかログインのセッションにだけ見せる（Issue #739）
-PUBLIC_CRAWLER_TYPES = ("KEV", "OSV")
+PUBLIC_CRAWLER_TYPES = (CrawlerType.KEV, CrawlerType.OSV)
 
 
 def _to_out(record: CrawlerLog, *, show_error: bool) -> CrawlerLogOut:

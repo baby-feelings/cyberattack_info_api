@@ -14,11 +14,6 @@ from app.runtimes.filters import RuntimeFilter
 from app.runtimes.models import RepoRuntime, RuntimeRelease
 from app.runtimes.status import NEEDS_ACTION_STATES, RuntimeStatus, evaluate
 
-# 並び順: 対応が急ぐものを先頭にする
-_STATE_ORDER = {
-    "eol": 0, "eol_soon": 1, "update_available": 2, "unknown": 3, "latest": 4, "reference": 5,
-}
-
 
 def list_runtimes(
     db: Session, flt: RuntimeFilter, *, today: date,
@@ -39,7 +34,7 @@ def list_runtimes(
     if flt.needs_action:
         rows = [(row, st) for row, st in rows if st.state in NEEDS_ACTION_STATES]
     rows.sort(key=lambda item: (
-        _STATE_ORDER[item[1].state], item[0].repo_full_name, item[0].runtime, item[0].cycle,
+        item[1].state.rank, item[0].repo_full_name, item[0].runtime, item[0].cycle,
     ))
     return rows
 

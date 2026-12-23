@@ -18,6 +18,7 @@ from app.auth.api_key import require_api_key_or_session
 from app.core.database import get_db
 from app.core.findings.operating_status import OperatingQuery, apply_operating_status
 from app.core.findings.owner_scope import restrict_to_owner
+from app.core.types import CrawlerType
 from app.posture.repo_audit.checks import NG
 from app.posture.repo_audit.crawler import fetch_and_audit_repos
 from app.posture.repo_audit.models import RepoAudit
@@ -43,7 +44,7 @@ class RepoAuditResponse(BaseModel):
 
 add_crawl_trigger(
     admin_router, "/admin/repo-audit-crawl", name="trigger_repo_audit",
-    source="REPOAUDIT",
+    source=CrawlerType.REPOAUDIT,
     run=lambda force: fetch_and_audit_repos(force=force),
     message="Repo audit started in background",
     summary="リポジトリの設定の監査を手動実行（バックグラウンド）",

@@ -19,6 +19,7 @@ from app.core.findings.finding_format import (
 )
 from app.core.findings.issue_filing import IssueReporter
 from app.core.notifications.dashboard_links import DEPS_SCAN
+from app.core.types import CrawlerType
 from app.depscan.models import DependencyFinding
 from app.posture.finding_exceptions.matching import not_excepted
 from app.posture.finding_exceptions.models import KIND_DEPENDENCY
@@ -30,7 +31,7 @@ ISSUE_TITLE = "🚨 依存ライブラリの脆弱性が検出されました (D
 class DepscanIssueReporter(IssueReporter):
     """DEPSCAN（依存ライブラリの脆弱性）の Issue の起票とクローズ。"""
 
-    source = "DEPSCAN"
+    source = CrawlerType.DEPSCAN
     issue_title = ISSUE_TITLE
     resolved_subject = "依存ライブラリ脆弱性"
 

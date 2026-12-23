@@ -20,6 +20,7 @@ from app.core.db_utils import now_utc, year_month_expr
 from app.core.pagination import DEFAULT_PER_PAGE, MAX_DAYS, MAX_PER_PAGE, paginate
 from app.core.runner.background import run_in_background
 from app.core.schemas import MonthlyStat
+from app.core.types import CrawlerType
 from app.osv.crawler import fetch_and_store_osv
 from app.osv.filters import OsvListFilter
 from app.osv.models import OsvVulnerability
@@ -62,7 +63,7 @@ def trigger_osv_crawl(
 ) -> TriggerResponse:
     """OSV クローラーをバックグラウンドで実行する。"""
     logger.info("Manual OSV crawl triggered via /admin/osv-crawl (days=%s, force=%s)", days, force)
-    run_in_background("OSV", lambda: fetch_and_store_osv(days=days, force=force))
+    run_in_background(CrawlerType.OSV, lambda: fetch_and_store_osv(days=days, force=force))
     return TriggerResponse(
         message=f"OSV crawl started in background (days={days or 'default'})")
 

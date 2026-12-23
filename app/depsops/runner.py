@@ -24,6 +24,7 @@ from app.core.github.accounts import list_target_repos
 from app.core.github.repo import GitHubRepo
 from app.core.github.visibility import RepoVisibility
 from app.core.runner.crawler_runner import CrawlCounters, CrawlJob
+from app.core.types import CrawlerType
 from app.depsops.github_client import (
     has_ci_workflows,
     list_open_dependabot_alerts,
@@ -140,7 +141,7 @@ class _DepsopsJob(CrawlJob):
     リポジトリ単位の失敗（error_count）はクロール全体を失敗扱いにしない。
     """
 
-    crawler_type = "DEPSOPS"
+    crawler_type = CrawlerType.DEPSOPS
 
     def __init__(self) -> None:
         self.scan = DepsopsResult()

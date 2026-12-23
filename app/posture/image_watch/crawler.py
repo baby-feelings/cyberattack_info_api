@@ -13,6 +13,7 @@ from app.core.config import settings
 from app.core.github.accounts import list_target_repos
 from app.core.github.repo import GitHubRepo
 from app.core.runner.crawler_runner import CrawlCounters, CrawlJob
+from app.core.types import CrawlerType
 from app.posture.image_watch.assessor import ImageAssessor
 from app.posture.image_watch.catalog import IMAGE_CATALOG
 from app.posture.image_watch.issue_management import ImageIssueReporter
@@ -33,7 +34,7 @@ class ImageWatchJob(CrawlJob):
     `CrawlCounters` へのマッピング: inserted=検出したイメージの件数、updated=要更新の件数。
     """
 
-    crawler_type = "IMAGEWATCH"
+    crawler_type = CrawlerType.IMAGEWATCH
 
     def execute(self, db: Session, counters: CrawlCounters) -> None:
         repository = RepoImageRepository(db)

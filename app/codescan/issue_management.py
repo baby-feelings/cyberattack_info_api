@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session
 from app.codescan.models import CodeFinding
 from app.core.findings.issue_filing import IssueReporter
 from app.core.notifications.dashboard_links import CODE_SCAN
+from app.core.types import CrawlerType
 from app.posture.finding_exceptions.matching import not_excepted
 from app.posture.finding_exceptions.models import KIND_CODE
 
@@ -55,7 +56,7 @@ def _format_finding_lines(findings: list[dict[str, Any]]) -> list[str]:
 class CodescanIssueReporter(IssueReporter):
     """CODESCAN（自アプリのコード脆弱性）の Issue の起票とクローズ。"""
 
-    source = "CODESCAN"
+    source = CrawlerType.CODESCAN
     issue_title = ISSUE_TITLE
     resolved_subject = "コードの指摘"
 
