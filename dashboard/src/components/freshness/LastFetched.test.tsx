@@ -77,6 +77,18 @@ describe('LastFetched', () => {
     expect(box).toHaveTextContent('最終成功')
   })
 
+  it('still says the run failed when there has never been a success', async () => {
+    // 初回の実行が失敗すると、成功の記録が無い。「確認できません」ではなく、失敗と最後に実行した時刻を示す
+    await renderFor([log('error', 7)])
+    const box = await screen.findByTestId('last-fetched')
+    await waitFor(() => expect(box).toHaveAttribute('data-state', 'failed'))
+    expect(box).toHaveTextContent('直近の実行が失敗')
+    expect(box).toHaveTextContent('最終実行 7 時間前')
+    expect(box).toHaveTextContent('成功の記録なし')
+    expect(box).not.toHaveTextContent('取得状況を確認できません')
+    expect(box.querySelector('time')).toHaveAttribute('datetime', log('error', 7).finished_at)
+  })
+
   it('shows "unable to confirm" when there are no runs', async () => {
     await renderFor([])
     const box = await screen.findByTestId('last-fetched')
