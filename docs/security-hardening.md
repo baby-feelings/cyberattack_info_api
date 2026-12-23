@@ -16,8 +16,7 @@
 | Webhook URL の更新期限 | **不要** | 登録した Webhook URL は、ユーザー自身が登録・解除する（設定画面）。本アプリが期限を決めるものではない。失効・差し替えは、ユーザー側の操作 |
 | 依存の固定（版） | **実施** | `requirements.in`・`requirements-dev.in` から `pip-compile` で、間接依存まで `==` で固定（Issue #606）。Dependabot は、`.in` とロックの組で更新する。手順は deployment-ops スキル |
 | 依存の完全性（ハッシュ・ダイジェスト） | **実施** | ロックの全パッケージに `--hash=sha256:`（`--generate-hashes`）を付け、Dockerfile は `--require-hashes` で検証。ベースイメージは `@sha256:` で固定（Issue #668）。`tests/test_supply_chain_pins.py` が CI で強制。`semgrep-cli.txt`・`zizmor-cli.txt` は範囲指定のため対象外 |
-| `pip --require-hashes`（ハッシュ検証） | **未実施** | ロックに `--generate-hashes` を足す方式。Dependabot の更新 PR でハッシュの再生成が要る運用の設計が先。osv-scanner・pip-audit・Dependabot の cooldown（7日）で、当面の供給網のリスクを下げている |
-| Docker イメージの版・ダイジェスト固定 | **版は固定済み** | Caddy・Prometheus・node-exporter・Grafana・ZAP・Python ベースは、版のタグで固定し、Dependabot（docker・docker-compose。`/`・`/deploy`・`/deploy/zap`）の PR で更新する。`@sha256:` のダイジェスト固定は、ARM64 のマルチアーキテクチャのダイジェストの扱いを確認してから（`node:24` は未固定） |
+| Docker イメージの版・ダイジェスト固定 | **一部** | Caddy・Prometheus・node-exporter・Grafana・ZAP・Python ベースは、版のタグで固定し、Dependabot（docker・docker-compose。`/`・`/deploy`・`/deploy/zap`）の PR で更新する。イメージの脆弱性は Dependabot のアラートに出ないため、緊急の修正は手動で上げる（deployment-ops スキル）。`@sha256:` のダイジェスト固定は `Dockerfile` の Python ベースだけで、compose のイメージは、ARM64 のマルチアーキテクチャのダイジェストの扱いを確認してから（`node:24` は未固定） |
 | DB（Neon）のバックアップと復元テスト | **要確認（あなたの操作）** | Neon は、履歴（Point-in-time restore）を提供する。保持期間はプランによる。**復元テストは、本番を壊さないよう、ブランチ（Neon の branch）へ復元して行う**。手順: Neon コンソール → Branches → 過去の時刻から新しいブランチを作成 → そのブランチの接続文字列で `alembic current` と主要テーブルの件数を確認 → ブランチを削除。結果（所要時間）を、この表に追記する |
 | 既存の対策との差分の整理 | **実施** | 下の表 |
 
