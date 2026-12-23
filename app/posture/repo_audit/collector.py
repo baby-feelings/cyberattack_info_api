@@ -5,10 +5,9 @@
 """
 import logging
 from collections.abc import Callable
+from dataclasses import dataclass
 from http import HTTPStatus
 from typing import Any
-
-import httpx
 
 from app.core.github.api import MAX_PER_PAGE, GitHubApi
 from app.core.github.repo import GitHubRepo
@@ -20,31 +19,48 @@ logger = logging.getLogger(__name__)
 _UPGRADE_HINT = "upgrade"
 
 
-def _optional_get(api: GitHubApi, path: str, **params: Any) -> tuple[int, Any]:
-    """GET して (ステータス, JSON) を返す。403・404 は例外にせず、そのまま返す。
+# 権限不足・機能が使えないときのステータス（「取得不可」として扱う）
+_UNAVAILABLE_STATUSES = frozenset({HTTPStatus.FORBIDDEN, HTTPStatus.NOT_FOUND})
 
-    `api.get` は、リトライの対象外のステータス（403・404 など）で `HTTPStatusError` を送出するため、
-    ここで受けて、応答を取り出す（受けないと、「取得不可」の判定に到達せず、リポジトリごと失敗になる）。
+
+@dataclass(frozen=True)
+class _Fetched:
+    """1回の取得の結果（ステータスと本文）。"""
+
+    status: int
+    body: Any
+
+    @property
+    def unavailable(self) -> bool:
+        """取得できなかったか（権限不足・機能が使えない）。"""
+        return self.status in _UNAVAILABLE_STATUSES
+
+    @property
+    def message(self) -> str:
+        """GitHub が返した説明の文言（小文字。無ければ空）。"""
+        return str((self.body or {}).get("message", "")).lower()
+
+
+def _fetch(api: GitHubApi, path: str, **params: Any) -> _Fetched:
+    """GET する。403・404 は「取得不可」の結果として返し、それ以外の失敗は例外で伝える。
+
+    回数制限の 403 は、`api.get` が例外にする（権限不足と取り違えると、点検できていない項目を
+    除いたスコアを保存してしまう）。
     """
+    response = api.get(path, params=params or None, allow=_UNAVAILABLE_STATUSES)
     try:
-        response = api.get(path, params=params or None)
-    except httpx.HTTPStatusError as exc:
-        if exc.response.status_code not in (HTTPStatus.FORBIDDEN, HTTPStatus.NOT_FOUND):
+        body = response.json() if response.content else None
+    except ValueError:
+        # エラーの本文は、JSON とは限らない。成功の応答が壊れているときは、失敗として伝える
+        if response.status_code not in _UNAVAILABLE_STATUSES:
             raise
-        response = exc.response
-    if response.status_code in (HTTPStatus.FORBIDDEN, HTTPStatus.NOT_FOUND):
-        try:
-            return response.status_code, response.json()
-        except ValueError:
-            return response.status_code, {}
-    response.raise_for_status()
-    body: Any = response.json() if response.content else None
-    return response.status_code, body
+        body = {}
+    return _Fetched(response.status_code, body)
 
 
-def _list_or_none(api: GitHubApi, path: str) -> list[dict[str, Any]] | None:
-    status, body = _optional_get(api, path, per_page=MAX_PER_PAGE)
-    return None if status in (HTTPStatus.FORBIDDEN, HTTPStatus.NOT_FOUND) else list(body or [])
+def _list_or_none(api: GitHubApi, path: str, **params: Any) -> list[dict[str, Any]] | None:
+    fetched = _fetch(api, path, per_page=MAX_PER_PAGE, **params)
+    return None if fetched.unavailable else list(fetched.body or [])
 
 
 def _ruleset_protection(api: GitHubApi, repo: GitHubRepo, branch: str) -> Any:
@@ -56,11 +72,10 @@ def _ruleset_protection(api: GitHubApi, repo: GitHubRepo, branch: str) -> Any:
     従来の項目名（`required_pull_request_reviews`・`required_status_checks`）に換算する。
     規則が1つも無ければ、未保護。
     """
-    status, body = _optional_get(api, repo.path(f"/rules/branches/{branch}"))
-    unavailable = status in (HTTPStatus.FORBIDDEN, HTTPStatus.NOT_FOUND)
-    if unavailable or not isinstance(body, list) or not body:
+    fetched = _fetch(api, repo.path(f"/rules/branches/{branch}"))
+    if fetched.unavailable or not isinstance(fetched.body, list) or not fetched.body:
         return False
-    types = {str(rule.get("type")) for rule in body if isinstance(rule, dict)}
+    types = {str(rule.get("type")) for rule in fetched.body if isinstance(rule, dict)}
     protection: dict[str, Any] = {}
     if "pull_request" in types:
         protection["required_pull_request_reviews"] = {"via": "ruleset"}
@@ -74,30 +89,29 @@ def _branch_protection(api: GitHubApi, repo: GitHubRepo, branch: str) -> Any:
 
     従来のブランチ保護が無い（未保護）ときは、ルールセットによる保護も調べる。
     """
-    status, body = _optional_get(api, repo.path(f"/branches/{branch}/protection"))
-    if status == HTTPStatus.NOT_FOUND:
+    fetched = _fetch(api, repo.path(f"/branches/{branch}/protection"))
+    if fetched.status == HTTPStatus.NOT_FOUND:
         # 「保護されていない」と「リポジトリが見えない」は、メッセージで区別する
-        message = str((body or {}).get("message", "")).lower()
-        return _ruleset_protection(api, repo, branch) if "not protected" in message else None
-    if status == HTTPStatus.FORBIDDEN:
-        message = str((body or {}).get("message", "")).lower()
-        return "not_enforceable" if _UPGRADE_HINT in message else None
-    return dict(body or {})
+        unprotected = "not protected" in fetched.message
+        return _ruleset_protection(api, repo, branch) if unprotected else None
+    if fetched.status == HTTPStatus.FORBIDDEN:
+        return "not_enforceable" if _UPGRADE_HINT in fetched.message else None
+    return dict(fetched.body or {})
 
 
 def collect(repo: GitHubRepo, default_branch: str) -> dict[str, Any]:
     """1リポジトリの設定を集める。"""
     with repo.api() as api:
-        status, info = _optional_get(api, repo.path(""))
-        repo_info = None if status in (HTTPStatus.FORBIDDEN, HTTPStatus.NOT_FOUND) else dict(info)
+        info = _fetch(api, repo.path(""))
+        repo_info = None if info.unavailable else dict(info.body)
         # Dependabot alerts: 204=有効・404=無効（リポジトリが見えない場合と、区別できない）
-        alerts_status, _ = _optional_get(api, repo.path("/vulnerability-alerts"))
+        alerts_status = _fetch(api, repo.path("/vulnerability-alerts")).status
         vulnerability_alerts: bool | None
         if alerts_status == HTTPStatus.FORBIDDEN:
             vulnerability_alerts = None
         else:
             vulnerability_alerts = alerts_status != HTTPStatus.NOT_FOUND
-        collaborators = _list_or_none(api, repo.path("/collaborators?affiliation=direct"))
+        collaborators = _list_or_none(api, repo.path("/collaborators"), affiliation="direct")
         return {
             "repo": repo_info,
             "vulnerability_alerts": vulnerability_alerts,
