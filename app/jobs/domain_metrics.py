@@ -17,31 +17,23 @@ Web ダッシュボード（と API）が担うため、ここでは扱わない
 （`add_crawl_logged_listener`）。`CACHE_TTL_SECONDS` は、取りこぼしに備えた保険の期限（1日）。
 以前は期限が 1 時間で、1 日 24 回 DB を起こしていた（Issue #741）。
 """
-import logging
-import threading
-import time
-from collections.abc import Iterable
 from datetime import UTC, date, datetime
 from typing import Any
 
 from prometheus_client.core import REGISTRY, GaugeMetricFamily
-from prometheus_client.registry import Collector
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.core.cached_collector import CachedCollector
 from app.core.database import SessionLocal
 from app.crawler_logs.models import CrawlerLog
 from app.crawler_logs.status import CrawlStatus
 from app.crawler_logs.writer import add_crawl_logged_listener
 from app.jobs.secret_expiry import secret_days_left
 
-logger = logging.getLogger(__name__)
-
 # 集計結果をキャッシュする秒数。通常は、クローラーの記録が書かれたときに捨てる。
 # これは取りこぼしに備えた保険で、短くすると Neon を定期的に起こす（Issue #741）
 CACHE_TTL_SECONDS = 24 * 3600
-# 集計に失敗したとき、再び試すまでの秒数（失敗が続いても DB を叩き続けないため）
-RETRY_AFTER_FAILURE_SECONDS = 300
 
 
 def _epoch(moment: datetime) -> float:
@@ -113,37 +105,14 @@ def build_metric_families() -> list[GaugeMetricFamily]:
         ]
 
 
-class DomainMetricsCollector(Collector):
+class DomainMetricsCollector(CachedCollector):
     """DB から求めた指標を、キャッシュ付きで返す Prometheus のコレクタ。"""
 
     def __init__(self, ttl_seconds: float = CACHE_TTL_SECONDS) -> None:
-        self._ttl = ttl_seconds
-        self._lock = threading.Lock()
-        self._families: list[GaugeMetricFamily] = []
-        self._next_refresh = 0.0
+        super().__init__(ttl_seconds)
 
-    def invalidate(self) -> None:
-        """キャッシュを捨てる。DB は読まない（次の収集で、求め直す）。"""
-        with self._lock:
-            self._next_refresh = 0.0
-
-    def describe(self) -> Iterable[GaugeMetricFamily]:
-        """何も宣言しない。登録時に `collect()` が呼ばれ、DB の準備前に集計されるのを防ぐ。"""
-        return []
-
-    def collect(self) -> Iterable[GaugeMetricFamily]:
-        with self._lock:
-            now = time.monotonic()
-            if now >= self._next_refresh:
-                try:
-                    self._families = build_metric_families()
-                    self._next_refresh = now + self._ttl
-                except Exception as exc:
-                    # 集計の失敗で、/metrics 全体（プロセスの CPU・メモリ等）を止めない。
-                    # 直前の結果を返し続け、しばらく後に再び試す
-                    logger.error("Failed to build domain metrics: %s", exc, exc_info=True)
-                    self._next_refresh = now + RETRY_AFTER_FAILURE_SECONDS
-            return list(self._families)
+    def _build(self) -> list[GaugeMetricFamily]:
+        return build_metric_families()
 
 
 _collector: DomainMetricsCollector | None = None

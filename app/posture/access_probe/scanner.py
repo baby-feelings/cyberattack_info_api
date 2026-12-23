@@ -1,7 +1,6 @@
 """アクセスログを読み、日別の集計を保存し、通知する（毎時。Issue #588）。"""
 import logging
 from collections import Counter
-from collections.abc import Iterator
 from datetime import date, timedelta
 from pathlib import Path
 from typing import Any
@@ -12,7 +11,7 @@ from app.core.config import settings
 from app.core.database import SessionLocal
 from app.core.db_utils import now_utc
 from app.posture.access_probe.aggregate import DaySummary, detect_anomalies, summarize
-from app.posture.access_probe.classify import LogHit, parse_line
+from app.posture.access_probe.log_reader import read_hits
 from app.posture.access_probe.models import AccessProbeDaily
 from app.posture.access_probe.notifier import AccessProbeNotifier
 
@@ -20,26 +19,6 @@ logger = logging.getLogger(__name__)
 
 # 急増の比較に使う、直近の日数
 _BASELINE_DAYS = 7
-
-
-def _log_files(path: Path) -> list[Path]:
-    """現在のログと、ローテーション済みのログ（`access-<日時>.log`）。無ければ空。"""
-    if not path.parent.is_dir():
-        return []
-    return sorted(
-        p for p in path.parent.glob(f"{path.stem}*{path.suffix}*")
-        if p.is_file() and p.suffix != ".gz"
-    )
-
-
-def read_hits(path: Path) -> Iterator[LogHit]:
-    """ログ（ローテーション分を含む）から、読み取れた行を順に返す。壊れた行は飛ばす。"""
-    for file in _log_files(path):
-        with file.open(encoding="utf-8", errors="replace") as handle:
-            for line in handle:
-                hit = parse_line(line)
-                if hit is not None:
-                    yield hit
 
 
 def _store_day(db: Session, day: date, summary: DaySummary) -> AccessProbeDaily:
