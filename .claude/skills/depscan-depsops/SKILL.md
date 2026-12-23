@@ -107,7 +107,7 @@ Packagist・Hexは最も精度が低いbest-effort。`collect_source_files`が�
 
 - **`DependencyFinding.repo_visibility`**（`"public"`/`"private"`）: GitHub APIの
   `private`フィールドから`manifests.collect_dependencies`が自動導出し、スキャンのたびに上書き
-  （手動設定不要）
+  （手動設定不要）。値は`RepoVisibility`（`app/core/github/visibility.py`のStrEnum）
 - **`RepoAssetContext`テーブル**（`app/depscan/models.py`）: `is_production`・
   `is_internet_facing`・`importance`（`"high"`/`"medium"`/`"low"`）を管理者が
   `PUT /admin/depscan/assets/{owner}/{repo}`で手動設定（Upsert）。低頻度更新のため
@@ -119,7 +119,8 @@ Packagist・Hexは最も精度が低いbest-effort。`collect_source_files`が�
 
 ## DEPSCAN の説明可能な優先度推薦（Issue #135：priority_reasons、app/depscan/api/priority.py）
 #131・#127（EPSS）・#132（到達可能性）の実装完了を前提に、「なぜその脆弱性の優先度が
-高いと判断されたか」を機械可読な理由コード配列として提示する。
+高いと判断されたか」を機械可読な理由コード配列として提示する。理由コードは`PriorityReason`、
+到達可能性は`Reachability`（どちらも`app/depscan/enums.py`のStrEnum。文字列を直書きしない）。
 
 - `DependencyFinding.cve_ids`（JSON配列）: OSVエントリの`aliases`から`CVE-`始まりの
   IDのみ抽出して保存する（`build_findings`が設定）。OSV ID単独ではKEVテーブルの
