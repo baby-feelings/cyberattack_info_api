@@ -10,7 +10,9 @@ def _v(text: str) -> ImageVersion:
     return version
 
 
-@pytest.mark.parametrize("text", ["latest", "15-alpine", "15", "", "${TAG}", "alpine3.20"])
+@pytest.mark.parametrize("text", ["latest", "15-alpine", "15", "", "${TAG}", "alpine3.20",
+    "2.0.0-rc.1", "2.0.0rc1", "v13.5.0-beta1", "1.0.0-preview", "1.0.0-alpha.2",
+])
 def test_unpinned_tags_are_not_versions(text):
     assert ImageVersion.parse(text) is None
 

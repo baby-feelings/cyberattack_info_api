@@ -13,7 +13,7 @@ class ImageState(StrEnum):
     OUTDATED = "outdated"  # 要更新
     OK = "ok"  # 確認した範囲で、要更新の版は無い
     UNMONITORED = "unmonitored"  # 監視できない（対応表に無い・版が固定されていない）
-    UNKNOWN = "unknown"  # リリース情報を取得できず、まだ一度も判定できていない
+    UNKNOWN = "unknown"  # 確認できていない（取得の失敗・使用中の版が取得した範囲に無い）
 
 
 @dataclass(frozen=True)
@@ -54,7 +54,8 @@ class SecurityNotesHistory(ReleaseHistory):
     def assess(self, current: ImageVersion) -> Assessment:
         fixes = [r for r in self._released_after(current) if r.is_security]
         if not fixes:
-            return Assessment(ImageState.OK)
+            # 使用中の版が一覧に無いと、取得した範囲より前の修正を見落とし得るため、問題なしとしない
+            return Assessment(ImageState.OK if self._published_on(current) else ImageState.UNKNOWN)
         recommended = self._recommend(current, fixes)
         cves = {c for r in fixes if r.version <= recommended.version for c in r.cves}
         return Assessment(
@@ -62,13 +63,20 @@ class SecurityNotesHistory(ReleaseHistory):
         )
 
     def _released_after(self, current: ImageVersion) -> list[Release]:
-        """使用中より新しく、後の日に公開されたリリース。
+        """使用中より新しいリリース。別の系列は、使用中の版より後の日に公開されたものだけ。
 
-        同じ日に複数の系列へ同じ修正が出るため、日付も見る（版だけで比べると、修正済みの版を
+        同じ日に複数の系列へ同じ修正が出るため、別の系列は日付も見る（版だけで比べると、修正済みの版を
         「要更新」と誤る）。使用中の版が一覧に無ければ（古くて載っていないなど）、版だけで比べる。
         """
-        published = next((r.published_on for r in self.releases if r.version == current), date.min)
-        return [r for r in self.releases if r.version > current and r.published_on > published]
+        published = self._published_on(current) or date.min
+        return [
+            r for r in self.releases
+            if r.version > current
+            and (r.version.series == current.series or r.published_on > published)
+        ]
+
+    def _published_on(self, version: ImageVersion) -> date | None:
+        return next((r.published_on for r in self.releases if r.version == version), None)
 
     def _recommend(self, current: ImageVersion, fixes: list[Release]) -> Release:
         """同じ系列に修正があればその系列の最新、無ければ全体の最新。"""

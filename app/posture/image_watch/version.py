@@ -6,6 +6,8 @@ from functools import total_ordering
 # 先頭の `v` は任意。末尾の `-alpine` などの派生の名前は、版の比較に使わない
 _VERSION_RE = re.compile(r"v?(\d{1,5}(?:\.\d{1,5}){1,3})(?![\d.])")
 # 同じ版に後から足される修正版（例: Grafana の `12.0.1+security-01`。イメージのタグは `-`）
+# 試験版（`2.0.0-rc.1` など）。正式版と同じ版と見なすと、正式版での修正に気づけない
+_PRERELEASE_RE = re.compile(r"[-.]?(?:alpha|beta|rc|preview)", re.IGNORECASE)
 _SECURITY_BUILD_RE = re.compile(r"[+-]security-(\d{1,3})")
 
 
@@ -19,9 +21,9 @@ class ImageVersion:
 
     @classmethod
     def parse(cls, text: str) -> "ImageVersion | None":
-        """タグ・リリース名を版として読む。`latest`・`15-alpine` のように読めなければ None。"""
+        """タグ・リリース名を版として読む。`latest`・`15-alpine` や試験版は None。"""
         match = _VERSION_RE.match(text)
-        if match is None:
+        if match is None or _PRERELEASE_RE.match(text, match.end()):
             return None
         build = _SECURITY_BUILD_RE.match(text, match.end())
         return cls(

@@ -59,6 +59,18 @@ def test_newer_release_without_security_notes_is_ok():
     assert result.recommended is None
 
 
+def test_same_day_fix_in_the_same_series_is_reported():
+    # 公開した日のうちに、同じ系列で緊急の修正が出ることがある（ほかの系列の同日の公開とは違う）
+    history = SecurityNotesHistory((_r("1.0.1", 9, security=True), _r("1.0.0", 9)))
+    assert history.assess(_v("1.0.0")).state is ImageState.OUTDATED
+
+
+def test_version_missing_from_the_list_is_not_reported_as_ok():
+    # 取得した範囲より古い版・実在しない版は、修正の有無を確かめきれない
+    history = SecurityNotesHistory((_r("1.1.0", 9), _r("1.0.0", 1)))
+    assert history.assess(_v("0.9.0")).state is ImageState.UNKNOWN
+
+
 def test_latest_version_is_ok():
     assert GRAFANA.assess(_v("13.4.1")).state is ImageState.OK
 

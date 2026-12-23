@@ -20,8 +20,6 @@ from app.runtimes.eol_client import ENDOFLIFE_URL, parse_iso_date
 
 _CVE_RE = re.compile(r"\bCVE-\d{4}-\d{4,}\b", re.IGNORECASE)
 _SECURITY_RE = re.compile(r"\bsecurity\b", re.IGNORECASE)
-# GitHub の prerelease の印が付いていない、試験版のタグ
-_PRERELEASE_TAG_RE = re.compile(r"\d-?(?:alpha|beta|rc|preview)", re.IGNORECASE)
 
 
 class ReleaseFetchError(Exception):
@@ -66,13 +64,9 @@ class GitHubReleaseSource(ReleaseSource):
     @staticmethod
     def _to_release(item: dict[str, Any]) -> Release | None:
         """安定版のリリースだけを変換する。試験版・下書き・版の読めないものは None。"""
-        tag = item["tag_name"]
-        version = ImageVersion.parse(tag)
+        version = ImageVersion.parse(item["tag_name"])
         published_on = parse_iso_date(item["published_at"])
-        if (
-            item["draft"] or item["prerelease"] or _PRERELEASE_TAG_RE.search(tag)
-            or version is None or published_on is None
-        ):
+        if item["draft"] or item["prerelease"] or version is None or published_on is None:
             return None
         notes = item["body"] or ""
         cves = tuple(sorted({c.upper() for c in _CVE_RE.findall(notes)}))
