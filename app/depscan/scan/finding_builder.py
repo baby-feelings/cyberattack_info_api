@@ -6,6 +6,7 @@ from typing import Any
 import httpx
 
 from app.core.db_utils import now_utc
+from app.core.findings.severity import Severity
 from app.core.osv_client import (
     fetch_vuln_by_id,
     is_malicious_advisory,
@@ -133,7 +134,7 @@ class FindingBuilder:
                 severity, cvss_score = parse_severity(vuln)
                 if is_malicious_advisory(osv_id):
                     # 悪意あるパッケージには CVSS が付かない。実害が既に起きうるため最上位にする
-                    severity = "CRITICAL"
+                    severity = Severity.CRITICAL
                 shared = {
                     "ecosystem": ecosystem,
                     "package_name": package_name,

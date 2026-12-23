@@ -12,6 +12,7 @@ Slack で知らせる。初回（基準が無い）は、SHA を記録するだ�
 対象は、既定ブランチ（他のブランチの push は、見ない）。
 """
 import logging
+from http import HTTPStatus
 from typing import Any
 
 import httpx
@@ -41,7 +42,7 @@ def _head_sha(repo: GitHubRepo, branch: str) -> str | None:
     """既定ブランチの先頭の SHA（空のリポジトリ・ブランチが無いときは None）。"""
     with repo.api() as api:
         response = api.get(repo.path(f"/commits/{branch}"))
-    if response.status_code in (404, 409):
+    if response.status_code in (HTTPStatus.NOT_FOUND, HTTPStatus.CONFLICT):
         return None
     response.raise_for_status()
     return str(response.json()["sha"])
@@ -53,7 +54,7 @@ def _compare(repo: GitHubRepo, base: str, head: str) -> dict[str, Any] | None:
         response = api.get(
             repo.path(f"/compare/{base}...{head}"), params={"per_page": _MAX_COMMITS},
         )
-    if response.status_code == 404:
+    if response.status_code == HTTPStatus.NOT_FOUND:
         return None
     response.raise_for_status()
     return dict(response.json())

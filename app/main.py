@@ -12,7 +12,6 @@ from apscheduler.schedulers.background import BackgroundScheduler
 from fastapi import Depends, FastAPI, Security
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
-from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.auth.api_key import API_KEY_HEADER, require_public_api_key
@@ -37,7 +36,7 @@ from app.depscan.export.sbom_router import router as depscan_sbom_router
 from app.depscan.inventory.router import router as depscan_inventory_router
 from app.depsops.router import admin_router as depsops_admin_router
 from app.depsops.router import router as depsops_router
-from app.jobs.domain_metrics import register_domain_metrics
+from app.jobs.domain_metrics import DomainMetricsCollector
 from app.jobs.repo_cleanup_router import admin_router as repo_cleanup_admin_router
 from app.jobs.scheduler_jobs import build_scheduled_jobs, register_jobs
 from app.jobs.user_crawl_router import admin_router as user_crawl_admin_router
@@ -48,7 +47,7 @@ from app.mcp_server.oauth.routes import mount_oauth_routes
 from app.mcp_server.server import McpServer
 from app.osv.router import admin_router as osv_admin_router
 from app.osv.router import router as osv_router
-from app.posture.access_probe.metrics import register_attack_metrics
+from app.posture.access_probe.metrics import AttackMetricsCollector
 from app.posture.access_probe.router import admin_router as access_probe_admin_router
 from app.posture.access_probe.router import router as access_probe_router
 from app.posture.audit.recorder import AuditMiddleware
@@ -88,20 +87,6 @@ scheduler = BackgroundScheduler()
 mcp_server = McpServer()
 
 
-def _drop_scan_results_table(db_engine) -> None:
-    """scan_results テーブルを削除する（スキャン機能廃止に伴うクリーンアップ）。
-
-    DDL 競合や権限不足で失敗してもサービス起動を止めないようベストエフォートで実行する。
-    """
-    try:
-        with db_engine.connect() as conn:
-            conn.execute(text("DROP TABLE IF EXISTS scan_results"))
-            conn.commit()
-        logger.info("scan_results table dropped (scan feature removed)")
-    except SQLAlchemyError as exc:
-        logger.warning("Could not drop scan_results table: %s", exc)
-
-
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """アプリの起動・終了時に実行するライフサイクル処理。"""
@@ -110,7 +95,6 @@ async def lifespan(app: FastAPI):
 
     # DB テーブルを自動作成（存在しない場合のみ）
     Base.metadata.create_all(bind=engine)
-    _drop_scan_results_table(engine)
     logger.info("Database tables created/verified")
 
     register_jobs(scheduler, build_scheduled_jobs())
@@ -206,8 +190,8 @@ app.include_router(audit_router)
 app.include_router(user_crawl_admin_router)
 app.include_router(repo_cleanup_admin_router)
 app.include_router(metrics_router)
-register_domain_metrics()  # DB から求める指標（/metrics に載る）
-register_attack_metrics()  # アクセスログから求める、攻撃試行の指標（DB は使わない）
+DomainMetricsCollector.register()  # DB から求める指標（/metrics に載る）
+AttackMetricsCollector.register()  # アクセスログから求める、攻撃試行の指標（DB は使わない）
 app.include_router(taxii_router)
 # リモート MCP サーバー（POST /mcp。認証は McpAuthMiddleware）
 mcp_server.mount(app)

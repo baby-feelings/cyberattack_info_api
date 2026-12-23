@@ -26,6 +26,10 @@ from app.osv.packages import POPULAR_PACKAGES
 
 logger = logging.getLogger(__name__)
 
+# 1 件の脆弱性に保存する、参考リンクと影響バージョンの上限（DB の容量を抑えるため）
+_MAX_REFERENCES = 5
+_MAX_AFFECTED_VERSIONS = 30
+
 
 def _parse_osv_datetime(value: Any) -> datetime | None:
     """OSV の ISO8601 日時文字列（末尾 `Z` 可）をパースする。未設定・不正な値は None。"""
@@ -47,8 +51,9 @@ def _vuln_common_fields(vuln: dict[str, Any], modified: datetime) -> dict[str, A
         "details": (vuln.get("details") or None),
         "severity": severity,
         "cvss_score": cvss_score,
-        # 参考リンクは最大 5 件に制限
-        "references": [r["url"] for r in (vuln.get("references") or []) if r.get("url")][:5],
+        "references": [
+            r["url"] for r in (vuln.get("references") or []) if r.get("url")
+        ][:_MAX_REFERENCES],
         # 公開日時をパース（失敗時は modified で代替）
         "published": _parse_osv_datetime(vuln.get("published")) or modified,
         "modified": modified,
@@ -79,8 +84,7 @@ def _build_records(
             **common,
             "ecosystem": pkg_eco,
             "package_name": pkg_name,
-            # 影響バージョンは最大 30 件に制限
-            "affected_versions": (affected.get("versions") or [])[:30],
+            "affected_versions": (affected.get("versions") or [])[:_MAX_AFFECTED_VERSIONS],
             "fixed_versions": extract_fixed_versions(affected),
         })
 

@@ -1,6 +1,7 @@
 """監査ログの記録（関数と、ミドルウェア）・保持期間を過ぎた記録の削除。"""
 import logging
 from datetime import timedelta
+from http import HTTPStatus
 from typing import Any
 
 from starlette.concurrency import run_in_threadpool
@@ -22,11 +23,11 @@ _MAX_ACTION_LENGTH = 200
 
 def outcome_of(status: int | None) -> str:
     """HTTP ステータスから、記録する結果を決める。"""
-    if status in (401, 403):
+    if status in (HTTPStatus.UNAUTHORIZED, HTTPStatus.FORBIDDEN):
         return "denied"
-    if status == 429:
+    if status == HTTPStatus.TOO_MANY_REQUESTS:
         return "throttled"
-    if status is not None and status >= 500:
+    if status is not None and status >= HTTPStatus.INTERNAL_SERVER_ERROR:
         return "error"
     return "ok"
 

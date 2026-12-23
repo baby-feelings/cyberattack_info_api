@@ -6,6 +6,7 @@
 """
 from typing import Any
 
+from app.core.findings.severity import Severity
 from app.core.notifications import recipients as recipient_resolver
 from app.core.notifications.base import Notifier, overflow_lines
 from app.core.notifications.dashboard_links import CODE_ALERTS, SECRET_ROTATION_GUIDE_URL
@@ -35,7 +36,7 @@ class GithubAlertNotifier(Notifier):
 
     def build_message(self) -> str:
         # 有効（まだ使える）なシークレットを先に出す
-        ordered = sorted(self._alerts, key=lambda a: a.get("severity") != "CRITICAL")
+        ordered = sorted(self._alerts, key=lambda a: a.get("severity") != Severity.CRITICAL)
         lines = [
             f":rotating_light: *GitHub が、リポジトリにシークレットの漏えいを検知しました"
             f"（{len(ordered)}件）*",

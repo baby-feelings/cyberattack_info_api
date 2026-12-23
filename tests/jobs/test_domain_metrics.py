@@ -139,7 +139,7 @@ class TestInvalidation:
 
     def test_registration_listens_to_crawler_log_writes(self, db_session):
         """クローラーの記録が書かれると、登録済みのコレクタが次の収集で、最新の結果を求め直す。"""
-        collector = domain_metrics.register_domain_metrics()
+        collector = DomainMetricsCollector.register()
         collector._next_refresh = float("inf")  # キャッシュが有効な状態にする
         with patch("app.crawler_logs.writer.SessionLocal", TestSessionLocal):
             write_crawler_log("KEV", "success", _T0, _T1)
@@ -157,15 +157,15 @@ class TestRegistration:
 
     def test_registration_is_idempotent(self):
         """何度呼んでも、同じ指標名の重複登録（ValueError）にならない。"""
-        first = domain_metrics.register_domain_metrics()
-        assert domain_metrics.register_domain_metrics() is first
+        first = DomainMetricsCollector.register()
+        assert DomainMetricsCollector.register() is first
 
 
 class TestMetricsEndpoint:
     def test_exposes_domain_metrics_through_the_endpoint(self, client, db_session):
         _log(db_session, "KEV", inserted=5)
         # 登録済みのコレクタは結果をキャッシュするため、他のテストで作られた古い結果を捨てる
-        domain_metrics.register_domain_metrics()._next_refresh = 0.0
+        DomainMetricsCollector.register()._next_refresh = 0.0
         with patch("app.core.metrics.settings.METRICS_API_KEY", "secret-metrics-key"):
             res = client.get("/metrics", headers={"Authorization": "Bearer secret-metrics-key"})
         assert res.status_code == 200

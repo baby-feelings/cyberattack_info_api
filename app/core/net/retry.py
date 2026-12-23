@@ -16,6 +16,9 @@ from prometheus_client import Counter
 
 logger = logging.getLogger(__name__)
 
+# レート制限を表すステータス（GitHub は、レート制限にも 403 を返す）
+_RATE_LIMIT_STATUS_CODES = (HTTPStatus.TOO_MANY_REQUESTS, HTTPStatus.FORBIDDEN)
+
 # 外部APIへのHTTPタイムアウト（秒）。各クライアントで同じ値を直書きしない
 HTTP_TIMEOUT_SECONDS = 30.0
 HTTP_BULK_TIMEOUT_SECONDS = 60.0  # OSVのバッチ取得など、応答が重いもの
@@ -123,7 +126,8 @@ def request_with_retry(
                 raise
             last_exc = exc
             delay = _retry_delay(exc.response, attempt, base_delay)
-            reason = "rate_limited" if exc.response.status_code in (429, 403) else "transient_error"
+            limited = exc.response.status_code in _RATE_LIMIT_STATUS_CODES
+            reason = "rate_limited" if limited else "transient_error"
         except httpx.TransportError as exc:
             last_exc = exc
             delay = base_delay * (2 ** attempt)
