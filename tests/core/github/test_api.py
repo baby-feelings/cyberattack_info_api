@@ -5,6 +5,7 @@ import httpx
 import pytest
 
 from app.core.github.api import GITHUB_API_BASE, GitHubApi, github_headers
+from tests.github_transport import github_responds
 
 
 def _client_cm(client: MagicMock) -> MagicMock:
@@ -33,6 +34,31 @@ class TestGithubHeaders:
         assert headers["Authorization"] == "Bearer tok"
         assert headers["Accept"] == "application/vnd.github+json"
         assert headers["X-GitHub-Api-Version"] == "2022-11-28"
+
+
+class TestGetAllow:
+    """`allow` に挙げたステータスは、例外にせず応答として返す。"""
+
+    @staticmethod
+    def _get(status: int, headers: dict[str, str] | None = None, **kwargs) -> httpx.Response:
+        with (
+            github_responds(lambda _: httpx.Response(status, headers=headers)),
+            GitHubApi("t") as api,
+        ):
+            return api.get("/x", **kwargs)
+
+    def test_returns_only_the_allowed_statuses(self):
+        assert self._get(404, allow={404}).status_code == 404
+        for kwargs in ({}, {"allow": {409}}):
+            with pytest.raises(httpx.HTTPStatusError):
+                self._get(404, **kwargs)
+
+    def test_rate_limited_403_is_an_error_even_if_allowed(self):
+        """レート制限を「権限がない」と取り違えない。"""
+        limited = {"X-RateLimit-Remaining": "0"}
+        with patch("app.core.net.retry.time.sleep"), pytest.raises(httpx.HTTPStatusError):
+            self._get(403, headers=limited, allow={403})
+        assert self._get(403, allow={403}).status_code == 403
 
 
 class TestGitHubApi:

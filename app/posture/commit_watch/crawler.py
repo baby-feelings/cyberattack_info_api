@@ -29,6 +29,9 @@ from app.posture.commit_watch.notifier import CommitWatchNotifier
 
 logger = logging.getLogger(__name__)
 
+# 先頭のコミットが無いことを示すステータス（ブランチが無い・空のリポジトリ）
+_NO_HEAD_STATUSES = frozenset({HTTPStatus.NOT_FOUND, HTTPStatus.CONFLICT})
+
 # 通知の種類
 KIND_COMMIT = "commit"                    # 見慣れないコミッター・危険な変更
 KIND_REWRITTEN = "history_rewritten"      # 履歴の書き換え（force push の兆候）
@@ -41,10 +44,9 @@ _MAX_COMMITS = 100
 def _head_sha(repo: GitHubRepo, branch: str) -> str | None:
     """既定ブランチの先頭の SHA（空のリポジトリ・ブランチが無いときは None）。"""
     with repo.api() as api:
-        response = api.get(repo.path(f"/commits/{branch}"))
-    if response.status_code in (HTTPStatus.NOT_FOUND, HTTPStatus.CONFLICT):
+        response = api.get(repo.path(f"/commits/{branch}"), allow=_NO_HEAD_STATUSES)
+    if response.status_code in _NO_HEAD_STATUSES:
         return None
-    response.raise_for_status()
     return str(response.json()["sha"])
 
 
@@ -53,10 +55,10 @@ def _compare(repo: GitHubRepo, base: str, head: str) -> dict[str, Any] | None:
     with repo.api() as api:
         response = api.get(
             repo.path(f"/compare/{base}...{head}"), params={"per_page": _MAX_COMMITS},
+            allow={HTTPStatus.NOT_FOUND},
         )
     if response.status_code == HTTPStatus.NOT_FOUND:
         return None
-    response.raise_for_status()
     return dict(response.json())
 
 

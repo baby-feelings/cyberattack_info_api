@@ -10,11 +10,13 @@ os.environ.setdefault("DATABASE_URL", "sqlite:///./test.db")
 os.environ.setdefault("API_KEY", "test-api-key-for-pytest")
 os.environ.setdefault("ENVIRONMENT", "development")
 
+from app.core.github.repo import GitHubRepo  # noqa: E402
 from app.posture.commit_watch import analysis  # noqa: E402
 from app.posture.commit_watch.crawler import _CommitWatchJob, inspect_repo  # noqa: E402
 from app.posture.commit_watch.crawler import _head_sha as head_sha  # noqa: E402
 from app.posture.commit_watch.models import CommitWatchState  # noqa: E402
 from app.posture.commit_watch.notifier import CommitWatchNotifier  # noqa: E402
+from tests.github_transport import github_responds  # noqa: E402
 
 HEADERS = {"X-API-KEY": "test-api-key-for-pytest"}
 SINCE = datetime(2026, 10, 30, tzinfo=UTC)
@@ -125,18 +127,16 @@ class TestSpoofResistance:
 
 
 class TestInspectRepo:
-    def _repo(self, commits, details=None, status="ahead", total=None, compare_404=False):
+    def _repo(self, commits, details=None, status="ahead", total=None):
         repo = MagicMock()
         repo.full_name = "o/r"
         repo.path.side_effect = lambda s: f"/repos/o/r{s}"
         api = MagicMock()
         repo.api.return_value.__enter__.return_value = api
 
-        def get(path, params=None):
+        def get(path, params=None, allow=()):
             resp = MagicMock(status_code=200)
             if "/compare/" in path:
-                if compare_404:
-                    resp.status_code = 404
                 resp.json.return_value = {"status": status, "commits": commits,
                                           "total_commits": total if total is not None else len(commits)}
             else:
@@ -205,10 +205,15 @@ class TestInspectRepo:
         assert alert["incomplete"] is True and alert["touches_workflow"] is True
 
     def test_a_rewritten_history_is_reported_as_a_force_push(self):
-        for kwargs in ({"status": "diverged"}, {"status": "behind"}, {"compare_404": True}):
+        for kwargs in ({"status": "diverged"}, {"status": "behind"}):
             [alert] = self._inspect(self._repo([], **kwargs))
             assert alert["kind"] == "history_rewritten" and alert["sha"] == "ccccccc"
             assert "bbbbbbb" in alert["title"]
+
+    def test_a_vanished_baseline_is_reported_as_a_force_push(self):
+        with github_responds(lambda _: httpx.Response(404, json={"message": "Not Found"})):
+            [alert] = self._inspect(GitHubRepo("o", "r", "t"))
+        assert alert["kind"] == "history_rewritten" and alert["repo_full_name"] == "o/r"
 
     def test_backdated_commits_cannot_hide_because_the_range_is_by_sha(self):
         old = _commit(sha="8" * 40, login="mallory")
@@ -270,6 +275,24 @@ class TestJob:
         assert counters.inserted == 0
         assert db_session.query(CommitWatchState).one().last_sha == "b" * 40
 
+    def test_a_vanished_baseline_is_reported_once_and_then_advances(self, db_session):
+        """前回の SHA が GitHub から消えても、知らせたうえで基準を進める（毎回失敗し続けない）。"""
+        db_session.add(CommitWatchState(repo_full_name="u/app", last_sha="b" * 40, checked_at=SINCE))
+        db_session.commit()
+
+        def github(request):
+            if "/compare/" in request.url.path:
+                return httpx.Response(404, json={"message": "Not Found"})
+            return httpx.Response(200, json={"sha": "c" * 40})
+
+        job = _CommitWatchJob()
+        with patch("app.posture.commit_watch.crawler.list_target_repos", return_value=[{"full_name": "u/app"}]), \
+             github_responds(github):
+            job.execute(db_session, MagicMock(inserted=0, deleted=0))
+
+        assert [a["kind"] for a in job.alerts] == ["history_rewritten"]
+        assert db_session.query(CommitWatchState).one().last_sha == "c" * 40
+
     def test_an_empty_repository_is_skipped(self, db_session):
         _, counters, _ = self._run(db_session, [{"full_name": "u/empty"}], head=None)
         assert counters.inserted == 0 and db_session.query(CommitWatchState).count() == 0
@@ -297,17 +320,14 @@ class TestJob:
 
 
 class TestHeadSha:
-    def _repo(self, status, body=None):
-        repo = MagicMock()
-        repo.path.side_effect = lambda s: s
-        repo.api.return_value.__enter__.return_value.get.return_value = MagicMock(
-            status_code=status, json=MagicMock(return_value=body or {}))
-        return repo
+    def _head(self, status, body=None):
+        with github_responds(lambda _: httpx.Response(status, json=body or {})):
+            return head_sha(GitHubRepo("o", "r", "t"), "main")
 
     def test_returns_the_sha_or_none_for_missing_branches(self):
-        assert head_sha(self._repo(200, {"sha": "abc"}), "main") == "abc"
-        assert head_sha(self._repo(404), "main") is None
-        assert head_sha(self._repo(409), "main") is None
+        assert self._head(200, {"sha": "abc"}) == "abc"
+        assert self._head(404) is None
+        assert self._head(409) is None
 
 
 class TestNotifier:
