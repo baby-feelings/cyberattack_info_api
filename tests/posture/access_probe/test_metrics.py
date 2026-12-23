@@ -15,7 +15,6 @@ from app.posture.access_probe.log_reader import AccessLogMissingError
 from app.posture.access_probe.metrics import (
     AttackMetricsCollector,
     build_attack_families,
-    register_attack_metrics,
 )
 
 NOW = datetime(2026, 12, 23, 12, 0, tzinfo=UTC)
@@ -134,11 +133,11 @@ class TestCollector:
             assert AttackMetricsCollector().collect()
 
     def test_registration_is_idempotent(self):
-        assert register_attack_metrics() is register_attack_metrics()
+        assert AttackMetricsCollector.register() is AttackMetricsCollector.register()
 
     def test_exposed_through_the_metrics_endpoint(self, client, tmp_path):
         log = _write(tmp_path, _line(ago=NOW - datetime.now(UTC)))
-        collector = register_attack_metrics()
+        collector = AttackMetricsCollector.register()
         collector.invalidate()
         with (
             patch.object(settings, "ACCESS_LOG_PATH", str(log)),

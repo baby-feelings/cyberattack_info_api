@@ -5,6 +5,7 @@ import {
 } from '../../api/client'
 import { useFetched } from '../../hooks/useFetched'
 import { useWatchKeywords } from '../../hooks/useWatchKeywords'
+import { countBySeverity } from '../shared/countBySeverity'
 import { useKeywordCounts } from '../shared/useKeywordCounts'
 
 const PER_PAGE = 30
@@ -91,8 +92,8 @@ export function useOsvData() {
   const totalPages = result ? Math.ceil(result.total / PER_PAGE) : 0
 
   // 重要度別カウントをヘッダーに表示
-  const critCount = stats?.severities.find(s => s.severity === 'CRITICAL')?.count ?? 0
-  const highCount = stats?.severities.find(s => s.severity === 'HIGH')?.count ?? 0
+  const critCount = countBySeverity(stats?.severities, 'CRITICAL')
+  const highCount = countBySeverity(stats?.severities, 'HIGH')
 
   return {
     ecosystem, severity, search, sortBy, period, page, setPage,

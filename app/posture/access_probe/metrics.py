@@ -15,7 +15,7 @@ from enum import StrEnum
 from http import HTTPStatus
 from pathlib import Path
 
-from prometheus_client.core import REGISTRY, GaugeMetricFamily
+from prometheus_client.core import GaugeMetricFamily
 
 from app.core.cached_collector import CachedCollector
 from app.core.config import settings
@@ -97,20 +97,7 @@ class AttackMetricsCollector(CachedCollector):
     # 古い件数を出し続けると、安全だと誤解するため、失敗したら「データなし」にする
     keep_result_on_failure = False
 
-    def __init__(self, ttl_seconds: float = REFRESH_SECONDS) -> None:
-        super().__init__(ttl_seconds)
+    default_ttl_seconds = REFRESH_SECONDS
 
     def _build(self) -> list[GaugeMetricFamily]:
         return build_attack_families(Path(settings.ACCESS_LOG_PATH), now_utc())
-
-
-_collector: AttackMetricsCollector | None = None
-
-
-def register_attack_metrics() -> AttackMetricsCollector:
-    """コレクタを Prometheus の既定のレジストリへ登録する（何度呼んでも、1回だけ登録する）。"""
-    global _collector
-    if _collector is None:
-        _collector = AttackMetricsCollector()
-        REGISTRY.register(_collector)
-    return _collector

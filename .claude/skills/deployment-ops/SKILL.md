@@ -313,10 +313,6 @@ Issue #227でダッシュボードからのユーザー別登録方式（`UserAc
 | `.env.production` | 本番設定（Neon PostgreSQL） | ❌ gitignore |
 | `.env.test` | テスト実行用 | ❌ gitignore |
 
-## lifespan の scan_results テーブル削除はベストエフォート
-旧スキャン機能廃止に伴い、起動時に `DROP TABLE IF EXISTS scan_results` を実行しているが、
-DDL 競合や権限不足で失敗してもサービスを止めないよう `try/except SQLAlchemyError` で囲んである。
-
 ## 依存パッケージの脆弱性スキャン（OSV-Scanner / pip-audit）とセキュリティピン留め
 **OSV-Scannerの落とし穴（2026-10に判明）**: ①`osv-scanner-pr.yml`が呼ぶ再利用ワークフローは最上位で
 `security-events: write`を要求するため、呼び出し側が許可していないと`startup_failure`（ワークフローが起動

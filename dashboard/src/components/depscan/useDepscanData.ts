@@ -9,6 +9,7 @@ import {
 import { summarizeRepos } from './repoSummary'
 import type { DepscanSort } from './DepscanSortSelector'
 import { useFetched } from '../../hooks/useFetched'
+import { countBySeverity } from '../shared/countBySeverity'
 import { useFindingFilters } from '../shared/useFindingFilters'
 
 const PER_PAGE = 30
@@ -142,8 +143,8 @@ export function useDepscanData(authToken?: string) {
   const totalPages = Math.ceil(groups.length / PER_PAGE)
   const pageGroups = groups.slice((page - 1) * PER_PAGE, page * PER_PAGE)
 
-  const critCount = stats?.severities.find(s => s.severity === 'CRITICAL')?.count ?? 0
-  const highCount = stats?.severities.find(s => s.severity === 'HIGH')?.count ?? 0
+  const critCount = countBySeverity(stats?.severities, 'CRITICAL')
+  const highCount = countBySeverity(stats?.severities, 'HIGH')
 
   return {
     owner, severity, showResolved, showExcepted, operating, sortBy, handleSort, page, setPage,

@@ -8,8 +8,9 @@ import threading
 import time
 from abc import abstractmethod
 from collections.abc import Iterable
+from typing import ClassVar, Self, cast
 
-from prometheus_client.core import GaugeMetricFamily
+from prometheus_client.core import REGISTRY, GaugeMetricFamily
 from prometheus_client.registry import Collector
 
 logger = logging.getLogger(__name__)
@@ -24,8 +25,13 @@ class CachedCollector(Collector):
     # 失敗したとき、直前の結果を返し続けるか。False なら空（Grafana では「データなし」）にする
     keep_result_on_failure = True
 
-    def __init__(self, ttl_seconds: float) -> None:
-        self._ttl = ttl_seconds
+    # 結果を使い回す秒数の既定値
+    default_ttl_seconds: ClassVar[float]
+    # 登録済みのコレクタ（クラスごとに 1 つ。同じ指標名の重複登録を防ぐ）
+    _registered: ClassVar[dict[type["CachedCollector"], "CachedCollector"]] = {}
+
+    def __init__(self, ttl_seconds: float | None = None) -> None:
+        self._ttl = self.default_ttl_seconds if ttl_seconds is None else ttl_seconds
         self._lock = threading.Lock()
         self._families: list[GaugeMetricFamily] = []
         self._next_refresh = 0.0
@@ -33,6 +39,20 @@ class CachedCollector(Collector):
     @abstractmethod
     def _build(self) -> list[GaugeMetricFamily]:
         """指標を求める。"""
+
+    def _on_registered(self) -> None:
+        """初めて登録されたときの処理（必要なサブクラスだけが上書きする）。"""
+
+    @classmethod
+    def register(cls) -> Self:
+        """Prometheus の既定のレジストリへ登録する（何度呼んでも、1回だけ登録する）。"""
+        collector = CachedCollector._registered.get(cls)
+        if collector is None:
+            collector = cls()
+            REGISTRY.register(collector)
+            CachedCollector._registered[cls] = collector
+            collector._on_registered()
+        return cast(Self, collector)
 
     def invalidate(self) -> None:
         """キャッシュを捨てる。集計元は読まない（次の収集で、求め直す）。"""

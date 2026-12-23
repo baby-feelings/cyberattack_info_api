@@ -17,15 +17,16 @@ Web ダッシュボード（と API）が担うため、ここでは扱わない
 （`add_crawl_logged_listener`）。`CACHE_TTL_SECONDS` は、取りこぼしに備えた保険の期限（1日）。
 以前は期限が 1 時間で、1 日 24 回 DB を起こしていた（Issue #741）。
 """
-from datetime import UTC, date, datetime
+from datetime import date
 from typing import Any
 
-from prometheus_client.core import REGISTRY, GaugeMetricFamily
+from prometheus_client.core import GaugeMetricFamily
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.cached_collector import CachedCollector
 from app.core.database import SessionLocal
+from app.core.db_utils import as_utc
 from app.crawler_logs.models import CrawlerLog
 from app.crawler_logs.status import CrawlStatus
 from app.crawler_logs.writer import add_crawl_logged_listener
@@ -34,11 +35,6 @@ from app.jobs.secret_expiry import secret_days_left
 # 集計結果をキャッシュする秒数。通常は、クローラーの記録が書かれたときに捨てる。
 # これは取りこぼしに備えた保険で、短くすると Neon を定期的に起こす（Issue #741）
 CACHE_TTL_SECONDS = 24 * 3600
-
-
-def _epoch(moment: datetime) -> float:
-    """日時を UNIX 時間にする。タイムゾーンが無い日時（SQLite）は UTC として扱う。"""
-    return (moment if moment.tzinfo else moment.replace(tzinfo=UTC)).timestamp()
 
 
 def _crawler_families(db: Session) -> list[GaugeMetricFamily]:
@@ -61,7 +57,7 @@ def _crawler_families(db: Session) -> list[GaugeMetricFamily]:
         family(
             "crawler_last_run_timestamp_seconds",
             "直近のクローラー実行が完了した時刻（UNIX時間）。値の陳腐化検知に使う",
-            lambda r: _epoch(r.finished_at),
+            lambda r: as_utc(r.finished_at).timestamp(),
         ),
         family(
             "crawler_last_run_duration_seconds",
@@ -108,22 +104,11 @@ def build_metric_families() -> list[GaugeMetricFamily]:
 class DomainMetricsCollector(CachedCollector):
     """DB から求めた指標を、キャッシュ付きで返す Prometheus のコレクタ。"""
 
-    def __init__(self, ttl_seconds: float = CACHE_TTL_SECONDS) -> None:
-        super().__init__(ttl_seconds)
+    default_ttl_seconds = CACHE_TTL_SECONDS
 
     def _build(self) -> list[GaugeMetricFamily]:
         return build_metric_families()
 
-
-_collector: DomainMetricsCollector | None = None
-
-
-def register_domain_metrics() -> DomainMetricsCollector:
-    """コレクタを Prometheus の既定のレジストリへ登録する（何度呼んでも、1回だけ登録する）。"""
-    global _collector
-    if _collector is None:
-        _collector = DomainMetricsCollector()
-        REGISTRY.register(_collector)
+    def _on_registered(self) -> None:
         # クローラーの記録が書かれたら、次の収集で、最新の結果を求め直す
-        add_crawl_logged_listener(_collector.invalidate)
-    return _collector
+        add_crawl_logged_listener(self.invalidate)

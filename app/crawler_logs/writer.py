@@ -28,12 +28,6 @@ def add_crawl_logged_listener(listener: Callable[[], None]) -> None:
         _crawl_logged_listeners.append(listener)
 
 
-def remove_crawl_logged_listener(listener: Callable[[], None]) -> None:
-    """登録した処理を外す（テスト用）。"""
-    if listener in _crawl_logged_listeners:
-        _crawl_logged_listeners.remove(listener)
-
-
 def _notify_crawl_logged() -> None:
     """登録された処理を呼ぶ。1 つが失敗しても、クロールと、ほかの処理を止めない。"""
     for listener in list(_crawl_logged_listeners):

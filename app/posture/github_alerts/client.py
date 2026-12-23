@@ -10,9 +10,11 @@
 """
 import logging
 from datetime import datetime
+from http import HTTPStatus
 from typing import Any
 
 from app.core.db_utils import now_utc
+from app.core.findings.severity import Severity
 from app.core.github.api import MAX_PER_PAGE
 from app.core.github.repo import GitHubRepo
 from app.posture.github_alerts.models import KIND_CODE, KIND_DEPENDABOT, KIND_SECRET
@@ -45,7 +47,7 @@ def normalize_secret(repo_full_name: str, item: dict[str, Any]) -> dict[str, Any
     """secret scanning のアラートを共通の形にする（シークレットの値は、参照しない）。"""
     validity = item.get("validity") or "unknown"
     # 有効（まだ使える）なシークレットは、すぐに無効化が必要なため CRITICAL
-    severity = "CRITICAL" if validity == "active" else "HIGH"
+    severity = Severity.CRITICAL if validity == "active" else Severity.HIGH
     name = item.get("secret_type_display_name") or item.get("secret_type") or "secret"
     return {
         "kind": KIND_SECRET, "repo_full_name": repo_full_name, "number": item["number"],
@@ -116,7 +118,7 @@ def fetch_alerts(repo: GitHubRepo, kind: str) -> tuple[list[dict[str, Any]] | No
                 repo.path(_PATHS[kind]),
                 params={"state": "open", "per_page": MAX_PER_PAGE, "page": page},
             )
-            if response.status_code in (403, 404):
+            if response.status_code in (HTTPStatus.FORBIDDEN, HTTPStatus.NOT_FOUND):
                 return None, f"機能が無効、または権限がありません（HTTP {response.status_code}）"
             response.raise_for_status()
             items = response.json()

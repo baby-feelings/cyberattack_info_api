@@ -5,13 +5,12 @@ GET /api/crawler-logs エンドポイントおよび write_crawler_log ヘルパ
 from datetime import UTC, datetime
 from unittest.mock import patch
 
+import pytest
+
 from app.core.types import CrawlerType
+from app.crawler_logs import writer
 from app.crawler_logs.models import CrawlerLog
-from app.crawler_logs.writer import (
-    add_crawl_logged_listener,
-    remove_crawl_logged_listener,
-    write_crawler_log,
-)
+from app.crawler_logs.writer import add_crawl_logged_listener, write_crawler_log
 from tests.conftest import TEST_API_KEY
 
 HEADERS = {"X-API-KEY": TEST_API_KEY}
@@ -334,6 +333,11 @@ class TestCrawlLoggedListeners:
         with patch("app.crawler_logs.writer.SessionLocal", TestSessionLocal):
             write_crawler_log("KEV", "success", _T0, _T1)
 
+    @pytest.fixture(autouse=True)
+    def _isolated_listeners(self, monkeypatch):
+        """登録は、このテストの間だけにする（終わったら、元の一覧に戻る）。"""
+        monkeypatch.setattr(writer, "_crawl_logged_listeners", [])
+
     def test_listener_is_called_after_the_log_is_committed(self, db_session):
         seen: list[int] = []
 
@@ -342,10 +346,7 @@ class TestCrawlLoggedListeners:
             seen.append(db_session.query(CrawlerLog).count())
 
         add_crawl_logged_listener(listener)
-        try:
-            self._write()
-        finally:
-            remove_crawl_logged_listener(listener)
+        self._write()
         assert seen == [1]
 
     def test_failing_listener_does_not_break_the_crawl_or_other_listeners(self, db_session):
@@ -359,11 +360,7 @@ class TestCrawlLoggedListeners:
 
         add_crawl_logged_listener(broken)
         add_crawl_logged_listener(healthy)
-        try:
-            self._write()  # 例外にならない
-        finally:
-            remove_crawl_logged_listener(broken)
-            remove_crawl_logged_listener(healthy)
+        self._write()  # 例外にならない
         assert called == ["ok"]
         assert db_session.query(CrawlerLog).count() == 1
 
@@ -374,11 +371,8 @@ class TestCrawlLoggedListeners:
             called.append("x")
 
         add_crawl_logged_listener(listener)
-        try:
-            with patch("app.crawler_logs.writer.CrawlerLog", side_effect=RuntimeError("db down")):
-                self._write()
-        finally:
-            remove_crawl_logged_listener(listener)
+        with patch("app.crawler_logs.writer.CrawlerLog", side_effect=RuntimeError("db down")):
+            self._write()
         assert called == []
 
     def test_adding_the_same_listener_twice_registers_it_once(self, db_session):
@@ -389,8 +383,5 @@ class TestCrawlLoggedListeners:
 
         add_crawl_logged_listener(listener)
         add_crawl_logged_listener(listener)
-        try:
-            self._write()
-        finally:
-            remove_crawl_logged_listener(listener)
+        self._write()
         assert called == ["x"]

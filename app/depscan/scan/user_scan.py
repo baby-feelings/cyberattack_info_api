@@ -12,14 +12,14 @@ Issue が飛ぶと驚きになるため、Principle of Least Astonishment を優
 登録済みユーザーにのみオプトインで有効化する）。
 """
 import logging
-from datetime import UTC, timedelta
+from datetime import timedelta
 from typing import Any
 
 from sqlalchemy.orm import Session
 
 from app.auth.account_store import get_webhook_for_user
 from app.core.database import SessionLocal
-from app.core.db_utils import now_utc
+from app.core.db_utils import as_utc, now_utc
 from app.core.runner.user_scan import UserScanJob
 from app.depscan.inventory import RepoDependencyRepository
 from app.depscan.issues.issue_management import file_github_issues
@@ -57,10 +57,8 @@ def _older_than(dt: Any, minutes: int = 0, hours: int = 0) -> bool:
     SQLite は DateTime(timezone=True) でもtz情報を保持せず naive で返すため、
     PostgreSQL（本番）・SQLite（開発/テスト）どちらでも比較できるよう補完する。
     """
-    if dt.tzinfo is None:
-        dt = dt.replace(tzinfo=UTC)
     cutoff = now_utc() - timedelta(hours=hours, minutes=minutes)
-    return dt < cutoff
+    return as_utc(dt) < cutoff
 
 
 def should_rescan_for_user(db: Session, username: str) -> bool:
