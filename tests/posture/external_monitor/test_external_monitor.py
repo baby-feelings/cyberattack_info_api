@@ -17,6 +17,15 @@ from app.posture.external_monitor import probes, ssrf, targets  # noqa: E402
 from app.posture.external_monitor.crawler import _SiteMonitorJob, check_target  # noqa: E402
 from app.posture.external_monitor.models import SiteCheck  # noqa: E402
 from app.posture.external_monitor.notifier import SiteAlertNotifier  # noqa: E402
+from app.posture.external_monitor.probes import site  # noqa: E402
+from app.posture.external_monitor.probes.exposure import looks_like_exposure, probe_exposure  # noqa: E402
+from app.posture.external_monitor.probes.fetch import MAX_BODY_BYTES, fetch_limited  # noqa: E402
+from app.posture.external_monitor.probes.finding import finding  # noqa: E402
+from app.posture.external_monitor.probes.firestore import probe_firestore  # noqa: E402
+from app.posture.external_monitor.probes.headers import evaluate_headers  # noqa: E402
+from app.posture.external_monitor.probes.site import probe_site  # noqa: E402
+from app.posture.external_monitor.probes.takeover import evaluate_takeover  # noqa: E402
+from app.posture.external_monitor.probes.tls import check_tls, evaluate_tls  # noqa: E402
 from app.posture.external_monitor.targets import Target  # noqa: E402
 
 HEADERS = {"X-API-KEY": "test-api-key-for-pytest"}
@@ -110,11 +119,11 @@ class TestSsrfGuard:
 
 class TestTls:
     def test_thresholds(self):
-        assert probes.evaluate_tls(60) == []
-        assert probes.evaluate_tls(30)[0]["severity"] == "WARNING"
-        assert probes.evaluate_tls(7)[0]["severity"] == "ERROR"
-        assert probes.evaluate_tls(0)[0]["rule"] == "tls-expiring"
-        expired = probes.evaluate_tls(-3)[0]
+        assert evaluate_tls(60) == []
+        assert evaluate_tls(30)[0]["severity"] == "WARNING"
+        assert evaluate_tls(7)[0]["severity"] == "ERROR"
+        assert evaluate_tls(0)[0]["rule"] == "tls-expiring"
+        expired = evaluate_tls(-3)[0]
         assert (expired["rule"], expired["severity"]) == ("tls-expired", "ERROR") and "3日前" in expired["message"]
 
     def _connect(self, tls_object):
@@ -133,7 +142,7 @@ class TestTls:
         context = MagicMock()
         context.wrap_socket.return_value.__enter__.return_value = tls
         with patch("socket.create_connection", return_value=sock),              patch("ssl.create_default_context", return_value=context):
-            probes.check_tls("a.example")
+            check_tls("a.example")
 
         assert context.minimum_version == ssl.TLSVersion.TLSv1_2
 
@@ -142,7 +151,7 @@ class TestTls:
         tls.getpeercert.return_value = {"notAfter": "Jan  1 00:00:00 2030 GMT"}
         a, b = self._connect(tls)
         with a, b, patch("time.time", return_value=ssl.cert_time_to_seconds("Dec 22 00:00:00 2029 GMT")):
-            days, findings = probes.check_tls("a.example")
+            days, findings = check_tls("a.example")
 
         assert days == 10 and findings[0]["severity"] == "WARNING"
 
@@ -150,22 +159,22 @@ class TestTls:
         error = ssl.SSLCertVerificationError(1, "certificate has expired")
         error.verify_message = "certificate has expired"
         with patch("socket.create_connection", side_effect=error):
-            days, findings = probes.check_tls("a.example")
+            days, findings = check_tls("a.example")
 
         assert days is None and _rules(findings) == ["tls-invalid"]
 
     def test_connection_failures_are_warnings(self):
         with patch("socket.create_connection", side_effect=OSError("refused")):
-            days, findings = probes.check_tls("a.example")
+            days, findings = check_tls("a.example")
         assert days is None and _rules(findings) == ["tls-unreachable"]
 
 
 class TestHeaders:
     def test_a_fully_hardened_response_has_no_findings(self):
-        assert probes.evaluate_headers(GOOD_HEADERS) == []
+        assert evaluate_headers(GOOD_HEADERS) == []
 
     def test_missing_headers_are_reported_by_severity(self):
-        findings = probes.evaluate_headers({})
+        findings = evaluate_headers({})
         severities = {f["rule"]: f["severity"] for f in findings}
 
         assert severities == {
@@ -175,26 +184,26 @@ class TestHeaders:
 
     def test_header_names_are_case_insensitive_and_frame_ancestors_counts(self):
         headers = {k.lower(): v for k, v in GOOD_HEADERS.items()}
-        assert probes.evaluate_headers(headers) == []
+        assert evaluate_headers(headers) == []
         no_csp_frame = {**GOOD_HEADERS, "Content-Security-Policy": "default-src 'self'", "X-Frame-Options": "DENY"}
-        assert probes.evaluate_headers(no_csp_frame) == []
+        assert evaluate_headers(no_csp_frame) == []
 
 
 class TestExposure:
     def test_real_files_are_recognised_and_spa_fallbacks_are_not(self):
         html = "<!doctype html><html><body>app</body></html>"
-        assert probes.looks_like_exposure("exposed-env", "text/plain", "DB_PASSWORD=x\nAPI_KEY=y\n") is True
-        assert probes.looks_like_exposure("exposed-env", "text/html", html) is False
-        assert probes.looks_like_exposure("exposed-env", "text/plain", "just some words") is False
-        assert probes.looks_like_exposure("exposed-env", "text/plain", "") is False
-        assert probes.looks_like_exposure("exposed-git", "text/plain", "ref: refs/heads/main") is True
-        assert probes.looks_like_exposure("exposed-git", "text/plain", "[core]\n\trepositoryformatversion = 0") is True
-        assert probes.looks_like_exposure("exposed-git", "text/html", html) is False
-        assert probes.looks_like_exposure("exposed-firebase-json", "application/json", '{"hosting": {}}') is True
-        assert probes.looks_like_exposure("exposed-firebase-json", "text/html", html) is False
-        assert probes.looks_like_exposure("exposed-backup", "application/zip", "PK") is True
-        assert probes.looks_like_exposure("exposed-backup", "text/html", html) is False
-        assert probes.looks_like_exposure("unknown-rule", "text/plain", "x") is False
+        assert looks_like_exposure("exposed-env", "text/plain", "DB_PASSWORD=x\nAPI_KEY=y\n") is True
+        assert looks_like_exposure("exposed-env", "text/html", html) is False
+        assert looks_like_exposure("exposed-env", "text/plain", "just some words") is False
+        assert looks_like_exposure("exposed-env", "text/plain", "") is False
+        assert looks_like_exposure("exposed-git", "text/plain", "ref: refs/heads/main") is True
+        assert looks_like_exposure("exposed-git", "text/plain", "[core]\n\trepositoryformatversion = 0") is True
+        assert looks_like_exposure("exposed-git", "text/html", html) is False
+        assert looks_like_exposure("exposed-firebase-json", "application/json", '{"hosting": {}}') is True
+        assert looks_like_exposure("exposed-firebase-json", "text/html", html) is False
+        assert looks_like_exposure("exposed-backup", "application/zip", "PK") is True
+        assert looks_like_exposure("exposed-backup", "text/html", html) is False
+        assert looks_like_exposure("unknown-rule", "text/plain", "x") is False
 
     def _client(self, routes):
         return _stream_client(routes)
@@ -203,7 +212,7 @@ class TestExposure:
         client = self._client({"/.env": (200, "text/plain", "SECRET_KEY=hunter2\n"),
                                "/.git/HEAD": (200, "text/plain", "ref: refs/heads/main")})
 
-        findings = probes.probe_exposure(client, "https://a.example")
+        findings = probe_exposure(client, "https://a.example")
 
         assert _rules(findings) == ["exposed-env", "exposed-git"]
         assert all(f["severity"] == "ERROR" for f in findings)
@@ -212,24 +221,24 @@ class TestExposure:
     def test_a_spa_that_answers_200_for_everything_is_not_flagged(self):
         spa = (200, "text/html", "<!doctype html><html></html>")
         client = self._client({"/.env": spa, "/.git/HEAD": spa, "/.git/config": spa, "/firebase.json": spa, "/backup.zip": spa})
-        assert probes.probe_exposure(client, "https://a.example") == []
+        assert probe_exposure(client, "https://a.example") == []
 
     def test_network_errors_are_skipped_and_each_rule_is_reported_once(self):
         client = MagicMock()
         client.stream.side_effect = httpx.ConnectError("x")
-        assert probes.probe_exposure(client, "https://a.example") == []
+        assert probe_exposure(client, "https://a.example") == []
 
         both = self._client({"/.git/HEAD": (200, "text/plain", "ref: x"), "/.git/config": (200, "text/plain", "[core]")})
-        assert _rules(probes.probe_exposure(both, "https://a.example")) == ["exposed-git"]
+        assert _rules(probe_exposure(both, "https://a.example")) == ["exposed-git"]
 
 
 class TestResponseLimits:
     def test_the_body_is_cut_at_the_limit_and_reading_stops_early(self):
         client = _stream_client({"/": (200, "text/html", "a" * 1_000_000)})
 
-        status, headers, text = probes.fetch_limited(client, "https://a.example/")
+        status, headers, text = fetch_limited(client, "https://a.example/")
 
-        assert status == 200 and len(text) == probes._MAX_BODY_BYTES
+        assert status == 200 and len(text) == MAX_BODY_BYTES
         # 100万バイトを、すべて読まない（上限に達したら打ち切る）
         assert client.streams[0].bytes_read < 100_000
 
@@ -238,19 +247,19 @@ class TestResponseLimits:
         client = MagicMock()
         client.stream.return_value = stream
 
-        status, _, text = probes.fetch_limited(client, "https://a.example/")
+        status, _, text = fetch_limited(client, "https://a.example/")
 
         assert (status, text) == (200, "") and stream.iterated is False
         # identity（圧縮なし）は、読む
         plain = MagicMock()
         plain.stream.return_value = _Stream(200, "text/html", "ok", encoding="identity")
-        assert probes.fetch_limited(plain, "https://a.example/")[2] == "ok"
+        assert fetch_limited(plain, "https://a.example/")[2] == "ok"
 
     def test_the_deadline_stops_a_response_that_keeps_trickling(self):
         client = _stream_client({"/": (200, "text/html", "a" * 50_000)})
 
         try:
-            probes.fetch_limited(client, "https://a.example/", deadline=0.0)   # すでに超過
+            fetch_limited(client, "https://a.example/", deadline=0.0)   # すでに超過
         except httpx.TimeoutException:
             return
         raise AssertionError("expected a timeout")
@@ -264,64 +273,64 @@ class TestResponseLimits:
             return real_client(**kwargs)
 
         with patch.object(ssrf, "resolve_host", return_value=None), patch("httpx.Client", spy):
-            probes.probe_site("https://gone.example")   # 名前が解決できない → ネットワークには出ない
+            probe_site("https://gone.example")   # 名前が解決できない → ネットワークには出ない
         assert created == {}
         with patch.object(ssrf, "resolve_host", return_value=["93.184.216.34"]), \
-             patch.object(probes, "check_tls", return_value=(100, [])), \
-             patch.object(probes, "fetch_limited", side_effect=httpx.ConnectError("x")), \
-             patch.object(probes, "probe_exposure", return_value=[]), \
+             patch.object(site, "check_tls", return_value=(100, [])), \
+             patch.object(site, "fetch_limited", side_effect=httpx.ConnectError("x")), \
+             patch.object(site, "probe_exposure", return_value=[]), \
              patch("httpx.Client", spy):
-            probes.probe_site("https://a.example")
+            probe_site("https://a.example")
         assert created["headers"]["Accept-Encoding"] == "identity"
 
     def test_the_body_can_be_skipped_entirely(self):
         client = _stream_client({"/": (200, "application/zip", "x" * 5000)})
 
-        status, headers, text = probes.fetch_limited(client, "https://a.example/", read_body=False)
+        status, headers, text = fetch_limited(client, "https://a.example/", read_body=False)
 
         assert (status, text) == (200, "") and headers["content-type"] == "application/zip"
         assert client.streams[0].iterated is False
 
     def test_undecodable_bytes_do_not_raise(self):
         client = _stream_client({"/": (200, "text/plain", b"\xff\xfe ok")})
-        assert "ok" in probes.fetch_limited(client, "https://a.example/")[2]
+        assert "ok" in fetch_limited(client, "https://a.example/")[2]
 
     def test_a_backup_file_is_judged_by_its_type_without_reading_it(self):
         client = _stream_client({"/backup.zip": (200, "application/zip", "PK" * 10_000_000)})
 
-        findings = probes.probe_exposure(client, "https://a.example")
+        findings = probe_exposure(client, "https://a.example")
 
         assert _rules(findings) == ["exposed-backup"]
         assert all(s.iterated is False for s in client.streams if s.headers.get("content-type") == "application/zip")
 
     def test_the_time_budget_stops_further_probes(self):
         client = _stream_client({})
-        findings = probes.probe_exposure(client, "https://a.example", deadline=0.0)   # すでに超過
+        findings = probe_exposure(client, "https://a.example", deadline=0.0)   # すでに超過
         assert findings == [] and client.streams == []
 
 
 class TestDnsAndFirestore:
     def test_unresolvable_names_are_dangling(self):
-        findings = probes.evaluate_takeover("old.example.com", None, None, "")
+        findings = evaluate_takeover("old.example.com", None, None, "")
         assert _rules(findings) == ["dangling-dns"] and findings[0]["severity"] == "ERROR"
 
     def test_takeover_fingerprints(self):
         body = "<h1>There isn't a GitHub Pages site here.</h1>"
-        assert _rules(probes.evaluate_takeover("a.example", ["1.2.3.4"], 404, body)) == ["subdomain-takeover"]
-        assert probes.evaluate_takeover("a.example", ["1.2.3.4"], 200, "welcome") == []
-        assert probes.evaluate_takeover("a.example", ["1.2.3.4"], 500, body) == []
+        assert _rules(evaluate_takeover("a.example", ["1.2.3.4"], 404, body)) == ["subdomain-takeover"]
+        assert evaluate_takeover("a.example", ["1.2.3.4"], 200, "welcome") == []
+        assert evaluate_takeover("a.example", ["1.2.3.4"], 500, body) == []
 
     def test_firestore_readable_without_authentication_is_flagged(self):
         open_client = _stream_client({"/documents": (200, "application/json", "{}")})
-        findings = probes.probe_firestore(open_client, "my-proj")
+        findings = probe_firestore(open_client, "my-proj")
         assert _rules(findings) == ["firestore-public-read"] and "my-proj" in findings[0]["message"]
         assert open_client.streams[0].iterated is False     # 本文は、読まない
 
         closed = _stream_client({"/documents": (403, "application/json", "{}")})
-        assert probes.probe_firestore(closed, "my-proj") == []
+        assert probe_firestore(closed, "my-proj") == []
         broken = MagicMock()
         broken.stream.side_effect = httpx.ConnectError("x")
-        assert probes.probe_firestore(broken, "my-proj") == []
+        assert probe_firestore(broken, "my-proj") == []
 
 
 class TestProbeSite:
@@ -337,29 +346,29 @@ class TestProbeSite:
     def test_combines_tls_headers_and_exposure(self):
         response = _Stream(200, "text/html", "<html>")
         with patch.object(ssrf, "resolve_host", return_value=["93.184.216.34"]), \
-             patch.object(probes, "check_tls", return_value=(100, [])), \
-             patch.object(probes, "probe_exposure", return_value=[probes._finding("exposed-env", "ERROR", "x")]), \
-             patch.object(probes, "probe_firestore", return_value=[]) as firestore, \
+             patch.object(site, "check_tls", return_value=(100, [])), \
+             patch.object(site, "probe_exposure", return_value=[finding("exposed-env", "ERROR", "x")]), \
+             patch.object(site, "probe_firestore", return_value=[]) as firestore, \
              self._client_patch(response):
-            days, findings = probes.probe_site("https://a.example:8443", "proj")
+            days, findings = probe_site("https://a.example:8443", "proj")
 
         assert days == 100
         assert "exposed-env" in _rules(findings) and "missing-csp" in _rules(findings)
         firestore.assert_called_once()
 
     def test_an_unresolvable_host_is_dangling_and_skips_the_network(self):
-        with patch.object(ssrf, "resolve_host", return_value=None), patch.object(probes, "check_tls") as tls:
-            days, findings = probes.probe_site("https://gone.example")
+        with patch.object(ssrf, "resolve_host", return_value=None), patch.object(site, "check_tls") as tls:
+            days, findings = probe_site("https://gone.example")
 
         assert days is None and _rules(findings) == ["dangling-dns"]
         tls.assert_not_called()
 
     def test_connection_errors_are_reported_as_unreachable(self):
         with patch.object(ssrf, "resolve_host", return_value=["93.184.216.34"]), \
-             patch.object(probes, "check_tls", return_value=(100, [])), \
-             patch.object(probes, "probe_exposure", return_value=[]), \
+             patch.object(site, "check_tls", return_value=(100, [])), \
+             patch.object(site, "probe_exposure", return_value=[]), \
              self._client_patch(error=httpx.ConnectError("refused")):
-            _, findings = probes.probe_site("https://a.example")
+            _, findings = probe_site("https://a.example")
 
         assert "unreachable" in _rules(findings)
 
@@ -456,19 +465,19 @@ class TestJob:
         assert db_session.query(SiteCheck).count() == 0
 
     def test_first_check_stores_results_without_alerting_on_existing_problems(self, db_session):
-        worsened = self._check(db_session, [probes._finding("missing-csp", "WARNING", "m")])
+        worsened = self._check(db_session, [finding("missing-csp", "WARNING", "m")])
 
         assert worsened == []
         row = db_session.query(SiteCheck).one()
         assert (row.tls_days_left, row.repo_full_name, row.source) == (100, "u/app", "homepage")
 
     def test_only_new_errors_and_warnings_are_reported_as_worsened(self, db_session):
-        self._check(db_session, [probes._finding("missing-csp", "WARNING", "m")])
+        self._check(db_session, [finding("missing-csp", "WARNING", "m")])
 
         worsened = self._check(db_session, [
-            probes._finding("missing-csp", "WARNING", "m"),         # 既知
-            probes._finding("exposed-env", "ERROR", "leak"),        # 新規
-            probes._finding("missing-nosniff", "INFO", "i"),        # INFO は通知しない
+            finding("missing-csp", "WARNING", "m"),         # 既知
+            finding("exposed-env", "ERROR", "leak"),        # 新規
+            finding("missing-nosniff", "INFO", "i"),        # INFO は通知しない
         ])
 
         assert [(w["rule"], w["url"]) for w in worsened] == [("exposed-env", "https://a.example")]
