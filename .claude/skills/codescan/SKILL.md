@@ -136,11 +136,11 @@ DEPSCANと同じ方式に揃えた（`repo`で他人のリポジトリを指定�
 従来どおり絞り込まない。`POST /admin/codescan-crawl`は`require_api_key`（`API_KEY`のみ）で変更なし。
 リモートMCPサーバー（`docs/mcp-server.md`）も同じREST経路を使うため同じ絞り込みが効く。
 
-フロントエンド側は`DepscanAuthGate.tsx`と共通の`useGithubSession`フック
+フロントエンド側は、共通のゲート`shared/GithubLoginGate.tsx`と`useGithubSession`フック
 （`dashboard/src/hooks/useGithubSession.ts`）を使い、`localStorage`のキー
 （`depscan_session_token`/`depscan_session_user`）も共有する。これにより
-「依存ライブラリ」「コードと設定」のどちらのタブでログインしても両方閲覧できる。`CodescanAuthGate.tsx`
-はDEPSCANと異なりオンデマンドスキャンの概念が無いため、スキャン進捗ポーリングUIを
+「依存ライブラリ」「コードと設定」のどちらのタブでログインしても両方閲覧できる。CODESCANは
+DEPSCAN（`DepscanScanView.tsx`）と異なりオンデマンドスキャンの概念が無いため、スキャン進捗ポーリングUIを
 持たず、ログイン確認ができたら即座に`CodescanPanel`を表示するシンプルな構成。
 
 ## gitleaksによるシークレット検知の統合（Issue #219）

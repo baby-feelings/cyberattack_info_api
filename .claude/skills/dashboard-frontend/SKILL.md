@@ -27,17 +27,17 @@ description: Reactダッシュボード（dashboard/）のアーキテクチャ�
 知らない値は無視して概要）。Slack通知・Issueのリンクは、バックエンドの`app/core/notifications/dashboard_links.py`
 （`DashboardTarget`）が作る。**タブ・小タブのキーを変えたら、両方を合わせる**。OAuth復帰（`?depscan_code`）が優先。
 小タブは`sticky top-14`でヘッダーの下に固定（スクロール位置の補正で、画面内の位置が動くのを防ぐ）。以下は旧構成の経緯。「依存パッケージ」
-（`DependenciesModal.tsx`。`GET /api/depscan/dependencies`）も同じ作りで、左のアプリ一覧（`RepoRail`）で
+（`DependenciesPanel.tsx`。`GET /api/depscan/dependencies`）も同じ作りで、左のアプリ一覧（`RepoRail`）で
 アプリごとに閲覧し、パッケージ名・版は「検索」ボタン／Enterで確定する（入力のたびには取得しない）。
 取得は`useEffect`の中で非同期に行い、`setState`は完了時（`.then`）だけにする（効果内で同期的に
 `setState`するとESLint警告`react-hooks/set-state-in-effect`になり、警告ゼロの前提（`--max-warnings 0`）でCIが失敗する）。
 一覧・統計の取得は、共通フック`hooks/useFetched.ts`を使う（末尾のESLintの項を参照）。
-「言語・実行環境」（`RuntimesModal.tsx`。`GET /api/runtimes`・`/repos`・`/releases`。Issue #373）も同じ作りで、
+「言語・実行環境」（`RuntimesPanel.tsx`。`GET /api/runtimes`・`/repos`・`/releases`。Issue #373）も同じ作りで、
 左のアプリ一覧には対応が必要な数、表には版・状態（サポート終了／期限間近／更新あり／最新／参考）・
 推奨の版・サポート終了日を出す。上に言語ごとの推奨の版を出し（取得に失敗しても一覧は出す）、その下に推奨より新しい系列
 （`NewerSeriesNote`。公開直後で推奨にならないもの。Slackの「新しい版が公開されました」と取り違えないため。Issue #503）を別の行で出す。
 「更新が必要なものだけ」・言語・運用状態で絞る。状態の文言と色は`STATE_BADGE`（E2E DEP-25で検査）。
-「対応状況」（`SlaModal.tsx`。`GET /api/sla`。Issue #404）も同じ作りで、概要の下に`SlaMetricsSection`（中央値・未解決の最長・検証合格率・滞留の分布。#615）を置き、上に概要（期限超過・未解決・直近の解決・平均対応日数〈MTTR〉）
+「対応状況」（`SlaPanel.tsx`。`GET /api/sla`。Issue #404）も同じ作りで、概要の下に`SlaMetricsSection`（中央値・未解決の最長・検証合格率・滞留の分布。#615）を置き、上に概要（期限超過・未解決・直近の解決・平均対応日数〈MTTR〉）
 と対応期限、期限超過の検知の表（超過日数・KEV/悪意ありの印）、重要度別・リポジトリ別の表を出す。運用状態で絞る（E2E DEP-27）。
 DEPSCANの一覧には、悪意あるパッケージ（`MAL-*`）に「🛑 悪意あり」バッジ（`MaliciousBadge`。E2E DEP-26）。
 DEPSCANパネルのヘッダーは、1段目をタイトルと再読み込み、2段目を操作ボタン（`flex-wrap`・`whitespace-nowrap`）
@@ -126,15 +126,12 @@ DEPSCAN・CODESCANはともにGitHubログイン必須（要件、Issue #219）�
 ログインしても両方閲覧できるようセッションを共有する。共通のOAuthコールバック消費・
 `localStorage`読み書き（キー名`depscan_session_token`/`depscan_session_user`。
 CODESCAN追加後もキー名はあえて変更せず両ドメインで共有する）は
-`dashboard/src/hooks/useGithubSession.ts`に抽出済み。`DepscanAuthGate.tsx`は
-オンデマンドスキャンの進捗ポーリングUIを持つため`useGithubSession(onLogout)`に
-ログアウト時のコールバックを渡すが、**このコールバックは呼び出し側で`useCallback`により
-参照を安定させること**。インライン関数（`() => setScanStatus(null)`）のまま渡すと
-毎レンダリングで参照が変わり、フック内部の`handleLogout`（`useCallback`で依存配列に
-含む）も毎回変わり、それに依存するポーリング`useEffect`が毎レンダリングで再実行されて
-`tick()`が多重に走る不具合が実際に発生した（CIのテストで断続的なクラッシュとして顕在化）。
-`CodescanAuthGate.tsx`はオンデマンドスキャンの概念が無いため`useGithubSession()`を
-引数無しで呼び、ログイン確認後は即座に`CodescanPanel`を表示するだけのシンプルな構成。
+`dashboard/src/hooks/useGithubSession.ts`に抽出済み。ログインの案内は共通のゲート
+`shared/GithubLoginGate.tsx`（`TabPanel`が小タブ全体を包む）が担い、本体へ`session`と`logout`を渡す。
+DEPSCANだけは`DepscanScanView.tsx`がオンデマンドスキャンの進捗をポーリングし、完了後に`DepscanPanel`を表示する
+（セッション失効〈401〉のときだけ`onSessionExpired`＝`logout`を呼ぶ）。**渡すコールバックは参照を安定させること**。
+毎レンダリングで参照が変わると、ポーリングの`useEffect`が再実行されて`tick()`が多重に走る（実際に、CIのテストの
+断続的なクラッシュとして発生した）。`CodescanPanel`はスキャンの概念が無いため、ログイン後すぐに表示する。
 
 `SettingsPanel.tsx`（Issue #227: ユーザー別Slack通知登録画面）も同じ`useGithubSession()`
 を引数無しで呼ぶ第三の利用箇所。ヘッダー右上のハンバーガーメニュー（`HeaderMenu.tsx`の

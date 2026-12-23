@@ -29,7 +29,7 @@ cyberattack_info_api/
 │   ├── osv/                    # OSV ドメイン（models・schemas・crawler・filters・router〈router + admin_router〉）
 │   ├── depscan/                # 依存ライブラリ脆弱性スキャン（DEPSCAN）ドメイン（filters含む）。APIは router〈一覧・手動実行〉・stats_router〈統計〉・asset_context_router〈資産コンテキスト〉・sbom_router〈SBOM〉に分割
 │   ├── depsops/                # Dependabot PR 自動運用（DEPSOPS）ドメイン（models・schemas・router
-│   │                           # 〈router + admin_router〉。crawler.py 相当は runner.py〈走査の組み立て〉・pr_judge.py〈PR判定〉・pr_log_repository.py〈履歴DB操作〉。
+│   │                           # 〈router + admin_router〉。crawler.py 相当は runner.py〈走査の組み立て〉・result.py〈判定結果の型〉・pr_judge.py〈PR判定〉・pr_log_repository.py〈履歴DB操作〉。
 │   │                           # 登録済み他ユーザー向けのper-user実行はuser_scan.py）
 │   ├── runtimes/                # 言語・実行環境（Python/Node.js/Flutter/Dart）の使用版の検出と、最新版・サポート期限（EOL）の判定
 │   ├── posture/                 # 態勢管理の9パッケージ（#682。移動のみ。importは app.posture.xxx。テストは tests/posture/）
