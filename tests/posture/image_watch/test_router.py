@@ -3,6 +3,7 @@ from datetime import UTC, datetime
 from unittest.mock import patch
 
 from app.auth.session import create_session_token
+from app.core.config import settings
 from app.posture.image_watch.models import RepoImage
 
 HEADERS = {"X-API-KEY": "test-api-key-for-pytest"}
@@ -52,6 +53,19 @@ def test_session_sees_only_own_repositories(client, db_session):
     body = client.get("/api/images", headers={"Authorization": f"Bearer {token}"}).json()
     assert {row["repo_full_name"] for row in body["data"]} == {"alice/web", "alice/api"}
     assert body["needs_action"] == 0
+
+
+def test_operating_splits_active_and_inactive_repositories(client, db_session, monkeypatch):
+    _seed(db_session)
+    monkeypatch.setattr(settings, "INACTIVE_REPOS", "Bob/App")
+
+    def get(query: str) -> tuple[set[str], int]:
+        body = client.get(f"/api/images{query}", headers=HEADERS).json()
+        return {row["repo_full_name"] for row in body["data"]}, body["needs_action"]
+
+    assert get("?operating=active") == ({"alice/web", "alice/api"}, 0)
+    assert get("?operating=inactive") == ({"bob/app"}, 1)
+    assert get("") == ({"alice/web", "alice/api", "bob/app"}, 1)
 
 
 def test_manual_crawl_requires_the_admin_key(client):

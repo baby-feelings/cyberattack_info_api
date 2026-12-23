@@ -853,3 +853,23 @@ scenario('DEP-33', 'Docker イメージの画面で、要更新の版と確認�
   await panel.getByRole('button', { name: '更新が必要なものだけ' }).click()
   await expect(table.getByRole('row')).toHaveCount(2)
 })
+
+scenario('DEP-34', 'Docker イメージの画面で、運用中と運用停止中のアプリを切り替えられる', async ({ page, api }) => {
+  api.state.inactiveRepos = ['baby-feelings/app-two']
+  await openDepscan(page)
+  await openDependencies(page, 'Docker イメージ')
+
+  const panel = page.getByRole('region', { name: 'Docker イメージ' })
+  const table = panel.getByRole('table', { name: 'Docker イメージ一覧' })
+  // 初期表示は運用中だけ
+  await expect(table.getByRole('row')).toHaveCount(3)
+  await expect(table).not.toContainText('app-two')
+
+  await panel.getByRole('button', { name: '運用停止中' }).click()
+  await expect(table.getByRole('row')).toHaveCount(3)
+  await expect(table).toContainText('app-two')
+  await expect(table).not.toContainText('app-one')
+
+  await panel.getByRole('group', { name: '運用状態フィルター' }).getByRole('button', { name: 'すべて' }).click()
+  await expect(table.getByRole('row')).toHaveCount(5)
+})

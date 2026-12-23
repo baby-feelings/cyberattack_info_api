@@ -17,7 +17,7 @@
 | C | Dependabot を毎日にし、cooldown をなくす | 急ぐ更新か区別できず、差し替えられた版を避ける待機もなくなる |
 
 ## 検出する対象
-- `docker-compose*.yml`・`compose*.yml`（`.yaml` も）の `image:`。運用中のリポジトリだけ（`INACTIVE_REPOS` は除く）
+- `docker-compose*.yml`・`compose*.yml`（`.yaml` も）の `image:`。全リポジトリ（`INACTIVE_REPOS` は一覧に出すだけで、知らせない。2026-12-24 に変更）
 - 同じサービスに `build:` があるもの（自作のイメージ）は除く
 - `Dockerfile` の Python・Node.js は対象外（系列の期限は RUNTIME、版の更新は Dependabot が見る）
 - YAML は `yaml.safe_load` で読む（PyYAML は、すでに直接の依存にある）

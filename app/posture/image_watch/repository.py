@@ -1,10 +1,10 @@
 """`repo_images` テーブルの永続化。"""
 from collections.abc import Iterable
 
-from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.core.db_utils import now_utc
+from app.core.findings.operating_status import OperatingStatus, apply_operating_status
 from app.core.findings.owner_scope import restrict_to_owner
 from app.posture.image_watch.models import RepoImage
 from app.posture.image_watch.releases import Assessment, ImageState
@@ -49,21 +49,16 @@ class RepoImageRepository:
             self.db.rollback()
             raise
 
-    def delete_repos(self, lower_names: set[str]) -> None:
-        """指定したリポジトリ（小文字の `owner/name`）の行を消す（運用を止めたリポジトリ用）。"""
-        self.db.query(RepoImage).filter(
-            func.lower(RepoImage.repo_full_name).in_(lower_names),
-        ).delete(synchronize_session=False)
-        self.db.commit()
-
-    def all(self, owner: str | None = None) -> list[RepoImage]:
-        """全件。`owner` を指定すると、そのオーナーのリポジトリだけ。"""
+    def all(
+        self, owner: str | None = None, operating: OperatingStatus = "all",
+    ) -> list[RepoImage]:
+        """全件。`owner`（そのオーナーのリポジトリだけ）と、運用状態で絞り込める。"""
         query = restrict_to_owner(self.db.query(RepoImage), RepoImage.repo_full_name, owner)
+        query = apply_operating_status(query, RepoImage.repo_full_name, operating)
         return query.order_by(
             RepoImage.repo_full_name, RepoImage.image, RepoImage.source_path, RepoImage.tag,
         ).all()
 
-    def repos_with_issue(self) -> set[str]:
+    def repos_with_issue(self, operating: OperatingStatus = "all") -> set[str]:
         """Issue に書いた、要更新のイメージがあるリポジトリ。"""
-        rows = self.db.query(RepoImage.repo_full_name).filter(RepoImage.issue_key.is_not(None))
-        return {row[0] for row in rows.distinct()}
+        return {row.repo_full_name for row in self.all(operating=operating) if row.issue_key}

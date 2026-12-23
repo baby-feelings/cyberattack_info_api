@@ -261,9 +261,11 @@ const HANDLERS: Record<string, Handler> = {
     }
   },
   // ── IMAGEWATCH（Docker イメージの監視）──
-  'GET /api/images': () => {
-    const needsAction = repoImages.filter((i) => i.state === 'outdated').length
-    return { body: { total: repoImages.length, needs_action: needsAction, data: repoImages } }
+  'GET /api/images': ({ query }, state) => {
+    const keep = operatingKeep(query, state)
+    const data = repoImages.filter((i) => keep(i.repo_full_name))
+    const needsAction = data.filter((i) => i.state === 'outdated').length
+    return { body: { total: data.length, needs_action: needsAction, data } }
   },
   // ── RUNTIME（言語・実行環境のバージョン監視）──
   'GET /api/runtimes/repos': (req, state) => {

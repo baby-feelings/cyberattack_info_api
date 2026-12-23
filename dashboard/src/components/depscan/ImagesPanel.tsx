@@ -1,6 +1,7 @@
 import { AlertTriangle, Container } from 'lucide-react'
 import { LastFetched } from '../freshness/LastFetched'
 import { SCREEN_FETCH_SOURCE } from '../freshness/freshnessConfig'
+import { OperatingFilter } from '../shared/OperatingFilter'
 import { PanelFrame } from '../shared/PanelFrame'
 import { RepoRail } from '../shared/RepoRail'
 import { repoShortName } from '../shared/repoName'
@@ -19,6 +20,10 @@ export function ImagesPanel({ authToken }: { authToken?: string }) {
     <PanelFrame label={T.label} icon={Container} onReload={images.reload} reloading={images.loading}>
       <p className="text-xs text-ink-muted">{T.intro}</p>
       <LastFetched crawlerType={SCREEN_FETCH_SOURCE.images} />
+
+      <div className="flex flex-wrap items-center gap-3">
+        <OperatingFilter value={images.operating} onChange={images.handleOperating} />
+      </div>
 
       <div className="flex flex-col md:flex-row gap-4">
         <RepoRail

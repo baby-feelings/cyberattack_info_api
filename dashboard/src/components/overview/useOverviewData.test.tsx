@@ -58,6 +58,8 @@ describe('useOverviewData', () => {
     const { result } = renderHook(() => useOverviewData('tok'))
     await waitFor(() => expect(result.current.loading).toBe(false))
     expect(valueOf(result.current.metrics, 'dep-images')).toBe(expected)
+    // 運用を止めたアプリの分は数えない
+    expect(mocked.fetchImages).toHaveBeenLastCalledWith({ operating: 'active', authToken: 'tok' })
   })
 
   it('refetches every metric on reload, showing the loading state meanwhile', async () => {
