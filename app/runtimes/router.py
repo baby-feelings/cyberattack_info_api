@@ -12,14 +12,14 @@ import logging
 from datetime import date
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query, Security
+from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
-from app.auth.api_key import require_api_key, require_api_key_or_session
+from app.auth.admin_trigger import add_crawl_trigger
+from app.auth.api_key import require_api_key_or_session
 from app.core.database import get_db
 from app.core.db_utils import now_utc
 from app.core.findings.operating_status import OperatingQuery
-from app.core.runner.background import run_in_background
 from app.runtimes.browse import list_runtimes, summarize_repos
 from app.runtimes.crawler import fetch_and_scan_runtimes
 from app.runtimes.detector import RUNTIME_LABELS, RUNTIMES
@@ -30,7 +30,6 @@ from app.runtimes.schemas import (
     RepoRuntimeOut,
     RepoRuntimeRepoListResponse,
     RepoRuntimeRepoStat,
-    RuntimeCrawlResponse,
     RuntimeReleaseListResponse,
     RuntimeReleaseOut,
 )
@@ -74,21 +73,15 @@ def repo_list_filter(operating: OperatingQuery = "all") -> RuntimeFilter:
     return RuntimeFilter(operating=operating)
 
 
-@admin_router.post(
-    "/admin/runtime-crawl",
-    dependencies=[Security(require_api_key)],
+add_crawl_trigger(
+    admin_router, "/admin/runtime-crawl", name="trigger_runtime_crawl",
+    source="RUNTIME",
+    run=lambda force: fetch_and_scan_runtimes(force=force),
+    message="Runtime version scan started in background",
     summary="言語・実行環境のバージョン監視の手動実行（バックグラウンド）",
     description="最新版・サポート期限の更新と、各リポジトリが使っている版の検出を"
     "バックグラウンドで開始する（X-API-KEY 必須）。結果は /api/crawler-logs で確認。",
-    status_code=202,
 )
-def trigger_runtime_crawl(
-    force: bool = Query(False, description="今日すでに成功実行済みでも強制的に再実行する"),
-) -> RuntimeCrawlResponse:
-    """言語・実行環境のバージョン監視をバックグラウンドで実行する。"""
-    logger.info("Manual RUNTIME triggered via /admin/runtime-crawl (force=%s)", force)
-    run_in_background("RUNTIME", lambda: fetch_and_scan_runtimes(force=force))
-    return RuntimeCrawlResponse(message="Runtime version scan started in background")
 
 
 @router.get(

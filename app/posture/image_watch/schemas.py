@@ -31,9 +31,3 @@ class RepoImageListResponse(BaseModel):
     total: int
     needs_action: int = Field(description="うち、要更新の件数")
     data: list[RepoImageOut] = Field(description="要更新が先頭")
-
-
-class ImageWatchCrawlResponse(BaseModel):
-    """手動実行のレスポンス。"""
-
-    message: str

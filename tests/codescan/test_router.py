@@ -265,7 +265,7 @@ class TestTriggerCodescanCrawl:
         assert resp.status_code == 403
 
     def test_starts_background_scan(self, client):
-        with patch("app.codescan.router.run_in_background") as mock_bg:
+        with patch("app.auth.admin_trigger.run_in_background") as mock_bg:
             resp = client.post("/admin/codescan-crawl", headers=HEADERS)
         assert resp.status_code == 202
         mock_bg.assert_called_once()
@@ -274,7 +274,7 @@ class TestTriggerCodescanCrawl:
     def test_force_query_param_is_passed_through(self, client):
         """?force=true が fetch_and_scan_code(force=True) に渡ること（Issue #239）。"""
         with patch(
-            "app.codescan.router.run_in_background", side_effect=lambda name, fn: fn(),
+            "app.auth.admin_trigger.run_in_background", side_effect=lambda name, fn: fn(),
         ), patch(
             "app.codescan.router.fetch_and_scan_code", return_value=(0, 0, 0),
         ) as mock_fetch:

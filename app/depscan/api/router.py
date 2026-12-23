@@ -12,13 +12,13 @@ POST /admin/depscan-crawl – 依存ライブラリ脆弱性スキャンの手�
 import logging
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query, Security
+from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
-from app.auth.api_key import require_api_key, require_api_key_or_session
+from app.auth.admin_trigger import add_crawl_trigger
+from app.auth.api_key import require_api_key_or_session
 from app.core.database import get_db
 from app.core.pagination import DEFAULT_PER_PAGE, MAX_PER_PAGE, paginate
-from app.core.runner.background import run_in_background
 from app.depscan.api.filters import DepscanListFilter
 from app.depscan.api.priority import (
     compute_priority_reasons,
@@ -44,23 +44,15 @@ router = APIRouter(prefix="/api/depscan", tags=["depscan"])
 admin_router = APIRouter(tags=["admin"])
 
 
-@admin_router.post(
-    "/admin/depscan-crawl",
-    dependencies=[Security(require_api_key)],
+add_crawl_trigger(
+    admin_router, "/admin/depscan-crawl", name="trigger_depscan_crawl",
+    source="DEPSCAN",
+    run=lambda force: fetch_and_scan_dependencies(force=force),
+    message="Dependency vulnerability scan started in background",
     summary="依存ライブラリ脆弱性スキャン手動実行（バックグラウンド）",
     description="GitHub 上の対象リポジトリのロックファイルを OSV API と照合する処理を"
     "バックグラウンドで開始する（X-API-KEY 必須）。結果は /api/crawler-logs で確認。",
-    status_code=202,
 )
-def trigger_depscan_crawl(
-    force: bool = Query(
-        False, description="今日すでに成功実行済みでも強制的に再実行する（Issue #239）",
-    ),
-) -> dict:
-    """依存ライブラリ脆弱性スキャナーをバックグラウンドで実行する。"""
-    logger.info("Manual DEPSCAN triggered via /admin/depscan-crawl (force=%s)", force)
-    run_in_background("DEPSCAN", lambda: fetch_and_scan_dependencies(force=force))
-    return {"message": "Dependency vulnerability scan started in background"}
 
 # `X-API-KEY` または `Authorization: Bearer <session token>` を検証する。
 # 検証ロジック自体は app.auth.api_key.require_api_key_or_session に共通化されている

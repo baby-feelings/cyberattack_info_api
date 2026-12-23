@@ -22,7 +22,11 @@ from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.core.github.accounts import list_target_repos
 from app.core.github.repo import GitHubRepo
-from app.core.github.tree_paths import VENDORED_DIR_SEGMENTS, is_under_excluded_dir
+from app.core.github.tree_paths import (
+    MAX_CONFIG_FILE_SIZE,
+    VENDORED_DIR_SEGMENTS,
+    is_under_excluded_dir,
+)
 from app.core.runner.crawler_runner import CrawlCounters, CrawlJob
 from app.runtimes.alerts import send_runtime_alerts
 from app.runtimes.detector import DetectedRuntime, detect_runtimes, is_candidate
@@ -33,8 +37,6 @@ logger = logging.getLogger(__name__)
 
 # 1リポジトリあたりに取得する設定ファイル数の上限（過剰な API 呼び出しを防ぐ安全弁）
 _MAX_FILES_PER_REPO = 40
-# 1ファイルあたりの取得上限サイズ（バイト。巨大な生成物を読まないため）
-_MAX_FILE_SIZE = 300_000
 
 # 検出の対象から外すディレクトリ（依存物・生成物・仮想環境）
 _EXCLUDED_DIR_SEGMENTS = VENDORED_DIR_SEGMENTS | {".dart_tool", "Pods"}
@@ -67,7 +69,7 @@ def detect_repo_runtimes(repo: GitHubRepo, default_branch: str) -> list[Detected
         except httpx.HTTPError as exc:
             logger.warning("RUNTIME: failed to fetch %s in %s: %s", path, repo.full_name, exc)
             return None
-        if len(content) <= _MAX_FILE_SIZE:
+        if len(content) <= MAX_CONFIG_FILE_SIZE:
             detected.extend(detect_runtimes(path, content))
     return detected
 

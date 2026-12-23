@@ -7,14 +7,14 @@ DEPSCAN と同じく、`X-API-KEY` または GitHub ログインのセッショ�
 """
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query, Security
+from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
-from app.auth.api_key import require_api_key, require_api_key_or_session
+from app.auth.admin_trigger import add_task_trigger
+from app.auth.api_key import require_api_key_or_session
 from app.core.config import settings
 from app.core.database import get_db
 from app.core.findings.operating_status import OperatingQuery
-from app.core.runner.background import run_in_background
 from app.depscan.api.filters import DepscanListFilter
 from app.posture.sla.digest import run_sla_digest
 from app.posture.sla.policy import SlaPolicy
@@ -27,18 +27,15 @@ router = APIRouter(prefix="/api/sla", tags=["sla"])
 admin_router = APIRouter(tags=["admin"])
 
 
-@admin_router.post(
-    "/admin/sla-digest",
-    dependencies=[Security(require_api_key)],
+add_task_trigger(
+    admin_router, "/admin/sla-digest", name="trigger_sla_digest",
+    source="SLA_DIGEST",
+    run=run_sla_digest,
+    message="SLA digest started in background",
     summary="脆弱性への対応状況の週次まとめを手動で送る（バックグラウンド）",
     description="管理者（GITHUB_USERNAME）自身のリポジトリの対応状況を集計し、"
     "Slack に送る処理をバックグラウンドで開始する（X-API-KEY 必須）。",
-    status_code=202,
 )
-def trigger_sla_digest() -> dict:
-    """週次のまとめを、いま送る（動作確認・再送用）。"""
-    run_in_background("SLA_DIGEST", run_sla_digest)
-    return {"message": "SLA digest started in background"}
 
 
 @router.get(

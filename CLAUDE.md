@@ -73,7 +73,7 @@ pip-audit -r requirements.txt --desc                   # 依存脆弱性確認�
 
 ```
 app/
-├── main.py       # FastAPI アプリ・lifespan・ルーター include（定期ジョブは jobs/scheduler_jobs）
+├── main.py       # FastAPI アプリ・lifespan（ルーターの一覧は api_routers.py・定期ジョブは jobs/scheduler_jobs）
 ├── auth/         # GitHubログイン・ユーザーアカウント（UserAccount/account_store。router.pyは
 │                 #   github_router/account_routerを束ね、認証の依存関数はdependencies.py。mcp_serverを知らない）
 ├── core/         # 横断的インフラ（個別のドメインを知らない）: config〈設定。ドメイン別の部品 config_groups/ を継承〉/database/crypto/db_utils/osv_client/pagination/stix/schemas/ecosystem〈エコシステム名のStrEnum〉/project〈自リポジトリの識別子〉/manifest_parsers〈ロックファイルのパーサー。DEPSCAN・DEPSOPS が共有〉/

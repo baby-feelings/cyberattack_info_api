@@ -210,7 +210,7 @@ class TestAdminRouter:
         assert client.post("/admin/project-sync-crawl").status_code in (401, 403)
 
     def test_starts_the_job_in_background(self, client):
-        with patch("app.posture.project_sync.router.run_in_background") as run:
+        with patch("app.auth.admin_trigger.run_in_background") as run:
             res = client.post("/admin/project-sync-crawl?force=true", headers=HEADERS)
         assert res.status_code == 202
         assert run.call_args[0][0] == "PROJSYNC"

@@ -228,7 +228,7 @@ class TestAdminDependabotOps:
     def test_force_query_param_is_passed_through(self, client):
         """?force=true が run_dependabot_ops(force=True) に渡ること（Issue #239）。"""
         with patch(
-            "app.depsops.router.run_in_background", side_effect=lambda name, fn: fn(),
+            "app.auth.admin_trigger.run_in_background", side_effect=lambda name, fn: fn(),
         ), patch(
             "app.depsops.router.run_dependabot_ops", return_value=(0, 0, 0),
         ) as mock_run:

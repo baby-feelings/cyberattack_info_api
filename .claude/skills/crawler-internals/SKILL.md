@@ -138,10 +138,12 @@ DEPSCAN/DEPSOPSも同じ`CrawlJob`経由で判定する（詳細は`depscan-deps
 取得対象日数を指定可能（初回バックフィル用）。
 
 各エンドポイントは対応するドメインの `app/{kev,osv,depscan,depsops,codescan}/router.py`
-に、`/api/xxx` prefix 付きの通常 `router` とは別に **prefix なし・`Security(require_api_key)`
-で保護する `admin_router`** として定義する（`/api/vulnerabilities` 等の prefix に
-`/admin/crawl` が巻き込まれてしまうのを避けるため）。`app/main.py` はこれらの router と
-admin_router をすべて `include_router` するだけで、エンドポイント定義自体は持たない。
+に、`/api/xxx` prefix 付きの通常 `router` とは別に **prefix なしの `admin_router`** として定義する（`/api/vulnerabilities` 等の prefix に
+`/admin/crawl` が巻き込まれてしまうのを避けるため）。登録は `app/auth/admin_trigger.py` の
+`add_crawl_trigger`（`?force=true` を受け取る）・`add_task_trigger`（引数なし）で行い、キーの確認・バックグラウンド実行・
+202 の応答（`TriggerResponse`）を共通にする。`name` は OpenAPI の `operationId` の元なので、後から変えない。独自の引数が
+ある OSV（`days`）だけは、自分で書く。公開するルーターの一覧は `app/api_routers.py`（機能を足したら 1 行足す）で、
+`app/main.py` はそれを順に `include_router` するだけ。
 
 ## ORM オブジェクトの datetime 自動変換（OrmDatetimeModel、core/schemas.py）
 素の `from_attributes=True` では、フィールド型を `str` と宣言した属性に ORM 側の datetime 値を

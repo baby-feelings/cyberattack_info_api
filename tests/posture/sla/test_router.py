@@ -124,7 +124,7 @@ class TestTriggerSlaDigest:
         assert client.post("/admin/sla-digest").status_code in (401, 403)
 
     def test_starts_the_digest_in_the_background(self, client):
-        with patch("app.posture.sla.router.run_in_background") as mock_run:
+        with patch("app.auth.admin_trigger.run_in_background") as mock_run:
             res = client.post("/admin/sla-digest", headers=HEADERS)
 
         assert res.status_code == 202

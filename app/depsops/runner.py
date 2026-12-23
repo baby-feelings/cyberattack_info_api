@@ -22,6 +22,7 @@ from app.core.config import settings
 from app.core.db_utils import now_utc
 from app.core.github.accounts import list_target_repos
 from app.core.github.repo import GitHubRepo
+from app.core.github.visibility import RepoVisibility
 from app.core.runner.crawler_runner import CrawlCounters, CrawlJob
 from app.depsops.github_client import (
     has_ci_workflows,
@@ -126,7 +127,7 @@ def scan_target_repos(
     for repo_info in repos:
         result = _process_repo(db, repo_info["full_name"], token)
         # 公開範囲（非公開のPRリンクはサインインしないと404になるため、画面で注記する）
-        result.mark_visibility("private" if repo_info.get("private") else "public")
+        result.mark_visibility(RepoVisibility.of(repo_info))
         total.extend(result)
     return total
 

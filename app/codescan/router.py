@@ -15,11 +15,12 @@ GitHub ログインセッション JWT のいずれかを要求する共通認�
 import logging
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, Query, Security
+from fastapi import APIRouter, Depends, Query
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
-from app.auth.api_key import require_api_key, require_api_key_or_session
+from app.auth.admin_trigger import add_crawl_trigger
+from app.auth.api_key import require_api_key_or_session
 from app.codescan.crawler import fetch_and_scan_code
 from app.codescan.filters import CodescanListFilter
 from app.codescan.models import CodeFinding
@@ -27,7 +28,6 @@ from app.codescan.schemas import (
     CodeFindingListResponse,
     CodeFindingOut,
     CodeFindingStatsResponse,
-    CodescanCrawlResponse,
     RepoStat,
 )
 from app.codescan.tool_catalog import default_catalog
@@ -35,7 +35,6 @@ from app.codescan.tool_stats import ToolStatsBuilder
 from app.core.database import get_db
 from app.core.findings.operating_status import OperatingQuery, apply_operating_status
 from app.core.pagination import DEFAULT_PER_PAGE, MAX_PER_PAGE, paginate
-from app.core.runner.background import run_in_background
 from app.core.schemas import SeverityStat
 from app.posture.finding_exceptions.matching import exception_map, key_of_finding, not_excepted
 from app.posture.finding_exceptions.models import KIND_CODE
@@ -49,23 +48,15 @@ router = APIRouter(prefix="/api/codescan", tags=["codescan"])
 admin_router = APIRouter(tags=["admin"])
 
 
-@admin_router.post(
-    "/admin/codescan-crawl",
-    dependencies=[Security(require_api_key)],
+add_crawl_trigger(
+    admin_router, "/admin/codescan-crawl", name="trigger_codescan_crawl",
+    source="CODESCAN",
+    run=lambda force: fetch_and_scan_code(force=force),
+    message="Code vulnerability scan started in background",
     summary="自アプリコード脆弱性スキャン手動実行（バックグラウンド）",
     description="GitHub 上の対象リポジトリのソースコードを Semgrep で静的解析する処理を"
     "バックグラウンドで開始する（X-API-KEY 必須）。結果は /api/crawler-logs で確認。",
-    status_code=202,
 )
-def trigger_codescan_crawl(
-    force: bool = Query(
-        False, description="今日すでに成功実行済みでも強制的に再実行する（Issue #239）",
-    ),
-) -> CodescanCrawlResponse:
-    """自アプリコード脆弱性スキャナーをバックグラウンドで実行する。"""
-    logger.info("Manual CODESCAN triggered via /admin/codescan-crawl (force=%s)", force)
-    run_in_background("CODESCAN", lambda: fetch_and_scan_code(force=force))
-    return CodescanCrawlResponse(message="Code vulnerability scan started in background")
 
 
 @router.get(

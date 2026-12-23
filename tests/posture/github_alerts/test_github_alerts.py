@@ -269,7 +269,7 @@ class TestApi:
 
     def test_manual_crawl_needs_the_admin_key_and_runs_in_background(self, client):
         assert client.post("/admin/github-alerts-crawl").status_code in (401, 403)
-        with patch("app.posture.github_alerts.router.run_in_background") as run:
+        with patch("app.auth.admin_trigger.run_in_background") as run:
             res = client.post("/admin/github-alerts-crawl?force=true", headers=HEADERS)
         assert res.status_code == 202 and run.call_args[0][0] == "GHALERT"
 

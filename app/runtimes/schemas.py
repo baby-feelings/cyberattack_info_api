@@ -64,9 +64,3 @@ class RuntimeReleaseListResponse(BaseModel):
     """最新版・サポート期限の一覧（言語ごとに新しい系列が先頭）。"""
 
     data: list[RuntimeReleaseOut]
-
-
-class RuntimeCrawlResponse(BaseModel):
-    """手動実行（POST /admin/runtime-crawl）のレスポンス。"""
-
-    message: str

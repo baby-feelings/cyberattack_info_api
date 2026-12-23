@@ -5,14 +5,14 @@ IP・探られたパスは、サーバーの弱点の手がかりになり得る
 """
 from datetime import date, timedelta
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Security, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
-from app.auth.api_key import require_api_key, require_api_key_or_session
+from app.auth.admin_trigger import add_task_trigger
+from app.auth.api_key import require_api_key_or_session
 from app.core.config import settings
 from app.core.database import get_db
-from app.core.runner.background import run_in_background
 from app.posture.access_probe.models import AccessProbeDaily
 from app.posture.access_probe.scanner import scan_access_log
 
@@ -61,10 +61,10 @@ def list_access_probes(
     ])
 
 
-@admin_router.post(
-    "/admin/access-probe-scan", dependencies=[Security(require_api_key)], status_code=202,
+add_task_trigger(
+    admin_router, "/admin/access-probe-scan", name="trigger_access_probe_scan",
+    source="ACCESSPROBE",
+    run=scan_access_log,
+    message="Access probe scan started in background",
     summary="アクセスログの集計を手動実行",
 )
-def trigger_access_probe_scan() -> dict:
-    run_in_background("ACCESSPROBE", scan_access_log)
-    return {"message": "Access probe scan started in background"}

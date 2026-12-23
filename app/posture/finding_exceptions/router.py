@@ -14,15 +14,15 @@ import logging
 from datetime import datetime, timedelta
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Response, Security
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Response
 from sqlalchemy.orm import Session
 
-from app.auth.api_key import require_api_key, require_api_key_or_session
+from app.auth.admin_trigger import add_task_trigger
+from app.auth.api_key import require_api_key_or_session
 from app.core.config import settings
 from app.core.database import get_db
 from app.core.db_utils import as_utc, now_utc
 from app.core.findings.owner_scope import is_owned_by
-from app.core.runner.background import run_in_background
 from app.depscan.models import DependencyFinding
 from app.posture.finding_exceptions.issue_sync import sync_issues_after_change
 from app.posture.finding_exceptions.lifecycle import run_exception_lifecycle
@@ -53,18 +53,15 @@ _VEX_MEDIA_TYPES = {
 }
 
 
-@admin_router.post(
-    "/admin/exception-lifecycle",
-    dependencies=[Security(require_api_key)],
+add_task_trigger(
+    admin_router, "/admin/exception-lifecycle", name="trigger_exception_lifecycle",
+    source="EXCEPTION_LIFECYCLE",
+    run=run_exception_lifecycle,
+    message="Exception lifecycle started in background",
     summary="例外の期限・修正版の公開の確認を手動で実行する（バックグラウンド）",
     description="期限切れ・修正版の公開で例外を解除し、期限の7日前の通知を送る処理を"
     "バックグラウンドで開始する（X-API-KEY 必須）。",
-    status_code=202,
 )
-def trigger_exception_lifecycle() -> dict:
-    """例外の定期ジョブを、いま実行する（動作確認・再実行用）。"""
-    run_in_background("EXCEPTION_LIFECYCLE", run_exception_lifecycle)
-    return {"message": "Exception lifecycle started in background"}
 
 
 def _owns(repo_full_name: str, forced_owner: str | None) -> bool:

@@ -13,6 +13,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Response, Security
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
+from app.auth.admin_trigger import FORCE_DESCRIPTION, TriggerResponse
 from app.auth.api_key import require_api_key, require_public_api_key
 from app.core.database import get_db
 from app.core.db_utils import now_utc, year_month_expr
@@ -56,13 +57,14 @@ def trigger_osv_crawl(
         None, ge=1, le=MAX_DAYS, description="取得対象の直近日数（省略時は OSV_DAYS）"
     ),
     force: bool = Query(
-        False, description="今日すでに成功実行済みでも強制的に再実行する（Issue #239）",
+        False, description=FORCE_DESCRIPTION,
     ),
-) -> dict:
+) -> TriggerResponse:
     """OSV クローラーをバックグラウンドで実行する。"""
     logger.info("Manual OSV crawl triggered via /admin/osv-crawl (days=%s, force=%s)", days, force)
     run_in_background("OSV", lambda: fetch_and_store_osv(days=days, force=force))
-    return {"message": f"OSV crawl started in background (days={days or 'default'})"}
+    return TriggerResponse(
+        message=f"OSV crawl started in background (days={days or 'default'})")
 
 
 @router.get(

@@ -10,15 +10,15 @@ POST /admin/github-alerts-crawl – 手動実行（バックグラウンド）
 """
 from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, Depends, Query, Security
+from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, ConfigDict
 from sqlalchemy.orm import Session
 
-from app.auth.api_key import require_api_key, require_api_key_or_session
+from app.auth.admin_trigger import add_crawl_trigger
+from app.auth.api_key import require_api_key_or_session
 from app.core.database import get_db
 from app.core.findings.operating_status import OperatingQuery, apply_operating_status
 from app.core.findings.owner_scope import owner_prefix
-from app.core.runner.background import run_in_background
 from app.posture.github_alerts.crawler import fetch_and_store_github_alerts
 from app.posture.github_alerts.models import SOURCE_UNAVAILABLE, GithubAlert, GithubAlertSource
 from app.posture.github_alerts.repository import dependabot_vs_depscan
@@ -57,15 +57,13 @@ class GithubAlertListResponse(BaseModel):
     unavailable: list[UnavailableSource]
 
 
-@admin_router.post(
-    "/admin/github-alerts-crawl", dependencies=[Security(require_api_key)], status_code=202,
+add_crawl_trigger(
+    admin_router, "/admin/github-alerts-crawl", name="trigger_github_alerts_crawl",
+    source="GHALERT",
+    run=lambda force: fetch_and_store_github_alerts(force=force),
+    message="GitHub alerts crawl started in background",
     summary="GitHub のセキュリティアラートの取り込みを手動実行（バックグラウンド）",
 )
-def trigger_github_alerts_crawl(
-    force: bool = Query(False, description="今日すでに成功実行済みでも強制的に再実行する"),
-) -> dict:
-    run_in_background("GHALERT", lambda: fetch_and_store_github_alerts(force=force))
-    return {"message": "GitHub alerts crawl started in background"}
 
 
 def _owned(forced_owner: str | None, column: Any) -> Any:

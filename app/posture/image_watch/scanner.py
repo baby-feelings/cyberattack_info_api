@@ -4,11 +4,12 @@ from dataclasses import dataclass
 import httpx
 
 from app.core.github.repo import GitHubRepo
-from app.core.github.tree_paths import VENDORED_DIR_SEGMENTS, is_under_excluded_dir
+from app.core.github.tree_paths import (
+    MAX_CONFIG_FILE_SIZE,
+    VENDORED_DIR_SEGMENTS,
+    is_under_excluded_dir,
+)
 from app.posture.image_watch.compose import ComposeFile, ComposeParseError, ImageReference
-
-# 1ファイルあたりの上限（文字数）。compose ファイルとして大きすぎるものは解析しない
-_MAX_FILE_SIZE = 300_000
 
 
 class ImageScanError(Exception):
@@ -50,6 +51,6 @@ class RepoImageScanner:
 
     def _read(self, path: str) -> ComposeFile:
         content = self._repo.file_content(path)
-        if len(content) > _MAX_FILE_SIZE:
+        if len(content) > MAX_CONFIG_FILE_SIZE:
             raise ComposeParseError(f"{path}: too large ({len(content)})")
         return ComposeFile(path, content)

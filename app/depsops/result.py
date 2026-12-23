@@ -3,6 +3,8 @@ from dataclasses import dataclass, field
 from enum import StrEnum
 from typing import Any
 
+from app.core.github.visibility import RepoVisibility
+
 
 class PrAction(StrEnum):
     """PR の判定結果（dependabot_pr_logs.action 列・API の action に使う文字列）。"""
@@ -40,7 +42,7 @@ class DepsopsResult:
         self.resolved.extend(other.resolved)
         self.error_count += other.error_count
 
-    def mark_visibility(self, visibility: str) -> None:
+    def mark_visibility(self, visibility: RepoVisibility) -> None:
         """判定した PR に、リポジトリの公開範囲を付ける。"""
         for item in (*self.merged, *self.flagged):
             item["repo_visibility"] = visibility
