@@ -15,6 +15,7 @@ from app.depsops.github_client import (
     request_rebase,
 )
 from app.depsops.new_dependency import new_dependency_reason
+from app.depsops.result import PrAction
 
 
 def matches_security_alert(title: str, alert_package_names: set[str] | None) -> bool | None:
@@ -94,12 +95,12 @@ class PrJudge:
         # （`matches_security_alert` 参照）。取得できなかった場合は None。
         self._alert_package_names = alert_package_names
 
-    def judge(self, pr: dict[str, Any]) -> tuple[str, dict[str, Any] | None]:
+    def judge(self, pr: dict[str, Any]) -> tuple[PrAction, dict[str, Any]]:
         """1件の PR を判定・処理する。
 
         Returns:
-            (action, item) のタプル。action は "merged" / "flagged" / "skipped"。
-            "merged"/"flagged" の場合 item は Slack 通知用の辞書（"flagged" のみ "reason" 付き）。
+            (action, item) のタプル。action は `PrAction.MERGED` / `PrAction.FLAGGED`。
+            item は Slack 通知用の辞書（要確認のときだけ "reason" 付き）。
         """
         repo = self._repo
         number = pr["number"]
@@ -114,7 +115,7 @@ class PrJudge:
             request_rebase(repo, number)
             item = pr_summary(self._full_name, pr, is_security_update, compatibility_badge_url)
             item["reason"] = "コンフリクトのためリベースを依頼"
-            return "flagged", item
+            return PrAction.FLAGGED, item
 
         reason = None
         if not self._has_ci:
@@ -133,10 +134,10 @@ class PrJudge:
         if reason is not None:
             item = pr_summary(self._full_name, pr, is_security_update, compatibility_badge_url)
             item["reason"] = reason
-            return "flagged", item
+            return PrAction.FLAGGED, item
 
         # 確認したコミットだけをマージする（確認後の差し替えを GitHub に拒否させる）
         merge_pull_request(repo, number, head_sha=(detail.get("head") or {}).get("sha"))
-        return "merged", pr_summary(
+        return PrAction.MERGED, pr_summary(
             self._full_name, pr, is_security_update, compatibility_badge_url,
         )

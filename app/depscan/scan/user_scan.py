@@ -28,6 +28,7 @@ from app.depscan.models import UserScan
 from app.depscan.repository import DependencyFindingRepository
 from app.depscan.scan.finding_builder import build_findings
 from app.depscan.scan.manifests import collect_dependencies
+from app.depscan.scan.status import ScanStatus
 
 logger = logging.getLogger(__name__)
 
@@ -72,9 +73,9 @@ def should_rescan_for_user(db: Session, username: str) -> bool:
     - 完了済みで `RESCAN_INTERVAL_HOURS` 時間以内なら → 再スキャンしない（DB参照のみ）
     """
     scan = get_user_scan_status(db, username)
-    if scan is None or scan.status == "error":
+    if scan is None or scan.status == ScanStatus.ERROR:
         return True
-    if scan.status == "running":
+    if scan.status == ScanStatus.RUNNING:
         return _older_than(scan.started_at, minutes=STALE_RUNNING_THRESHOLD_MINUTES)
     return _older_than(scan.started_at, hours=RESCAN_INTERVAL_HOURS)
 
@@ -82,13 +83,13 @@ def should_rescan_for_user(db: Session, username: str) -> bool:
 def _set_user_scan_status(
     db: Session,
     username: str,
-    status: str,
+    status: ScanStatus,
     started_at: Any,
     repos_scanned: int = 0,
     error_message: str | None = None,
 ) -> None:
     scan = db.query(UserScan).filter(UserScan.username == username).first()
-    finished_at = now_utc() if status in ("done", "error") else None
+    finished_at = now_utc() if status.is_finished else None
     if scan is None:
         scan = UserScan(
             username=username,
@@ -119,7 +120,7 @@ class DepscanUserScan(UserScanJob):
         self.started_at = now_utc()
 
     def execute(self, db: Session) -> None:
-        _set_user_scan_status(db, self.username, "running", started_at=self.started_at)
+        _set_user_scan_status(db, self.username, ScanStatus.RUNNING, started_at=self.started_at)
 
         dep_to_repos, repos_scanned, repo_visibility = collect_dependencies(self.token)
         # 依存の全量（SBOM・横断検索用）の保存失敗はスキャン全体を失敗させない
@@ -138,7 +139,8 @@ class DepscanUserScan(UserScanJob):
                 file_github_issues(new_snapshots, self.token)
 
         _set_user_scan_status(
-            db, self.username, "done", started_at=self.started_at, repos_scanned=repos_scanned,
+            db, self.username, ScanStatus.DONE,
+            started_at=self.started_at, repos_scanned=repos_scanned,
         )
         logger.info(
             "=== %s completed: repos=%d, new=%d ===", self.tag, repos_scanned, new_count,
@@ -146,7 +148,7 @@ class DepscanUserScan(UserScanJob):
 
     def on_error(self, db: Session, exc: Exception) -> None:
         _set_user_scan_status(
-            db, self.username, "error", started_at=self.started_at, error_message=str(exc),
+            db, self.username, ScanStatus.ERROR, started_at=self.started_at, error_message=str(exc),
         )
 
 

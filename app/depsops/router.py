@@ -19,6 +19,7 @@ from app.core.findings.owner_scope import restrict_to_owner
 from app.core.pagination import DEFAULT_PER_PAGE, MAX_PER_PAGE, paginate
 from app.core.runner.background import run_in_background
 from app.depsops.models import DependabotPrLog
+from app.depsops.result import PrAction
 from app.depsops.runner import run_dependabot_ops
 from app.depsops.schemas import (
     DependabotPrLogListResponse,
@@ -160,7 +161,7 @@ def get_depsops_stats(
     ).subquery()
 
     unresolved = db.query(subq.c.repo_full_name, func.count().label("cnt")).filter(
-        subq.c.latest_rank == 1, subq.c.action == "flagged",
+        subq.c.latest_rank == 1, subq.c.action == PrAction.FLAGGED,
     )
     unresolved = apply_operating_status(unresolved, subq.c.repo_full_name, operating)
     # セッション認証のときは、ログイン中のユーザー本人のリポジトリだけに絞る

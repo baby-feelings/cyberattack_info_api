@@ -131,7 +131,7 @@ class UserScan(Base):
     # ログインした GitHub ユーザー名（login）
     username: Mapped[str] = mapped_column(String(255), primary_key=True)
 
-    # "running" / "done" / "error"
+    # `ScanStatus` の値（"running" / "done" / "error"）
     status: Mapped[str] = mapped_column(String(20), nullable=False)
 
     # スキャン対象リポジトリ数（完了後にセット）

@@ -32,6 +32,7 @@ from app.depsops.notifier import notify_dependabot_ops
 from app.depsops.pr_judge import PrJudge
 from app.depsops.pr_log_repository import PrLogRepository
 from app.depsops.pr_log_retention import PrLogRetention
+from app.depsops.result import DepsopsResult
 
 logger = logging.getLogger(__name__)
 
@@ -52,16 +53,12 @@ def _open_alert_package_names(repo: GitHubRepo, full_name: str) -> set[str] | No
     return {a["dependency"]["package"]["name"] for a in alerts}
 
 
-def _judge_prs(
-    judge: PrJudge, prs: list[dict[str, Any]], full_name: str,
-) -> tuple[list[dict[str, Any]], list[dict[str, Any]], int]:
-    """各 PR を判定する。戻り値は (自動マージした PR, 要確認の PR, 処理に失敗した PR の数)。
+def _judge_prs(judge: PrJudge, prs: list[dict[str, Any]], full_name: str) -> DepsopsResult:
+    """各 PR を判定する。
 
     個別の PR の HTTPError はその PR だけ握りつぶし、件数として数える（残りの PR は続ける）。
     """
-    merged: list[dict[str, Any]] = []
-    flagged: list[dict[str, Any]] = []
-    error_count = 0
+    result = DepsopsResult()
     for pr in prs:
         try:
             action, item = judge.judge(pr)
@@ -69,19 +66,13 @@ def _judge_prs(
             logger.warning(
                 "DEPSOPS: failed to process %s#%d: %s", full_name, pr["number"], exc,
             )
-            error_count += 1
+            result.error_count += 1
             continue
-
-        if action == "merged" and item is not None:
-            merged.append(item)
-        elif action == "flagged" and item is not None:
-            flagged.append(item)
-    return merged, flagged, error_count
+        result.add(action, item)
+    return result
 
 
-def _process_repo(
-    db: Session, full_name: str, token: str | None = None,
-) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]], int]:
+def _process_repo(db: Session, full_name: str, token: str | None = None) -> DepsopsResult:
     """1リポジトリ分の Open な Dependabot PR を取得・判定する。
 
     run_dependabot_ops のリポジトリループ本体（PR取得・解消済みflagged検知・
@@ -93,31 +84,26 @@ def _process_repo(
             （Issue #227）は、そのユーザー自身のOAuthアクセストークンを渡す。
 
     Returns:
-        (merged, flagged, resolved, error_count) のタプル。
+        このリポジトリの判定結果。
         PRリスト取得・個別PR処理のHTTPErrorはこのリポジトリ単位で握りつぶし、
         error_countとしてカウントする（他リポジトリの処理は継続する既存挙動を維持）。
     """
     token = token if token is not None else settings.GITHUB_TOKEN
     repo = GitHubRepo.from_full_name(full_name, token)
-    merged: list[dict[str, Any]] = []
-    flagged: list[dict[str, Any]] = []
-    resolved: list[dict[str, Any]] = []
-    error_count = 0
 
     try:
         prs = list_open_dependabot_prs(repo)
     except httpx.HTTPError as exc:
         logger.warning("DEPSOPS: failed to list PRs for %s: %s", full_name, exc)
-        return merged, flagged, resolved, error_count + 1
+        return DepsopsResult(error_count=1)
 
     # Open PR一覧が取得できた時点で、過去にflagged記録したPRが
     # DEPSOPS外の要因で解消済みでないかを毎回チェックする（PRの有無に関わらず）
-    resolved.extend(PrLogRepository(db).find_resolved_flagged(
+    result = DepsopsResult(resolved=PrLogRepository(db).find_resolved_flagged(
         full_name, {pr["number"] for pr in prs},
     ))
-
     if not prs:
-        return merged, flagged, resolved, error_count
+        return result
 
     has_ci = has_ci_workflows(repo)
     logger.info(
@@ -128,33 +114,21 @@ def _process_repo(
     judge = PrJudge(
         repo, has_ci=has_ci, alert_package_names=_open_alert_package_names(repo, full_name),
     )
-    judged_merged, judged_flagged, judge_errors = _judge_prs(judge, prs, full_name)
-    return judged_merged, judged_flagged, resolved, error_count + judge_errors
+    result.extend(_judge_prs(judge, prs, full_name))
+    return result
 
 
 def scan_target_repos(
     db: Session, repos: list[dict[str, Any]], token: str | None = None,
-) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]], int]:
+) -> DepsopsResult:
     """対象リポジトリ全件を走査し、判定結果を集約する。"""
-    merged: list[dict[str, Any]] = []
-    flagged: list[dict[str, Any]] = []
-    resolved: list[dict[str, Any]] = []
-    error_count = 0
-
+    total = DepsopsResult()
     for repo_info in repos:
-        repo_merged, repo_flagged, repo_resolved, repo_errors = _process_repo(
-            db, repo_info["full_name"], token,
-        )
+        result = _process_repo(db, repo_info["full_name"], token)
         # 公開範囲（非公開のPRリンクはサインインしないと404になるため、画面で注記する）
-        visibility = "private" if repo_info.get("private") else "public"
-        for item in (*repo_merged, *repo_flagged):
-            item["repo_visibility"] = visibility
-        merged.extend(repo_merged)
-        flagged.extend(repo_flagged)
-        resolved.extend(repo_resolved)
-        error_count += repo_errors
-
-    return merged, flagged, resolved, error_count
+        result.mark_visibility("private" if repo_info.get("private") else "public")
+        total.extend(result)
+    return total
 
 
 class _DepsopsJob(CrawlJob):
@@ -168,25 +142,24 @@ class _DepsopsJob(CrawlJob):
     crawler_type = "DEPSOPS"
 
     def __init__(self) -> None:
-        self.merged: list[dict[str, Any]] = []
-        self.flagged: list[dict[str, Any]] = []
-        self.error_count = 0
+        self.scan = DepsopsResult()
 
     def execute(self, db: Session, counters: CrawlCounters) -> None:
         started_at = now_utc()
         repos = list_target_repos(settings.GITHUB_TOKEN)
         logger.info("DEPSOPS: %d target repos to scan", len(repos))
 
-        self.merged, self.flagged, resolved, self.error_count = scan_target_repos(db, repos)
-        counters.inserted = len(self.merged)
-        counters.updated = len(self.flagged)
-        counters.deleted = len(resolved)
+        self.scan = scan_target_repos(db, repos)
+        counters.inserted = len(self.scan.merged)
+        counters.updated = len(self.scan.flagged)
+        counters.deleted = len(self.scan.resolved)
 
         # 判定履歴を DB に記録（ダッシュボードでの一覧表示用）。
         # 失敗してもクロール自体は成功扱いとする
         try:
-            repository = PrLogRepository(db)
-            repository.record(self.merged, self.flagged, started_at, resolved=resolved)
+            PrLogRepository(db).record(
+                self.scan.merged, self.scan.flagged, started_at, resolved=self.scan.resolved,
+            )
             PrLogRetention(db).cleanup()
         except Exception as exc:
             logger.error("Failed to record DEPSOPS PR logs: %s", exc, exc_info=True)
@@ -194,12 +167,12 @@ class _DepsopsJob(CrawlJob):
     def after_success(self, counters: CrawlCounters) -> None:
         logger.info(
             "=== DEPSOPS completed: merged=%d, flagged=%d, resolved=%d, errors=%d ===",
-            counters.inserted, counters.updated, counters.deleted, self.error_count,
+            counters.inserted, counters.updated, counters.deleted, self.scan.error_count,
         )
-        notify_dependabot_ops(self.merged, self.flagged)
+        notify_dependabot_ops(self.scan.merged, self.scan.flagged)
 
     def result(self, counters: CrawlCounters) -> tuple[int, ...]:
-        return counters.inserted, counters.updated, self.error_count
+        return counters.inserted, counters.updated, self.scan.error_count
 
 
 def run_dependabot_ops(*, force: bool = False) -> tuple[int, int, int]:
