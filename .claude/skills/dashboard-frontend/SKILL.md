@@ -91,6 +91,8 @@ jsdom 上でホバーをシミュレートしてもテストから呼び出さ�
 `DepscanPanel`/`OsvPanel`は、データ取得・ポーリング・フィルタ状態管理のロジックをそれぞれ
 `components/depscan/useDepscanData.ts`・`components/osv/useOsvData.ts`（カスタムフック）に
 抽出済み。Panel本体はUIレンダリングに専念する。
+新しいクロールの完了の確認は`hooks/useNewCrawlNotice.ts`、`DepscanGroupRow`のバッジは`DepscanBadges.tsx`、
+開いたときのCVEの一覧は`DepscanGroupDetail.tsx`にある。
 
 **画面（パネル）は3分割が基本**（挙動を変えず、長大化を防ぐ）: ①取得・状態＝`use〇〇.ts`（`useSlaReport`・`useRuntimes`・
 `useDependencies`・`useDependabotOps`・`useMcpTokens` など）、②文言・色・既定値・列見出し＝`〇〇Config.ts`（`slaConfig`・
