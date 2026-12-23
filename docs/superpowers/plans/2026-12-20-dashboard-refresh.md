@@ -27,8 +27,6 @@
 4. 書体の読み込みに失敗しても、フォールバックで読める（Task 5）。
 5. ログイン前の概要の見本（`OverviewLockedPreview`）も、新しい配色・部品になる（Task 8）。
 
----
-
 ## PR A — バックエンド: 検査の種類の登録・絞り込み・集計（#726）
 
 ### Task 1: 検査の種類の登録 `ScanToolCatalog`
@@ -80,8 +78,6 @@
 
 **PR A の締め:** `pytest`・`ruff check app/ tests/`・`mypy app/ --ignore-missing-imports` が通る。PR → CI → マージ → デプロイ（`deploy/` から `pwsh ./deploy_to_oci.ps1`）→ `/health`・`/health/db` を確認 → 本番で `GET /api/codescan/stats` の `tools` を確認し、#726 に初回結果（0 件でも「範囲内での 0 件」）を記録。
 
----
-
 ## PR B — 土台: トークン・書体・コントラストのテスト
 
 ### Task 5: 書体を自前で配信する
@@ -107,8 +103,6 @@
 - [ ] **Step 5: コミット** — `feat: 色のトークンとコントラストの検査を足す`。
 
 **PR B の締め:** `npm run lint`・`npx tsc --noEmit`・`npx vitest run`・`npm run build`。
-
----
 
 ## PR C — 置き換え: 共通部品とグラフをトークンへ
 
@@ -145,8 +139,6 @@
 
 **PR C の締め:** lint・tsc・vitest・build・E2E が通る。実機のブラウザで各タブを目視（PC・スマホ幅）し、スクリーンショットを PR に貼る。
 
----
-
 ## PR D — 概要の「今朝の予報」と各タブの仕上げ
 
 ### Task 8: 予報（`Forecast`）と帯・一覧
@@ -170,8 +162,6 @@
 - [ ] **Step 1: 一覧を作る** — 旧クラス（`rounded-2xl`・`uppercase tracking`・直書きの色）が残る箇所を `grep` し、0 件にする（テストで固定: `noLegacyStyles.test.ts`）。
 - [ ] **Step 2〜4:** 実装 → vitest・E2E が通る → 目視。 **Step 5: コミット** — `refactor: 各タブを新しい部品・トークンにそろえる`。
 
----
-
 ## PR E — CODESCAN の検査の帯と文書
 
 ### Task 10: 帯と絞り込み
@@ -193,8 +183,6 @@
 - [ ] **Step 1:** `tool`・`stats.tools`・`exploited_count`・トークン・`PromptHeading`・`Forecast` を書く。**Step 2:** `wc -l` で上限を確認。**Step 3:** `pytest --collect-only -q`・`vitest`・E2E の件数を実測して README に反映。**Step 4: コミット** — `docs: ダッシュボード刷新と検査の帯を文書に反映する`。
 
 **PR E の締め:** 全 CI が通る → マージ → pull。ダッシュボードは Vercel が自動で出す。本番の画面（概要・CODESCAN）を、ブラウザで目視し、スクリーンショットを残す。#726 を、初回結果とあわせて閉じる。
-
----
 
 ## Self-Review
 

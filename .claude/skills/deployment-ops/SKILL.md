@@ -300,6 +300,12 @@ Issue #227でダッシュボードからのユーザー別登録方式（`UserAc
   更新するときは、①`grafana_data`ボリュームを退避してから
   `docker compose up -d`する、②Prometheus 3系は`Content-Type`を厳密に見る（本アプリの
   `/metrics`は`CONTENT_TYPE_LATEST`で問題ない）
+- **イメージのセキュリティ修正は、Dependabot を待たずに手動で上げる**: Docker イメージの脆弱性は GitHub の
+  アラートに出ず、更新の PR も週次 + 7日の cooldown で遅れる（2026-12-22 公開の Grafana 13.4.1〈CVE-2026-142621
+  ほか〉で、アラート 0 件・PR なしのまま、本番が脆弱な 13.4.0 だった）。「アラート 0 件」を、イメージが安全な根拠に
+  しない。稼働中の版は `https://<GRAFANA_DOMAIN>/api/health`、修正の有無は GitHub のリリースノートの
+  「Security」で確認する。上げる前に、手元の使い捨てボリュームで旧版→新版の順に起動し、ダッシュボードと
+  データソースが引き継がれることを確かめる
 - **ダッシュボードJSONを直すとき**: Grafanaを手元のDockerで起動し、`POST /api/dashboards/db`で
   読み込ませ、`GET /apis/dashboard.grafana.app/v1beta1/namespaces/default/dashboards/<uid>`の
   `spec`と比べる。差分が無い形（基準の閾値の`value: null`を省く、空の`fieldConfig`を省く、
