@@ -1,6 +1,7 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useMemo } from 'react'
 import { fetchCodescanStats, fetchDepscanStats, fetchRecent, fetchSlaReport } from '../../api/client'
 import { useFetched } from '../../hooks/useFetched'
+import { useReloadKey } from '../../hooks/useReloadKey'
 import { OVERVIEW_OPERATING, RECENT_DAYS } from './overviewConfig'
 import { ThreatSnapshot } from './ThreatSnapshot'
 
@@ -10,7 +11,7 @@ export function useThreatSnapshot(authToken: string): {
   snapshot: ThreatSnapshot; loading: boolean; reload: () => void
 } {
   // 再読み込みのボタンを押すたびに増やし、すべての出所を取り直す
-  const [attempt, setAttempt] = useState(0)
+  const [attempt, reload] = useReloadKey()
   const depscan = useFetched(useCallback(() => fetchDepscanStats(authToken, OVERVIEW_OPERATING), [authToken]), attempt)
   const codescan = useFetched(useCallback(() => fetchCodescanStats(authToken, OVERVIEW_OPERATING), [authToken]), attempt)
   const overdue = useFetched(
@@ -25,5 +26,5 @@ export function useThreatSnapshot(authToken: string): {
     [depscan.data, codescan.data, overdue.data, recent.data],
   )
   const loading = depscan.loading || codescan.loading || overdue.loading || recent.loading
-  return { snapshot, loading, reload: () => setAttempt((n) => n + 1) }
+  return { snapshot, loading, reload }
 }

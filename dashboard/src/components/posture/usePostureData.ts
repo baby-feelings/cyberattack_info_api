@@ -1,7 +1,9 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback } from 'react'
 import {
   fetchGithubAlerts, fetchRepoAudit, fetchSiteMonitor, UnauthorizedError, type OperatingStatus,
 } from '../../api/client'
+import { useFetched } from '../../hooks/useFetched'
+import { useReloadKey } from '../../hooks/useReloadKey'
 import { AlertList } from './model/AlertList'
 import { AuditMatrix } from './model/AuditMatrix'
 import { SiteCheck } from './model/SiteCheck'
@@ -28,28 +30,22 @@ const loadAlerts: Loader<AlertList> = async (authToken, operating) =>
 const loadSites: Loader<SiteCheck[]> = async (authToken, operating) =>
   (await fetchSiteMonitor({ operating, authToken })).data.map((raw) => new SiteCheck(raw))
 
+// 取得の結果を、画面が場合分けする「状態」にする
+function toSource<T>({ data, loading, error }: { data: T | null; loading: boolean; error?: unknown }): Source<T> {
+  if (loading) return { status: 'loading' }
+  if (error !== undefined) {
+    const message = error instanceof Error ? error.message : POSTURE_TEXT.fetchFailed
+    return { status: 'error', message, unauthorized: error instanceof UnauthorizedError }
+  }
+  return { status: 'ready', value: data as T }
+}
+
 // 1つの取得元を、読み込み・再読み込みする。トークン・運用状態が変わったら、取り直す。
-// 結果には、取得したときの条件（key）を添える。条件が変わった直後は、古い結果を出さず、読み込み中にする。
+// 条件が変わった直後は、古い結果を出さず、読み込み中にする。
 function useSource<T>(load: Loader<T>, authToken: string, operating: OperatingStatus) {
-  const [attempt, setAttempt] = useState(0)
-  const [result, setResult] = useState<{ key: string; source: Source<T> } | null>(null)
-  const key = `${authToken}|${operating}|${attempt}`
-
-  useEffect(() => {
-    let cancelled = false
-    load(authToken, operating)
-      .then((value) => { if (!cancelled) setResult({ key, source: { status: 'ready', value } }) })
-      .catch((error: unknown) => {
-        const message = error instanceof Error ? error.message : POSTURE_TEXT.fetchFailed
-        const unauthorized = error instanceof UnauthorizedError
-        if (!cancelled) setResult({ key, source: { status: 'error', message, unauthorized } })
-      })
-    return () => { cancelled = true }
-  }, [load, authToken, operating, key])
-
-  const reload = useCallback(() => setAttempt((n) => n + 1), [])
-  const source: Source<T> = result?.key === key ? result.source : { status: 'loading' }
-  return { source, reload }
+  const [reloadKey, reload] = useReloadKey()
+  const fetched = useFetched(useCallback(() => load(authToken, operating), [load, authToken, operating]), reloadKey)
+  return { source: toSource(fetched), reload }
 }
 
 // 取得元ごとのフック。1つの取得元だけを使う画面（小タブ）が、単独で呼ぶ

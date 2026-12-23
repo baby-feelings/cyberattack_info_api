@@ -105,4 +105,21 @@ describe('useFetched', () => {
     await waitFor(() => expect(result.current.data).toBe('A'))
     expect(fetcher).toHaveBeenCalledTimes(2)
   })
+
+  it('失敗したら error を返し、次に成功したら消える', async () => {
+    const failure = new Error('x')
+    const fetcher = vi.fn().mockRejectedValueOnce(failure).mockResolvedValue('A')
+    const { result, rerender } = renderHook(({ k }) => useFetched<string>(fetcher, k), { initialProps: { k: 0 } })
+    await waitFor(() => expect(result.current.error).toBe(failure))
+    rerender({ k: 1 })
+    await waitFor(() => expect(result.current.data).toBe('A'))
+    expect(result.current.error).toBeUndefined()
+  })
+
+  it('理由のない失敗でも、error で失敗と分かる', async () => {
+    const fetcher = () => Promise.reject(undefined)
+    const { result } = renderHook(() => useFetched<string>(fetcher))
+    await waitFor(() => expect(result.current.loading).toBe(false))
+    expect(result.current.error).toBeInstanceOf(Error)
+  })
 })

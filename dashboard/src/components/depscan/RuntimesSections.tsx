@@ -1,15 +1,6 @@
-import type { RepoRuntimeOut, RepoRuntimeRepoStat, RuntimeReleaseOut, RuntimeState } from '../../api/client'
-import { RECOMMEND_MIN_AGE_DAYS, STATE_BADGE } from './runtimesConfig'
+import type { RepoRuntimeOut, RepoRuntimeRepoStat, RuntimeReleaseOut } from '../../api/client'
+import { RECOMMEND_MIN_AGE_DAYS } from './runtimesConfig'
 import { isNewerCycle } from './runtimeCycles'
-
-export function StateBadge({ state }: { state: RuntimeState }) {
-  const { label, cls } = STATE_BADGE[state]
-  return (
-    <span className={`inline-block px-1.5 py-0.5 rounded-ui text-xs font-medium border whitespace-nowrap ${cls}`}>
-      {label}
-    </span>
-  )
-}
 
 // サポート終了日と、終了までの日数（過ぎていれば「終了済み」）。期限が定められていないものは「—」
 export function EolCell({ item }: { item: RepoRuntimeOut }) {
