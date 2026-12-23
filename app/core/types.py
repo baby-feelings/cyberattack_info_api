@@ -6,5 +6,5 @@ from typing import Literal
 CrawlerType = Literal[
     "KEV", "OSV", "DEPSCAN", "DEPSOPS", "CODESCAN", "CLEANUP", "RUNTIME", "GHALERT",
     "REPOAUDIT", "EXTMON",
-    "COMMITWATCH", "PROJSYNC",
+    "COMMITWATCH", "PROJSYNC", "IMAGEWATCH",
 ]

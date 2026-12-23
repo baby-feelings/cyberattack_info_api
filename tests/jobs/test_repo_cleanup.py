@@ -168,7 +168,7 @@ class TestPurgeExcludedRepos:
 
         with patch(self._CFG, self._EXCLUDED), \
              patch(f"{_REPO}.exists") as exists, \
-             patch(f"{_REPO}.find_open_issue", side_effect=[2, 7]) as find, \
+             patch(f"{_REPO}.find_open_issue", side_effect=[2, 7, 9]) as find, \
              patch(f"{_REPO}.add_issue_comment") as comment, \
              patch(f"{_REPO}.close_issue") as close:
             purged = purge_deleted_repos(
@@ -177,9 +177,9 @@ class TestPurgeExcludedRepos:
 
         assert purged == 1
         exists.assert_not_called()  # 実在確認は不要（対象外なので、実在していても削除する）
-        assert find.call_count == 2  # CODESCAN と DEPSCAN の Issue を探す
-        assert [c.args[0] for c in comment.call_args_list] == [2, 7]
-        assert [c.args[0] for c in close.call_args_list] == [2, 7]
+        assert find.call_count == 3  # CODESCAN・DEPSCAN・IMAGEWATCH の Issue を探す
+        assert [c.args[0] for c in comment.call_args_list] == [2, 7, 9]
+        assert [c.args[0] for c in close.call_args_list] == [2, 7, 9]
         assert db_session.query(CodeFinding).filter_by(repo_full_name=self._EXCLUDED).count() == 0
         assert db_session.query(DependencyFinding).count() == 0
         assert db_session.query(CodeFinding).filter_by(

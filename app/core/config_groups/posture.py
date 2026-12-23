@@ -37,6 +37,11 @@ class PostureSettings(BaseSettings):
     PROJSYNC_CRON_HOUR_UTC: int = 16
     PROJSYNC_CRON_MINUTE_UTC: int = 40
 
+    # Docker イメージのセキュリティ修正の監視（IMAGEWATCH）: 毎日 UTC 15:58（言語監視の直後。
+    # ほかのジョブと続けて動かし、DB を起こす回数を増やさない）
+    IMAGEWATCH_CRON_HOUR_UTC: int = 15
+    IMAGEWATCH_CRON_MINUTE_UTC: int = 58
+
     # リポジトリの設定の監査（Issue #398）: 毎日 UTC 15:50（言語監視の前）
     REPOAUDIT_CRON_HOUR_UTC: int = 15
     REPOAUDIT_CRON_MINUTE_UTC: int = 50

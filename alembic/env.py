@@ -22,6 +22,7 @@ from app.posture.commit_watch import models as _commit_watch_models  # noqa: F40
 from app.posture.external_monitor import models as _external_monitor_models  # noqa: F401
 from app.posture.finding_exceptions import models as _finding_exceptions_models  # noqa: F401
 from app.posture.github_alerts import models as _github_alerts_models  # noqa: F401
+from app.posture.image_watch import models as _image_watch_models  # noqa: F401
 from app.posture.repo_audit import models as _repo_audit_models  # noqa: F401
 from app.runtimes import models as _runtimes_models  # noqa: F401
 

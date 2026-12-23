@@ -32,6 +32,8 @@ from app.crawler_logs.writer import write_crawler_log
 from app.depscan.issues.issue_management import ISSUE_TITLE as DEPSCAN_ISSUE_TITLE
 from app.depscan.models import DependencyFinding, RepoDependency
 from app.depsops.models import DependabotPrLog
+from app.posture.image_watch.issue_management import ISSUE_TITLE as IMAGEWATCH_ISSUE_TITLE
+from app.posture.image_watch.models import RepoImage
 from app.runtimes.models import RepoRuntime
 
 logger = logging.getLogger(__name__)
@@ -43,7 +45,9 @@ def _find_known_repos(db: Session, owner: str) -> set[str]:
     """
     known: set[str] = set()
     prefix = f"{owner}/"
-    for model in (DependencyFinding, CodeFinding, DependabotPrLog, RepoDependency, RepoRuntime):
+    for model in (
+        DependencyFinding, CodeFinding, DependabotPrLog, RepoDependency, RepoRuntime, RepoImage,
+    ):
         rows = (
             db.query(model.repo_full_name)
             .filter(model.repo_full_name.like(f"{prefix}%"))
@@ -83,6 +87,11 @@ def _purge_repo_data(db: Session, repo_full_name: str) -> dict[str, int]:
             .filter(RepoRuntime.repo_full_name == repo_full_name)
             .delete(synchronize_session=False)
         ),
+        "repo_images": (
+            db.query(RepoImage)
+            .filter(RepoImage.repo_full_name == repo_full_name)
+            .delete(synchronize_session=False)
+        ),
     }
     db.commit()
     return counts
@@ -93,13 +102,13 @@ _EXCLUDED_CLOSE_COMMENT = "スキャン対象外に設定されたため、自�
 
 
 def _close_issues_for_excluded_repo(repo: GitHubRepo) -> bool:
-    """対象外にしたリポジトリの、このアプリが起票した Open の Issue（CODESCAN・DEPSCAN）を閉じる。
+    """対象外にしたリポジトリの、このアプリが起票した Open の Issue を閉じる。
 
     閉じられなかったら False（呼び出し元はデータを残し、翌日やり直す。先に DB から消すと、
     以後このリポジトリは「データが残っているリポジトリ」として見つけられず、Issue が取り残される）。
     """
     try:
-        for title in (CODESCAN_ISSUE_TITLE, DEPSCAN_ISSUE_TITLE):
+        for title in (CODESCAN_ISSUE_TITLE, DEPSCAN_ISSUE_TITLE, IMAGEWATCH_ISSUE_TITLE):
             number = repo.find_open_issue(title)
             if number is not None:
                 repo.add_issue_comment(number, _EXCLUDED_CLOSE_COMMENT)
