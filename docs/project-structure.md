@@ -32,13 +32,15 @@ cyberattack_info_api/
 │   │                           # 〈router + admin_router〉。crawler.py 相当は runner.py〈走査の組み立て〉・result.py〈判定結果の型〉・pr_judge.py〈PR判定〉・pr_log_repository.py〈履歴DB操作〉。
 │   │                           # 登録済み他ユーザー向けのper-user実行はuser_scan.py）
 │   ├── runtimes/                # 言語・実行環境（Python/Node.js/Flutter/Dart）の使用版の検出と、最新版・サポート期限（EOL）の判定
-│   ├── posture/                 # 態勢管理の9パッケージ（#682。移動のみ。importは app.posture.xxx。テストは tests/posture/）
+│   ├── posture/                 # 態勢管理の10パッケージ（#682。移動のみ。importは app.posture.xxx。テストは tests/posture/）
 │   │   ├── sla/                     # 脆弱性への対応状況（Issue #404）: policy〈重要度・KEVから対応期限〉・report〈期限超過・MTTRの集計〉・
 │   │   │                           # router〈GET /api/sla・POST /admin/sla-digest〉・digest〈週次まとめのSlack通知ジョブ〉。DBの変更なし
 │   │   ├── project_sync/            # GitHub Projects への Issue・PR の自動追加（PROJSYNC）: client〈GraphQL〉・crawler〈毎日のジョブ〉・router〈POST /admin/project-sync-crawl〉
 │   │   ├── audit/                   # 監査ログ（Issue #406）: models・recorder〈記録関数・ミドルウェア・掃除〉・router〈GET /api/audit-logs〉
 │   │   ├── commit_watch/            # コミットの監視（Issue #405）: analysis〈危険なパターン・信頼するコミッターの判定。純粋〉・
 │   │   │                           # crawler〈毎日のジョブ〉・router〈POST /admin/commit-watch-crawl〉
+│   │   ├── image_watch/             # Docker イメージの監視（IMAGEWATCH）: version・compose〈読み取り〉・releases〈判定。純粋〉・sources〈取得元。Strategy〉・catalog〈製品の対応表〉・
+│   │   │                           # assessor・scanner・repository・issue_management・notifier・crawler〈毎日のジョブ〉・router〈GET /api/images〉
 │   │   ├── access_probe/            # 攻撃試行（探りアクセス）の集計（Issue #588）: classify〈ログ1行の解析・探りのパス判定。純粋〉・aggregate〈日別集計・急増/集中の検出。純粋〉・
 │   │   │                           # scanner〈1 日 4 回のジョブ。Caddyのログを読む〉・repository〈保存・通知済みの管理〉・notifier・router〈GET /api/access-probes（管理者のみ）〉
 │   │   ├── external_monitor/        # 公開サイトの外形監視（Issue #401）: probes/〈点検。種類ごとに1ファイル: tls・headers・exposure・takeover・firestore。まとめるのは site〉・ssrf〈点検対象の安全確認〉・
@@ -58,7 +60,7 @@ cyberattack_info_api/
 ├── tests/                      # app/ と同じドメイン構成
 │   ├── conftest.py             # テスト用フィクスチャ (既定は SQLite、DATABASE_URL で PostgreSQL。全サブフォルダに自動継承)
 │   ├── test_main.py            # app.main（health/root）テスト
-│   ├── core/ auth/ kev/ osv/ depscan/ depsops/ runtimes/ posture/〈sla・audit・commit_watch・external_monitor・repo_audit・github_alerts・finding_exceptions・project_sync・access_probe〉/ codescan/ mcp_server/ zapscan/ crawler_logs/
+│   ├── core/ auth/ kev/ osv/ depscan/ depsops/ runtimes/ posture/〈sla・audit・commit_watch・external_monitor・repo_audit・github_alerts・finding_exceptions・project_sync・access_probe・image_watch〉/ codescan/ mcp_server/ zapscan/ crawler_logs/
 ├── dashboard/               # Vercel デプロイの React ダッシュボード（App.tsx は組み立てのみ。タブ定義と
 │                           # TabBar/TabPanel/HeaderMenu は components/layout/、ページ送りは shared/TableControls）（KEV・OSV（Pub 含む 10 エコシステム）・
 │                           # DEPSCAN〈GitHub ログイン必須。Dependabot運用状況＝DEPSOPS の判定履歴も統合〉・

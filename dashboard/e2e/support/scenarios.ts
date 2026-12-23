@@ -106,6 +106,7 @@ export const SCENARIOS = [
   { id: 'DEP-30', area: 'DEPSCAN', title: '並び順を検知日順にすると、検知日ごとの区切りが入る（重要度順では出ない）' },
   { id: 'DEP-31', area: 'DEPSCAN', title: '依存ライブラリのアラートの小タブには、Dependabot のアラートだけが出て、運用停止中は折りたたまれている' },
   { id: 'DEP-32', area: 'DEPSCAN', title: '対応状況の再読み込みボタンで、結果が取り直される' },
+  { id: 'DEP-33', area: 'DEPSCAN', title: 'Docker イメージの画面で、要更新の版と確認できていないものを見分け、更新が必要なものだけに絞れる' },
 
   // ── CODESCAN ──────────────────────────────────────────────────────
   { id: 'COD-01', area: 'CODESCAN', title: '未ログイン時はGitHubログイン案内が表示される' },

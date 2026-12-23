@@ -258,3 +258,19 @@ tarball方式のCODESCANは現在のツリーしか見えないため、GitHub�
 `PROJSYNC_NUMBER`（`GITHUB_USERNAME`所有のProject番号。0=無効）。Projectの操作はGraphQLのみで、Issue・PRのノードID（RESTの`node_id`）で追加する。
 **トークンに`project`権限が必要**（無いとGraphQLが200のまま`INSUFFICIENT_SCOPES`を返す→`ProjectScopeError`でジョブを失敗にし、0件の同期と見なさない）。
 クローズ・マージで「Done」へ動かすのは、Projectの組み込みの設定。追加だけを行う（削除・状態の変更はしない）。クローラー種別は`PROJSYNC`（列が10文字までのため短くしている）。
+
+## Docker イメージの監視（IMAGEWATCH。`app/posture/image_watch/`）
+
+Docker イメージの脆弱性は GitHub のアラートに出ないため、運用中の全リポジトリの compose ファイルを毎日 UTC 15:58（RUNTIME の直後。DB を起こす回数を
+増やさないため）に読み、使用中より新しい版にセキュリティ修正があるかを調べる。設計は`docs/superpowers/specs/2026-12-23-image-watch-design.md`。
+
+- **製品の追加**: `catalog.py`の`IMAGE_CATALOG`に1件足すだけ。取得元（Strategy）は、リリースノートに修正の有無が書かれる`GitHubReleaseSource`
+  （「CVE-」か「security」を含むリリースをセキュリティ修正とみなす）と、最新版だけが分かる`EndOfLifeSource`（PostgreSQL。「内容は要確認」と知らせる）
+- **状態**（`ImageState`）: `outdated`／`ok`／`unmonitored`（対応表に無い・`latest`や`2.11`のように版が固定されていない）／`unknown`
+  （取得の失敗、または使用中の版が取得した範囲に無い）。**確認できないものを`ok`にしない**
+- **別の系列の版は公開日も見る**: 同じ修正が同じ日に複数の系列へ出るため、版だけで比べると、修正済みの版を「要更新」と誤る
+- **知らせるのは1回だけ**: Slack と Issue に知らせた内容を`notified_key`・`issue_key`に別々に記録し、失敗した方だけを翌日やり直す
+  （手で閉じた Issue を毎日作り直さない）。Issue は該当するリポジトリに起票し、要更新が0件になると閉じる
+- 一部の取得に失敗しても、残りは保存・通知し、最後にジョブを失敗にする。取得できなかった製品の行は、前回の判定を残す
+- **限界**: 設定ファイルの版で判断するため、マージ済みで未デプロイの状態は検知できない（デプロイ後に稼働中の版を確認する）。
+  `Dockerfile`の`FROM`と、リリースノートに書かれない修正は対象外
