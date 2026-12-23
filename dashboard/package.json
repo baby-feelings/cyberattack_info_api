@@ -21,7 +21,7 @@
   "dependencies": {
     "@fontsource/biz-udgothic": "^5.3.1",
     "@fontsource/biz-udpgothic": "^5.3.1",
-    "lucide-react": "^1.89.0",
+    "lucide-react": "^1.93.0",
     "react": "^19.3.0",
     "react-dom": "^19.3.1",
     "recharts": "^3.11.3"
