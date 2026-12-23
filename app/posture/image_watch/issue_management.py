@@ -37,7 +37,7 @@ class ImageIssueReporter(IssueReporter):
     def format_body(self, findings: list[dict[str, Any]], timestamp: str) -> str:
         lines = "\n".join(self._line(finding["row"]) for finding in findings)
         return (
-            f"compose ファイルの Docker イメージに、セキュリティ修正を含む新しい版があります"
+            f"設定ファイルの Docker イメージに、セキュリティ修正を含む新しい版があります"
             f"（{timestamp}）。更新したあとは、デプロイするまで本番に入りません。\n\n"
             f"{lines}\n\n---\n詳細: {DEPS_IMAGES.url()}"
         )

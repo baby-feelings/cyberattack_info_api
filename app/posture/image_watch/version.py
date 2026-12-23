@@ -1,6 +1,7 @@
 """Docker イメージ・リリースの版（読み取りと比較）。"""
 import re
 from dataclasses import dataclass
+from enum import IntEnum
 from functools import total_ordering
 
 # 先頭の `v` は任意。末尾の `-alpine` などの派生の名前は、版の比較に使わない
@@ -9,6 +10,13 @@ _VERSION_RE = re.compile(r"v?(\d{1,5}(?:\.\d{1,5}){1,3})(?![\d.])")
 # 試験版（`2.0.0-rc.1` など）。正式版と同じ版と見なすと、正式版での修正に気づけない
 _PRERELEASE_RE = re.compile(r"[-.]?(?:alpha|beta|rc|preview)", re.IGNORECASE)
 _SECURITY_BUILD_RE = re.compile(r"[+-]security-(\d{1,3})")
+
+
+class ReleaseLine(IntEnum):
+    """修正版が続けて出る系列の単位（値は、版の先頭からいくつの数字で表すか）。"""
+
+    MAJOR = 1  # 例: PostgreSQL の 16
+    MINOR = 2  # 例: Python の 3.13
 
 
 @total_ordering
@@ -31,14 +39,14 @@ class ImageVersion:
             security_build=int(build.group(1)) if build else 0,
         )
 
-    @property
-    def major(self) -> int:
-        return self.numbers[0]
+    def line(self, unit: ReleaseLine) -> tuple[int, ...]:
+        """指定した単位の系列。"""
+        return self.numbers[:unit]
 
     @property
     def series(self) -> tuple[int, ...]:
         """系列（メジャー.マイナー）。"""
-        return self.numbers[:2]
+        return self.line(ReleaseLine.MINOR)
 
     @property
     def precision(self) -> int:

@@ -15,7 +15,7 @@ from app.posture.image_watch.releases import (
     ReleaseHistory,
     SecurityNotesHistory,
 )
-from app.posture.image_watch.version import ImageVersion
+from app.posture.image_watch.version import ImageVersion, ReleaseLine
 from app.runtimes.eol_client import ENDOFLIFE_URL, parse_iso_date
 
 _CVE_RE = re.compile(r"\bCVE-\d{4}-\d{4,}\b", re.IGNORECASE)
@@ -81,9 +81,10 @@ class GitHubReleaseSource(ReleaseSource):
 
 @dataclass(frozen=True)
 class EndOfLifeSource(ReleaseSource):
-    """endoflife.date（メジャー版ごとの最新だけが分かる）。"""
+    """endoflife.date（系列ごとの最新だけが分かる）。"""
 
     product: str
+    line: ReleaseLine = ReleaseLine.MAJOR
 
     def _load(self, token: str) -> ReleaseHistory:
         url = ENDOFLIFE_URL.format(product=self.product)
@@ -91,7 +92,7 @@ class EndOfLifeSource(ReleaseSource):
             lambda: httpx.get(url, timeout=DEFAULT_TIMEOUT, follow_redirects=True),
         )
         releases = (self._to_release(item) for item in response.json()["result"]["releases"])
-        return LatestPatchHistory(tuple(r for r in releases if r is not None))
+        return LatestPatchHistory(tuple(r for r in releases if r is not None), self.line)
 
     @staticmethod
     def _to_release(item: dict[str, Any]) -> Release | None:

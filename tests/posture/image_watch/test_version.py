@@ -1,7 +1,7 @@
 """イメージの版の読み取りと比較のテスト。"""
 import pytest
 
-from app.posture.image_watch.version import ImageVersion
+from app.posture.image_watch.version import ImageVersion, ReleaseLine
 
 
 def _v(text: str) -> ImageVersion:
@@ -37,7 +37,7 @@ def test_security_build_is_newer_than_the_base_version():
 
 def test_series_and_major():
     assert _v("13.4.1").series == (13, 4)
-    assert _v("13.4.1").major == 13
+    assert _v("13.4.1").line(ReleaseLine.MAJOR) == (13,)
 
 
 def test_precision_is_the_number_of_parts():

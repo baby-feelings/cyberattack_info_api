@@ -2,7 +2,7 @@
 import logging
 
 from app.posture.image_watch.catalog import ImageCatalog, ImageProduct
-from app.posture.image_watch.compose import ImageReference
+from app.posture.image_watch.reference import ImageReference
 from app.posture.image_watch.releases import Assessment, ImageState, ReleaseHistory
 from app.posture.image_watch.sources import ReleaseFetchError
 

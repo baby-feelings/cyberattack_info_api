@@ -13,6 +13,18 @@ VENDORED_DIR_SEGMENTS: frozenset[str] = frozenset({
 # 設定ファイル（compose・Dockerfile など）1つの上限（文字数）。これより大きいものは、解析しない
 MAX_CONFIG_FILE_SIZE = 300_000
 
+_DOCKERFILE_NAME = "Dockerfile"
+
+
+def is_dockerfile(path: str) -> bool:
+    """ファイル名が `Dockerfile` `Dockerfile.prod` `api.Dockerfile` のいずれかの形か。"""
+    basename = path.rpartition("/")[2]
+    return (
+        basename == _DOCKERFILE_NAME
+        or basename.startswith(f"{_DOCKERFILE_NAME}.")
+        or basename.endswith(f".{_DOCKERFILE_NAME}")
+    )
+
 
 def is_under_excluded_dir(path: str, excluded: frozenset[str]) -> bool:
     """パスのディレクトリ部分（ファイル名を除く）に、除外するディレクトリ名があるか。"""

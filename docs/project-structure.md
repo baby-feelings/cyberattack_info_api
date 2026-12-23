@@ -40,7 +40,7 @@ cyberattack_info_api/
 │   │   ├── audit/                   # 監査ログ（Issue #406）: models・recorder〈記録関数・ミドルウェア・掃除〉・router〈GET /api/audit-logs〉
 │   │   ├── commit_watch/            # コミットの監視（Issue #405）: analysis〈危険なパターン・信頼するコミッターの判定。純粋〉・
 │   │   │                           # crawler〈毎日のジョブ〉・router〈POST /admin/commit-watch-crawl〉
-│   │   ├── image_watch/             # Docker イメージの監視（IMAGEWATCH）: version・compose〈読み取り〉・releases〈判定。純粋〉・sources〈取得元。Strategy〉・catalog〈製品の対応表〉・
+│   │   ├── image_watch/             # Docker イメージの監視（IMAGEWATCH）: version・reference・image_file〈共通の型。compose・dockerfile が継承〉・releases〈判定。純粋〉・sources〈取得元。Strategy〉・catalog〈製品の対応表〉・
 │   │   │                           # assessor・scanner・repository・issue_management・notifier・crawler〈毎日のジョブ〉・router〈GET /api/images〉
 │   │   ├── access_probe/            # 攻撃試行（探りアクセス）の集計（Issue #588）: classify〈ログ1行の解析・探りのパス判定。純粋〉・aggregate〈日別集計・急増/集中の検出。純粋〉・
 │   │   │                           # scanner〈1 日 4 回のジョブ。Caddyのログを読む〉・repository〈保存・通知済みの管理〉・notifier・router〈GET /api/access-probes（管理者のみ）〉

@@ -36,7 +36,7 @@ def list_images(
     forced_owner: Annotated[str | None, Depends(require_api_key_or_session)],
     operating: OperatingQuery = "all",
 ) -> RepoImageListResponse:
-    """compose ファイルの Docker イメージと判定を返す。セッション認証時は本人所有のみ。"""
+    """compose ファイル・Dockerfile の Docker イメージと判定を返す。セッション認証時は本人所有のみ。"""
     # 件数が少ないため、全件を返す（同じ状態の中では、リポジトリ名の順のまま）
     rows = sorted(
         RepoImageRepository(db).all(owner=forced_owner, operating=operating),
