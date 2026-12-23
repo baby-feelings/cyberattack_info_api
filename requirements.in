@@ -40,7 +40,7 @@ prometheus-client>=0.26.0
 
 # ── セキュリティピン留め（間接依存の脆弱性対策） ──────────────────
 cryptography>=50.0.2
-urllib3>=2.8.0
+urllib3>=2.8.1
 idna>=3.20
 starlette>=1.10.0
 Mako>=1.4.3
