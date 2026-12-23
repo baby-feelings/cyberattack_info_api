@@ -31,7 +31,7 @@ def file_or_update_repo_issues(
     format_body: Callable[[list[dict[str, Any]]], str],
     token: str,
     log_prefix: str,
-) -> None:
+) -> set[str]:
     """新規検知を、検知されたリポジトリ自身に GitHub Issue として自動起票する。
 
     同名の Open な Issue が既にあればコメントを追記し、無ければ新規作成する。
@@ -46,9 +46,13 @@ def file_or_update_repo_issues(
             を組み立てるコールバック（ドメインごとの表示フォーマットの差分はここに集約する）。
         token: Issue作成に使うGitHub PAT・OAuthアクセストークン。
         log_prefix: ログメッセージの接頭辞（"DEPSCAN"・"CODESCAN"等）。
+
+    Returns:
+        起票（または追記）に成功したリポジトリ
     """
+    filed: set[str] = set()
     if not new_snapshots:
-        return
+        return filed
 
     by_repo: dict[str, list[dict[str, Any]]] = {}
     for finding in new_snapshots:
@@ -70,10 +74,12 @@ def file_or_update_repo_issues(
                 logger.info(
                     "%s: created issue #%s in %s", log_prefix, issue.get("number"), full_name,
                 )
+            filed.add(full_name)
         except httpx.HTTPError as exc:
             logger.warning(
                 "%s: failed to file GitHub issue for %s: %s", log_prefix, full_name, exc,
             )
+    return filed
 
 
 class IssueReporter(ABC):
@@ -99,20 +105,25 @@ class IssueReporter(ABC):
     def unresolved_count(self, db: Session, full_name: str) -> int:
         """リポジトリに残る「対応が必要な検知」の数（受容などの例外は数えない）。"""
 
-    def file_issues(self, new_snapshots: list[dict[str, Any]], token: str | None = None) -> None:
+    def file_issues(
+        self, new_snapshots: list[dict[str, Any]], token: str | None = None,
+    ) -> set[str]:
         """新規検知を、検知されたリポジトリ自身に Issue として起票（既存があれば追記）する。
 
         Args:
             token: 省略時は `settings.GITHUB_TOKEN`（管理者のリポジトリ向け）。登録済み他ユーザーの
                 リポジトリでは、そのユーザー自身の OAuth トークンを渡す（`GITHUB_TOKEN` には
                 他ユーザーのプライベートリポジトリへの書き込み権限が無いため）。
+
+        Returns:
+            起票（または追記）に成功したリポジトリ
         """
         if not new_snapshots:
-            return
+            return set()
 
         timestamp = now_utc().strftime("%Y-%m-%d %H:%M UTC")
         token = token if token is not None else settings.GITHUB_TOKEN
-        file_or_update_repo_issues(
+        return file_or_update_repo_issues(
             new_snapshots,
             self.issue_title,
             lambda findings: self.format_body(findings, timestamp),

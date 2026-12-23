@@ -166,6 +166,22 @@ export const repoDependencies = DEPENDENCY_SEEDS.map((s) => ({
   open_vulnerabilities: s.open,
 }))
 
+// Docker イメージの監視（GET /api/images）用。実APIと同じく、要更新・確認できていないものを先に並べる
+const imageDefaults = {
+  source_path: 'docker-compose.yml', recommended_version: null, release_url: null,
+  cve_ids: [] as string[], checked_at: '2026-10-27T00:20:00+00:00',
+}
+export const repoImages = [
+  {
+    ...imageDefaults, repo_full_name: 'baby-feelings/app-one', image: 'grafana/grafana', tag: '1.0.0',
+    state: 'outdated', recommended_version: '1.0.1',
+    release_url: 'https://github.com/grafana/grafana/releases/tag/v1.0.1', cve_ids: ['CVE-2026-0001', 'CVE-2026-0002'],
+  },
+  { ...imageDefaults, repo_full_name: 'baby-feelings/app-two', image: 'caddy', tag: '2.0.0', state: 'unknown', checked_at: null },
+  { ...imageDefaults, repo_full_name: 'baby-feelings/app-two', image: 'example/tool', tag: 'latest', state: 'unmonitored' },
+  { ...imageDefaults, repo_full_name: 'baby-feelings/app-one', image: 'prom/prometheus', tag: 'v3.0.0', state: 'ok' },
+]
+
 // 言語・実行環境のバージョン監視（GET /api/runtimes）用。状態は、実APIと同じく、使っている版と
 // リリース情報から決まるが、モックでは結果の状態を直接持たせる
 const RUNTIME_SEEDS = [

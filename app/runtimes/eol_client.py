@@ -20,7 +20,7 @@ from app.runtimes.detector import DART, FLUTTER, NODEJS, PYTHON
 logger = logging.getLogger(__name__)
 
 _TIMEOUT = 30.0
-_ENDOFLIFE_URL = "https://endoflife.date/api/v1/products/{product}/"
+ENDOFLIFE_URL = "https://endoflife.date/api/v1/products/{product}/"
 _FLUTTER_RELEASES_URL = (
     "https://storage.googleapis.com/flutter_infra_release/releases/releases_linux.json"
 )
@@ -50,7 +50,7 @@ class ReleaseInfo:
     is_lts: bool
 
 
-def _parse_date(value: object) -> date | None:
+def parse_iso_date(value: object) -> date | None:
     """`2026-10-09` や `2026-10-23T19:02:25Z` の先頭10文字を日付にする。読めなければ None。"""
     if not isinstance(value, str) or len(value) < _ISO_DATE_LENGTH:
         return None
@@ -63,7 +63,7 @@ def _parse_date(value: object) -> date | None:
 def fetch_endoflife(runtime: str, client: httpx.Client) -> list[ReleaseInfo]:
     """endoflife.date から、Python または Node.js の系列ごとの最新版・サポート期限を取得する。"""
     product = _ENDOFLIFE_PRODUCTS[runtime]
-    resp = client.get(_ENDOFLIFE_URL.format(product=product))
+    resp = client.get(ENDOFLIFE_URL.format(product=product))
     resp.raise_for_status()
     releases = resp.json().get("result", {}).get("releases", [])
     infos = []
@@ -75,8 +75,8 @@ def fetch_endoflife(runtime: str, client: httpx.Client) -> list[ReleaseInfo]:
             runtime=runtime,
             cycle=str(cycle),
             latest_version=str(latest),
-            release_date=_parse_date(item.get("releaseDate")),
-            eol_date=_parse_date(item.get("eolFrom")),
+            release_date=parse_iso_date(item.get("releaseDate")),
+            eol_date=parse_iso_date(item.get("eolFrom")),
             is_eol=bool(item.get("isEol")),
             is_lts=bool(item.get("isLts")),
         ))
@@ -92,7 +92,7 @@ def fetch_flutter_and_dart(client: httpx.Client) -> list[ReleaseInfo]:
     for release in resp.json().get("releases", []):
         if release.get("channel") != "stable":
             continue
-        released = _parse_date(release.get("release_date"))
+        released = parse_iso_date(release.get("release_date"))
         for runtime, version in (
             (FLUTTER, release.get("version")), (DART, release.get("dart_sdk_version")),
         ):

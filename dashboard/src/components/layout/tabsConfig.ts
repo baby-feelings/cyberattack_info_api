@@ -31,6 +31,7 @@ export const TAB_TEXT = {
     depsops: { label: 'Dependabot運用' },
     deps: { label: '依存パッケージ' },
     runtimes: { label: '言語・実行環境' },
+    images: { label: 'Docker イメージ' },
     alerts: {
       label: 'アラート',
       title: '依存ライブラリのアラート — Dependabot',

@@ -64,7 +64,7 @@ export async function openPublic(page: Page, sub: 'KEV' | 'OSV') {
 }
 
 // 「依存ライブラリ」タブを開き、小タブを選ぶ（省略は、先頭の「検知」のまま）
-export type DependenciesSubTab = '検知' | '対応状況' | 'Dependabot運用' | '依存パッケージ' | '言語・実行環境' | 'アラート'
+export type DependenciesSubTab = '検知' | '対応状況' | 'Dependabot運用' | '依存パッケージ' | '言語・実行環境' | 'Docker イメージ' | 'アラート'
 export async function openDependencies(page: Page, sub?: DependenciesSubTab) {
   await openTab(page, '依存ライブラリ')
   if (!sub) return

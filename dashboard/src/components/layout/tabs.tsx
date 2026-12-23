@@ -12,6 +12,7 @@ import { DepscanScanView } from '../DepscanScanView'
 import { SlaPanel } from '../depscan/SlaPanel'
 import { DependabotOpsPanel } from '../depscan/DependabotOpsPanel'
 import { DependenciesPanel } from '../depscan/DependenciesPanel'
+import { ImagesPanel } from '../depscan/ImagesPanel'
 import { RuntimesPanel } from '../depscan/RuntimesPanel'
 import { AlertsTab } from '../posture/AlertsTab'
 import { AuditTab, SitesTab } from '../posture/SourceTabs'
@@ -99,6 +100,7 @@ export const TAB_DEFINITIONS: TabDefinition[] = [
       { key: 'depsops', label: TAB_TEXT.dependencies.depsops.label, panel: ({ session }) => <DependabotOpsPanel authToken={session.token} /> },
       { key: 'deps', label: TAB_TEXT.dependencies.deps.label, panel: ({ session }) => <DependenciesPanel authToken={session.token} /> },
       { key: 'runtimes', label: TAB_TEXT.dependencies.runtimes.label, panel: ({ session }) => <RuntimesPanel authToken={session.token} /> },
+      { key: 'images', label: TAB_TEXT.dependencies.images.label, panel: ({ session }) => <ImagesPanel authToken={session.token} /> },
       {
         key: 'alerts',
         label: TAB_TEXT.dependencies.alerts.label,

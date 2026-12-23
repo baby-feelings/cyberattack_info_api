@@ -59,6 +59,8 @@ from app.posture.finding_exceptions.router import admin_router as exceptions_adm
 from app.posture.finding_exceptions.router import router as exceptions_router
 from app.posture.github_alerts.router import admin_router as github_alerts_admin_router
 from app.posture.github_alerts.router import router as github_alerts_router
+from app.posture.image_watch.router import admin_router as image_watch_admin_router
+from app.posture.image_watch.router import router as image_watch_router
 from app.posture.project_sync.router import admin_router as project_sync_admin_router
 from app.posture.repo_audit.router import admin_router as repo_audit_admin_router
 from app.posture.repo_audit.router import router as repo_audit_router
@@ -165,6 +167,7 @@ app.include_router(depscan_inventory_router)
 app.include_router(depsops_router)
 app.include_router(codescan_router)
 app.include_router(runtimes_router)
+app.include_router(image_watch_router)
 app.include_router(sla_router)
 app.include_router(exceptions_router)
 app.include_router(github_alerts_router)
@@ -177,6 +180,7 @@ app.include_router(depscan_asset_admin_router)
 app.include_router(depsops_admin_router)
 app.include_router(codescan_admin_router)
 app.include_router(runtimes_admin_router)
+app.include_router(image_watch_admin_router)
 app.include_router(sla_admin_router)
 app.include_router(exceptions_admin_router)
 app.include_router(github_alerts_admin_router)

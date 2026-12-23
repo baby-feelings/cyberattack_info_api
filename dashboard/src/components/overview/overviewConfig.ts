@@ -25,6 +25,7 @@ export const OVERVIEW_METRICS: MetricDefinition[] = [
   { id: 'dep-open', label: '未解決の脆弱性', group: 'dependency', unit: 'count', target: { tab: 'dependencies', subTab: 'scan' } },
   { id: 'dep-overdue', label: '対応期限を超過', group: 'dependency', unit: 'count', target: { tab: 'dependencies', subTab: 'sla' } },
   { id: 'dep-eol', label: '言語のサポート期限が間近・終了', group: 'dependency', unit: 'count', target: { tab: 'dependencies', subTab: 'runtimes' } },
+  { id: 'dep-images', label: '更新が必要な Docker イメージ', group: 'dependency', unit: 'count', target: { tab: 'dependencies', subTab: 'images' } },
   { id: 'dep-alerts', label: 'Dependabot のアラート', group: 'dependency', unit: 'count', target: { tab: 'dependencies', subTab: 'alerts' } },
   { id: 'code-open', label: '未解決の指摘', group: 'code', unit: 'count', target: { tab: 'code', subTab: 'scan' } },
   { id: 'code-alerts', label: 'コード・シークレットのアラート', group: 'code', unit: 'count', target: { tab: 'code', subTab: 'alerts' } },

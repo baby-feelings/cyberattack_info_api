@@ -22,6 +22,7 @@ from app.posture.commit_watch.crawler import fetch_and_watch_commits
 from app.posture.external_monitor.crawler import fetch_and_monitor_sites
 from app.posture.finding_exceptions.lifecycle import run_exception_lifecycle
 from app.posture.github_alerts.crawler import fetch_and_store_github_alerts
+from app.posture.image_watch.crawler import fetch_and_watch_images
 from app.posture.project_sync.crawler import sync_project_items
 from app.posture.repo_audit.crawler import fetch_and_audit_repos
 from app.posture.sla.digest import run_sla_digest
@@ -38,6 +39,7 @@ class TestBuildScheduledJobs:
             "mcp_token_expiry_notice", "oauth_cleanup", "runtime_crawler", "sla_digest",
             "exception_lifecycle", "github_alerts", "repo_audit",
             "site_monitor", "commit_watch", "secret_expiry", "project_sync", "access_probe",
+            "image_watch",
         }
         expected = {
             "cisa_kev_crawler": (fetch_and_store_kev, settings.CRON_HOUR_UTC,
@@ -71,6 +73,8 @@ class TestBuildScheduledJobs:
                              settings.COMMITWATCH_CRON_MINUTE_UTC),
             "site_monitor": (fetch_and_monitor_sites, settings.EXTMON_CRON_HOUR_UTC,
                              settings.EXTMON_CRON_MINUTE_UTC),
+            "image_watch": (fetch_and_watch_images, settings.IMAGEWATCH_CRON_HOUR_UTC,
+                            settings.IMAGEWATCH_CRON_MINUTE_UTC),
             "repo_audit": (fetch_and_audit_repos, settings.REPOAUDIT_CRON_HOUR_UTC,
                            settings.REPOAUDIT_CRON_MINUTE_UTC),
             "github_alerts": (fetch_and_store_github_alerts, settings.GHALERT_CRON_HOUR_UTC,

@@ -41,6 +41,7 @@ DEPS_SCAN = DashboardTarget("dependencies", "scan")
 DEPS_SLA = DashboardTarget("dependencies", "sla")
 DEPS_DEPENDABOT_OPS = DashboardTarget("dependencies", "depsops")
 DEPS_RUNTIMES = DashboardTarget("dependencies", "runtimes")
+DEPS_IMAGES = DashboardTarget("dependencies", "images")
 # コードと設定
 CODE_SCAN = DashboardTarget("code", "scan")
 CODE_ALERTS = DashboardTarget("code", "alerts")
@@ -59,6 +60,7 @@ _CRAWLER_TARGETS: dict[str, DashboardTarget] = {
     "DEPSOPS": DEPS_DEPENDABOT_OPS,
     "CODESCAN": CODE_SCAN,
     "RUNTIME": DEPS_RUNTIMES,
+    "IMAGEWATCH": DEPS_IMAGES,
     "GHALERT": CODE_ALERTS,
     "REPOAUDIT": CODE_AUDIT,
     "EXTMON": OPS_SITES,

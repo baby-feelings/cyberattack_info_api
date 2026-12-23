@@ -2,7 +2,7 @@ import type { Page, Route } from '@playwright/test'
 import {
   accessProbeDays, codescanItems, codescanStats, depscanFindings, depscanStats, depsopsItems,
   githubAlertItems, githubAlertUnavailable, kevItems, kevStats, osvItems, osvStats,
-  repoAuditItems, repoDependencies, repoRuntimes, runtimeReleases, siteMonitorItems,
+  repoAuditItems, repoDependencies, repoImages, repoRuntimes, runtimeReleases, siteMonitorItems,
   slaOverdue, slaPolicy, slaRepos,
 } from './mockData'
 
@@ -259,6 +259,11 @@ const HANDLERS: Record<string, Handler> = {
         triage_overdue: [],
       },
     }
+  },
+  // ── IMAGEWATCH（Docker イメージの監視）──
+  'GET /api/images': () => {
+    const needsAction = repoImages.filter((i) => i.state === 'outdated').length
+    return { body: { total: repoImages.length, needs_action: needsAction, data: repoImages } }
   },
   // ── RUNTIME（言語・実行環境のバージョン監視）──
   'GET /api/runtimes/repos': (req, state) => {

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import {
-  fetchCodescanStats, fetchDepscanStats, fetchGithubAlerts, fetchRepoAudit, fetchRuntimes,
+  fetchCodescanStats, fetchDepscanStats, fetchGithubAlerts, fetchImages, fetchRepoAudit, fetchRuntimes,
   fetchSiteMonitor, fetchSlaReport,
 } from '../../api/client'
 import { ALERT_KIND_GROUPS } from '../posture/postureConfig'
@@ -19,6 +19,11 @@ const LOADERS: Record<string, Loader> = {
   'dep-overdue': async (t) => (await fetchSlaReport(t, operating)).summary.overdue,
   'dep-eol': async (t) =>
     (await fetchRuntimes({ operating, authToken: t })).data.filter((r) => OVERVIEW_EOL_STATES.includes(r.state)).length,
+  // 要更新が 0 件でも、確認できていないイメージがあれば「正常」とせず、不明にする
+  'dep-images': async (t) => {
+    const { needs_action: needsAction, data } = await fetchImages(t)
+    return needsAction === 0 && data.some((i) => i.state === 'unknown') ? null : needsAction
+  },
   'dep-alerts': (t) => countAlerts(t, ALERT_KIND_GROUPS.dependencies),
   'code-open': async (t) => (await fetchCodescanStats(t, operating)).total,
   'code-alerts': (t) => countAlerts(t, ALERT_KIND_GROUPS.code),

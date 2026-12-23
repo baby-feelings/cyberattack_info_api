@@ -37,6 +37,9 @@ description: Reactダッシュボード（dashboard/）のアーキテクチャ�
 推奨の版・サポート終了日を出す。上に言語ごとの推奨の版を出し（取得に失敗しても一覧は出す）、その下に推奨より新しい系列
 （`NewerSeriesNote`。公開直後で推奨にならないもの。Slackの「新しい版が公開されました」と取り違えないため。Issue #503）を別の行で出す。
 「更新が必要なものだけ」・言語・運用状態で絞る。状態の文言と色は`STATE_BADGE`（E2E DEP-25で検査）。
+「Docker イメージ」（`ImagesPanel.tsx`。`GET /api/images`）は、件数が少ないため全件を1回で取得し、アプリ・「更新が必要なものだけ」の絞り込みは
+`useImages`が手元で行う。文言と色は`imagesConfig.ts`。「確認できていない」（unknown）は「問題なし」と別の文言・色にする。概要の指標`dep-images`は、
+要更新が0件でも確認できていないイメージがあれば「不明」（null）にする（E2E DEP-33）。
 「対応状況」（`SlaPanel.tsx`。`GET /api/sla`。Issue #404）も同じ作りで、概要の下に`SlaMetricsSection`（中央値・未解決の最長・検証合格率・滞留の分布。#615）を置き、上に概要（期限超過・未解決・直近の解決・平均対応日数〈MTTR〉）
 と対応期限、期限超過の検知の表（超過日数・KEV/悪意ありの印）、重要度別・リポジトリ別の表を出す。運用状態で絞る（E2E DEP-27）。
 DEPSCANの一覧には、悪意あるパッケージ（`MAL-*`）に「🛑 悪意あり」バッジ（`MaliciousBadge`。E2E DEP-26）。
@@ -193,7 +196,7 @@ http(s)のみリンクにする（`javascript:`等を弾くXSS対策）。
 タブ見出し（`TabPanel`）の右に、そのタブのデータを最後に取得した時刻を出す（狭い画面では見出しの下に折り返す）。
 言語・実行環境・依存パッケージ・対応状況・Dependabot運用状況のモーダルにも同じ部品を置く。データは`GET /api/crawler-logs`（成功時刻の記録）。
 - **ハードコードを避ける**: 種別は、タブは`TabDefinition.crawlerType`（タブ定義の1か所）、モーダルは`SCREEN_FETCH_SOURCE`
-  （`freshnessConfig.ts`。依存パッケージ・対応状況＝DEPSCAN、Dependabot運用状況＝DEPSOPS、言語・実行環境＝RUNTIME）。しきい値（実行間隔24時間＋余裕6時間）・
+  （`freshnessConfig.ts`。依存パッケージ・対応状況＝DEPSCAN、Dependabot運用状況＝DEPSOPS、言語・実行環境＝RUNTIME、Docker イメージ＝IMAGEWATCH）。しきい値（実行間隔24時間＋余裕6時間）・
   文言・状態ごとの色・更新間隔・ロケールは`freshnessConfig.ts`に置く。しきい値は環境変数`VITE_CRAWL_INTERVAL_HOURS`・
   `VITE_STALE_GRACE_HOURS`で上書きできる（不正な値は既定値）。「○時間前」は`Intl.RelativeTimeFormat`で作り、手書きしない
 - **状態**: fresh（最新）・stale（成功から実行間隔＋余裕を超えた）・failed（直近の実行が失敗。最終成功も併記）・

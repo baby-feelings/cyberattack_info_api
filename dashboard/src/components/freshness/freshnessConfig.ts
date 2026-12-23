@@ -2,7 +2,7 @@
 
 // 取得状況を表示するクローラーの種別（バックエンドの crawler_logs.crawler_type と同じ値）
 export type FetchedCrawlerType =
-  'KEV' | 'OSV' | 'DEPSCAN' | 'CODESCAN' | 'DEPSOPS' | 'RUNTIME' | 'GHALERT' | 'REPOAUDIT' | 'EXTMON'
+  'KEV' | 'OSV' | 'DEPSCAN' | 'CODESCAN' | 'DEPSOPS' | 'RUNTIME' | 'IMAGEWATCH' | 'GHALERT' | 'REPOAUDIT' | 'EXTMON'
 
 // 状態。fresh=最新、stale=更新が遅れている、failed=直近の実行が失敗、unknown=実行記録を取得できない
 // モーダル画面ごとの取得元。画面側に種別を直書きせず、ここに1か所だけ置く。
@@ -12,6 +12,7 @@ export const SCREEN_FETCH_SOURCE = {
   sla: 'DEPSCAN',
   depsops: 'DEPSOPS',
   runtimes: 'RUNTIME',
+  images: 'IMAGEWATCH',
   // 態勢タブの3つのセクション（それぞれ、別のクローラー）
   postureAlerts: 'GHALERT',
   postureAudit: 'REPOAUDIT',

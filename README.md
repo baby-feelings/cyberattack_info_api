@@ -17,6 +17,7 @@ Claude Code や CI/CD ツールから「今まさに悪用されているサイ�
 |------|------|
 | **KEV / OSV 自動クローラー** | アプリ内スケジューラが毎日 JST 00:00〜02:00 に KEV → OSV → DEPSCAN → CODESCAN などを順次実行（各フィード取得・Upsert）。GitHub Actions の cron（JST 00:05）は補完（詳細: [docs/deployment.md](docs/deployment.md)） |
 | **言語・実行環境のバージョン監視（RUNTIME）** | 各リポジトリが使っている Python・Node.js・Flutter・Dart の版を設定ファイル（Dockerfile・CI・firebase.json 等）から検出し、最新版・サポート期限（endoflife.date・Flutter 公式）と突き合わせる。期限切れ・期限間近・新しい系列ありを、`GET /api/runtimes` とダッシュボードの「言語・実行環境」画面で見られ、変化があったとき（新しい系列の公開・サポート終了が近い・終了）は管理者の Slack に通知する（Issue #373） |
+| **Docker イメージの監視（IMAGEWATCH）** | 運用中の各リポジトリの compose ファイルから Docker イメージの版を読み、セキュリティ修正を含む新しい版が出ていれば、Slack・GitHub Issue・ダッシュボードの「Docker イメージ」画面で知らせる（`GET /api/images`） |
 | **依存ライブラリ脆弱性スキャン（DEPSCAN）** | GitHub 上の自作アプリ全リポジトリのロックファイルを OSV API とリアルタイム照合。新規検知はリポジトリへ GitHub Issue も自動起票し、解消を確認すると自動クローズ。悪意あるパッケージ（OSV `MAL-*`）は対応手順つきの緊急通知で区別する。重要度別の対応期限（CRITICAL 7日・HIGH 30日・KEV掲載7日）を超えた検知と平均対応日数（MTTR）を `GET /api/sla` とダッシュボードの「対応状況」で見られ、毎週月曜にSlackへまとめを送る |
 | **自アプリコード脆弱性診断（CODESCAN）** | GitHub 上の自作アプリ全リポジトリを、Semgrep（コード）・gitleaks（シークレット）・zizmor（GitHub Actions の設定）・インフラ設定（Firebase のルール・Dockerfile・docker-compose）で診断。CVSSはベストエフォート推定。解消を確認すると、起票した GitHub Issue も自動クローズ |
 | **検知の例外（受容・誤検知・影響なし）と VEX** | 理由・期限・承認者つきで検知を例外にでき、一覧・件数から外れる（ダッシュボードは初期表示で例外を隠し、「例外を含む」で表示）。期限の7日前・期限切れ・修正版の公開で自動解除して通知。OpenVEX・CycloneDX VEX を出力 |
@@ -84,8 +85,8 @@ cd dashboard && npm run lint          # ESLint（警告数の上限あり）
 deploy/zap/run_zap_scan.ps1           # OWASP ZAP の動的診断（Docker Desktop。docs/zap-scan.md）
 ```
 
-**テスト結果（最新）:** バックエンド 2352 テスト / カバレッジ 99%（Windows は、環境に依存する2件をスキップ）、ダッシュボード 846 テスト
-（Vitest）/ カバレッジ 97%、E2E 136 シナリオ
+**テスト結果（最新）:** バックエンド 2447 テスト / カバレッジ 99%（Windows は、環境に依存する2件をスキップ）、ダッシュボード 854 テスト
+（Vitest）/ カバレッジ 97%、E2E 137 シナリオ
 
 ダッシュボードのE2Eテスト（Playwright、API全モック）は `dashboard/` で `npm run e2e`。
 HTMLレポートは `npm run e2e:report`、画面・機能のシナリオ網羅率（90%未満で失敗）は

@@ -31,6 +31,7 @@ from app.posture.commit_watch.crawler import fetch_and_watch_commits
 from app.posture.external_monitor.crawler import fetch_and_monitor_sites
 from app.posture.finding_exceptions.lifecycle import run_exception_lifecycle
 from app.posture.github_alerts.crawler import fetch_and_store_github_alerts
+from app.posture.image_watch.crawler import fetch_and_watch_images
 from app.posture.project_sync.crawler import sync_project_items
 from app.posture.repo_audit.crawler import fetch_and_audit_repos
 from app.posture.sla.digest import run_sla_digest
@@ -105,6 +106,12 @@ def _posture_jobs() -> list[ScheduledJob]:
         ScheduledJob(
             "github_alerts", "GHALERT", fetch_and_store_github_alerts,
             settings.GHALERT_CRON_HOUR_UTC, settings.GHALERT_CRON_MINUTE_UTC,
+            force=True,
+        ),
+        # Docker イメージのセキュリティ修正の監視（IMAGEWATCH）
+        ScheduledJob(
+            "image_watch", "IMAGEWATCH", fetch_and_watch_images,
+            settings.IMAGEWATCH_CRON_HOUR_UTC, settings.IMAGEWATCH_CRON_MINUTE_UTC,
             force=True,
         ),
         # リポジトリの設定の監査（Issue #398）

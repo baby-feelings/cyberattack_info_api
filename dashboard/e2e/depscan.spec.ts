@@ -565,7 +565,7 @@ scenario('DEP-24', 'スマホ幅でも、小タブの文字が縦に崩れず、
   await openDepscan(page)
 
   const tabs = page.getByRole('tablist', { name: '小タブ' }).getByRole('tab')
-  await expect(tabs).toHaveCount(6)
+  await expect(tabs).toHaveCount(7)
   // 小タブの文字は折り返されず、1行の高さに収まり、全部が同じ1行に並ぶ（入り切らない分は、横にスクロールする）
   const boxes = await tabs.evaluateAll((els) => els.map((el) => el.getBoundingClientRect()))
   for (const box of boxes) {
@@ -830,4 +830,26 @@ scenario('DEP-32', '対応状況の再読み込みボタンで、結果が取り
 
   await expect.poll(() => api.requestsTo('/api/sla').length).toBe(before + 1)
   await expect(page.getByRole('region', { name: '対応状況' }).getByLabel('対応状況の概要')).toBeVisible()
+})
+
+scenario('DEP-33', 'Docker イメージの画面で、要更新の版と確認できていないものを見分け、更新が必要なものだけに絞れる', async ({ page, api }) => {
+  await openDepscan(page)
+  await openDependencies(page, 'Docker イメージ')
+
+  const panel = page.getByRole('region', { name: 'Docker イメージ' })
+  const table = panel.getByRole('table', { name: 'Docker イメージ一覧' })
+  // ヘッダー行 + 4件。Bearer トークンで取得する
+  await expect(table.getByRole('row')).toHaveCount(5)
+  expect(api.requestsTo('/api/images')[0].headers.authorization).toMatch(/^Bearer /)
+
+  // 要更新が先頭。勧める版はリリースへのリンクで、CVE の件数が出る
+  const first = table.getByRole('row').nth(1)
+  await expect(first).toContainText('要更新')
+  await expect(first.getByRole('link', { name: '1.0.1' })).toHaveAttribute('href', /releases\/tag\/v1\.0\.1$/)
+  await expect(first).toContainText('2 件')
+  // 確認できていないものは「問題なし」と区別される
+  await expect(table.getByRole('row').nth(2)).toContainText('確認できていない')
+
+  await panel.getByRole('button', { name: '更新が必要なものだけ' }).click()
+  await expect(table.getByRole('row')).toHaveCount(2)
 })

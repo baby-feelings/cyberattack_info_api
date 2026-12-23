@@ -4,7 +4,7 @@ import { useOverviewData } from './useOverviewData'
 import * as client from '../../api/client'
 
 vi.mock('../../api/client', () => ({
-  fetchDepscanStats: vi.fn(), fetchSlaReport: vi.fn(), fetchRuntimes: vi.fn(), fetchGithubAlerts: vi.fn(),
+  fetchDepscanStats: vi.fn(), fetchSlaReport: vi.fn(), fetchRuntimes: vi.fn(), fetchImages: vi.fn(), fetchGithubAlerts: vi.fn(),
   fetchCodescanStats: vi.fn(), fetchRepoAudit: vi.fn(), fetchSiteMonitor: vi.fn(),
 }))
 
@@ -14,6 +14,7 @@ beforeEach(() => {
   mocked.fetchDepscanStats.mockResolvedValue({ total: 3, repos: [], severities: [] })
   mocked.fetchSlaReport.mockResolvedValue({ summary: { overdue: 1 } } as never)
   mocked.fetchRuntimes.mockResolvedValue({ total: 3, data: [{ state: 'eol' }, { state: 'latest' }, { state: 'eol_soon' }] } as never)
+  mocked.fetchImages.mockResolvedValue({ total: 2, needs_action: 1, data: [{ state: 'outdated' }, { state: 'unknown' }] } as never)
   mocked.fetchGithubAlerts.mockResolvedValue({
     total: 3, unavailable: [], data: [{ kind: 'dependabot' }, { kind: 'code' }, { kind: 'secret' }],
   } as never)
@@ -32,6 +33,7 @@ describe('useOverviewData', () => {
     expect(valueOf(m, 'dep-open')).toBe(3)
     expect(valueOf(m, 'dep-overdue')).toBe(1)
     expect(valueOf(m, 'dep-eol')).toBe(2)
+    expect(valueOf(m, 'dep-images')).toBe(1)
     expect(valueOf(m, 'dep-alerts')).toBe(1)
     expect(valueOf(m, 'code-alerts')).toBe(2)
     expect(valueOf(m, 'code-open')).toBe(5)
@@ -45,6 +47,16 @@ describe('useOverviewData', () => {
     await waitFor(() => expect(result.current.loading).toBe(false))
     expect(valueOf(result.current.metrics, 'dep-overdue')).toBeNull()
     expect(valueOf(result.current.metrics, 'dep-open')).toBe(3)
+  })
+
+  it.each([
+    ['unknown when some image could not be checked', [{ state: 'ok' }, { state: 'unknown' }], null],
+    ['zero when every image was checked', [{ state: 'ok' }, { state: 'unmonitored' }], 0],
+  ])('reports the outdated images as %s', async (_, data, expected) => {
+    mocked.fetchImages.mockResolvedValue({ total: 2, needs_action: 0, data } as never)
+    const { result } = renderHook(() => useOverviewData('tok'))
+    await waitFor(() => expect(result.current.loading).toBe(false))
+    expect(valueOf(result.current.metrics, 'dep-images')).toBe(expected)
   })
 
   it('refetches every metric on reload, showing the loading state meanwhile', async () => {
