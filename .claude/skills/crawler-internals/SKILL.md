@@ -186,6 +186,7 @@ PostgreSQL の場合は `pool_pre_ping=True` で接続断を自動検出。
 テストの既定は SQLite だが、**CI の pytest は PostgreSQL**（`DATABASE_URL`で切り替え。`tests/conftest.py`）。
 SQLite は文字数の上限（`String(10)`に11文字など）・タイムゾーンを検査しないため、本番でだけ起きる不具合を防ぐ。
 `crawler_logs.crawler_type`は20文字で、`CrawlerType`の全値が収まることをテストで保証する。
+種別は`CrawlerType`（`app/core/types.py`のStrEnum）に足す。通知の名前・開くタブの足し忘れは`tests/core/test_crawler_types.py`が検知する。
 
 ## DBマイグレーションは Alembic で管理する
 `app/main.py` の lifespan が呼ぶ `Base.metadata.create_all()` は新規テーブルの作成のみ行い、

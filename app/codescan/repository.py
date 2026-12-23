@@ -12,6 +12,7 @@ from app.codescan.models import CodeFinding
 from app.core.config import settings
 from app.core.db_utils import now_utc
 from app.core.findings.finding_repository import FindingRepository
+from app.core.types import CrawlerType
 
 logger = logging.getLogger(__name__)
 
@@ -40,7 +41,7 @@ class CodeFindingRepository(FindingRepository[CodeFinding]):
     """`CodeFinding` の永続化。"""
 
     model = CodeFinding
-    label = "CODESCAN"
+    label = CrawlerType.CODESCAN
 
     def _retention_days(self) -> int:
         return settings.CODESCAN_RETENTION_DAYS

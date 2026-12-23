@@ -17,6 +17,7 @@ from app.auth.api_key import require_api_key_or_session
 from app.core.database import get_db
 from app.core.findings.operating_status import OperatingQuery, apply_operating_status
 from app.core.findings.owner_scope import restrict_to_owner
+from app.core.types import CrawlerType
 from app.posture.external_monitor.crawler import fetch_and_monitor_sites
 from app.posture.external_monitor.models import SiteCheck
 
@@ -45,7 +46,7 @@ class SiteMonitorResponse(BaseModel):
 
 add_crawl_trigger(
     admin_router, "/admin/site-monitor-crawl", name="trigger_site_monitor",
-    source="EXTMON",
+    source=CrawlerType.EXTMON,
     run=lambda force: fetch_and_monitor_sites(force=force),
     message="Site monitor started in background",
     summary="公開サイトの外形監視を手動実行（バックグラウンド）",

@@ -13,6 +13,7 @@ from app.core.config import settings
 from app.core.db_utils import now_utc
 from app.core.github.accounts import list_target_repos
 from app.core.runner.crawler_runner import CrawlCounters, CrawlJob
+from app.core.types import CrawlerType
 from app.posture.external_monitor import probes, ssrf
 from app.posture.external_monitor.models import SiteCheck
 from app.posture.external_monitor.notifier import SiteAlertNotifier
@@ -57,7 +58,7 @@ class _SiteMonitorJob(CrawlJob):
     updated=問題（ERROR・WARNING）があるサイト数、deleted=悪化（新しい問題）の件数。
     """
 
-    crawler_type = "EXTMON"
+    crawler_type = CrawlerType.EXTMON
 
     def __init__(self) -> None:
         self.worsened: list[dict[str, Any]] = []

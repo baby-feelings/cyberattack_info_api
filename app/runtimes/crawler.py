@@ -28,6 +28,7 @@ from app.core.github.tree_paths import (
     is_under_excluded_dir,
 )
 from app.core.runner.crawler_runner import CrawlCounters, CrawlJob
+from app.core.types import CrawlerType
 from app.runtimes.alerts import send_runtime_alerts
 from app.runtimes.detector import DetectedRuntime, detect_runtimes, is_candidate
 from app.runtimes.eol_client import fetch_all_releases
@@ -81,7 +82,7 @@ class _RuntimeJob(CrawlJob):
     updated=更新したリリース情報の件数。
     """
 
-    crawler_type = "RUNTIME"
+    crawler_type = CrawlerType.RUNTIME
 
     def execute(self, db: Session, counters: CrawlCounters) -> None:
         # 1. 最新版・サポート期限（全ての取得元が失敗したときは例外で、クロール失敗にする）

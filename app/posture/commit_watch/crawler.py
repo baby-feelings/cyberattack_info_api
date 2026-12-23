@@ -23,6 +23,7 @@ from app.core.db_utils import now_utc
 from app.core.github.accounts import list_target_repos
 from app.core.github.repo import GitHubRepo
 from app.core.runner.crawler_runner import CrawlCounters, CrawlJob
+from app.core.types import CrawlerType
 from app.posture.commit_watch import analysis
 from app.posture.commit_watch.models import CommitWatchState
 from app.posture.commit_watch.notifier import CommitWatchNotifier
@@ -119,7 +120,7 @@ class _CommitWatchJob(CrawlJob):
     `CrawlCounters` へのマッピング: inserted=確認したリポジトリ数、deleted=通知する変更の件数。
     """
 
-    crawler_type = "COMMITWATCH"
+    crawler_type = CrawlerType.COMMITWATCH
 
     def __init__(self) -> None:
         self.alerts: list[dict[str, Any]] = []

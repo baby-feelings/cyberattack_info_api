@@ -21,6 +21,7 @@ from app.auth.account_store import get_webhook_for_user
 from app.core.database import SessionLocal
 from app.core.db_utils import as_utc, now_utc
 from app.core.runner.user_scan import UserScanJob
+from app.core.types import CrawlerType
 from app.depscan.inventory import RepoDependencyRepository
 from app.depscan.issues.issue_management import file_github_issues
 from app.depscan.issues.notifier import notify_dependency_findings
@@ -112,7 +113,7 @@ def _set_user_scan_status(
 class DepscanUserScan(UserScanJob):
     """ログインしたユーザー自身のリポジトリのオンデマンド DEPSCAN。進捗は `UserScan` に記録する。"""
 
-    source = "DEPSCAN"
+    source = CrawlerType.DEPSCAN
     scope = "on-demand for"
 
     def __init__(self, username, token, session_factory):

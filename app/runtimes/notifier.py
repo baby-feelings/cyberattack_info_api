@@ -10,25 +10,25 @@ from app.core.notifications import recipients as recipient_resolver
 from app.core.notifications.base import CRAWLER_LABELS, Notifier
 from app.core.notifications.dashboard_links import DEPS_RUNTIMES
 from app.core.notifications.slack import truncate_for_slack
+from app.core.types import CrawlerType
+from app.runtimes.enums import RuntimeAlertKind
 from app.runtimes.status import RECOMMEND_MIN_AGE_DAYS
 
 # 通知の種類ごとの見出し（絵文字つき）。対応が急ぐものほど目立つ絵文字にする
 _HEADINGS = {
-    "eol": ":rotating_light: *サポートが終了しました*",
-    "eol_soon": ":hourglass_flowing_sand: *サポート終了が近づいています*",
-    "new_release": ":new: *新しい版が公開されました*",
+    RuntimeAlertKind.EOL: ":rotating_light: *サポートが終了しました*",
+    RuntimeAlertKind.EOL_SOON: ":hourglass_flowing_sand: *サポート終了が近づいています*",
+    RuntimeAlertKind.NEW_RELEASE: ":new: *新しい版が公開されました*",
 }
-# 表示する順番（対応が急ぐものを先に）
-_ORDER = ("eol", "eol_soon", "new_release")
 
 
 def _describe(alert: dict[str, Any]) -> str:
     """通知1件の本文（言語・系列・内容・使っているアプリ）。"""
     name = f"{alert['runtime_label']} {alert['cycle']}"
     kind = alert["kind"]
-    if kind == "eol":
+    if kind == RuntimeAlertKind.EOL:
         detail = f"（{alert['eol_date']} に終了）"
-    elif kind == "eol_soon":
+    elif kind == RuntimeAlertKind.EOL_SOON:
         detail = f"（{alert['eol_date']} に終了。あと {alert['days_to_eol']} 日）"
     else:
         detail = f"（最新 {alert['latest_version']}）"
@@ -64,9 +64,9 @@ class RuntimeAlertNotifier(Notifier):
         return recipient_resolver.resolve_admin_recipient()
 
     def build_message(self) -> str:
-        emoji, label = CRAWLER_LABELS["RUNTIME"]
+        emoji, label = CRAWLER_LABELS[CrawlerType.RUNTIME]
         lines = [f"{emoji} *{label}のお知らせ*", ""]
-        for kind in _ORDER:
+        for kind in RuntimeAlertKind:
             group = [a for a in self._alerts if a["kind"] == kind]
             if not group:
                 continue

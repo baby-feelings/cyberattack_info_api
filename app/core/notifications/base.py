@@ -2,21 +2,22 @@
 from abc import ABC, abstractmethod
 
 from app.core.notifications import slack
+from app.core.types import CrawlerType
 
 # クローラー種別ごとの表示設定（絵文字, ラベル）
-CRAWLER_LABELS: dict[str, tuple[str, str]] = {
-    "KEV": (":shield:", "CISA KEV"),
-    "OSV": (":package:", "OSV 脆弱性データ"),
-    "DEPSCAN": (":rotating_light:", "依存ライブラリ脆弱性"),
-    "DEPSOPS": (":robot_face:", "Dependabot PR 自動運用"),
-    "CODESCAN": (":mag:", "自アプリコード脆弱性"),
-    "RUNTIME": (":arrows_counterclockwise:", "言語・実行環境のバージョン"),
-    "GHALERT": (":lock:", "GitHub のセキュリティアラート"),
-    "REPOAUDIT": (":clipboard:", "リポジトリの設定の監査"),
-    "EXTMON": (":globe_with_meridians:", "公開サイトの外形監視"),
-    "COMMITWATCH": (":detective:", "コミットの監視"),
-    "IMAGEWATCH": (":whale:", "Docker イメージのセキュリティ修正"),
-    "PROJSYNC": (":card_index_dividers:", "GitHub Projects への追加"),
+CRAWLER_LABELS: dict[CrawlerType, tuple[str, str]] = {
+    CrawlerType.KEV: (":shield:", "CISA KEV"),
+    CrawlerType.OSV: (":package:", "OSV 脆弱性データ"),
+    CrawlerType.DEPSCAN: (":rotating_light:", "依存ライブラリ脆弱性"),
+    CrawlerType.DEPSOPS: (":robot_face:", "Dependabot PR 自動運用"),
+    CrawlerType.CODESCAN: (":mag:", "自アプリコード脆弱性"),
+    CrawlerType.RUNTIME: (":arrows_counterclockwise:", "言語・実行環境のバージョン"),
+    CrawlerType.GHALERT: (":lock:", "GitHub のセキュリティアラート"),
+    CrawlerType.REPOAUDIT: (":clipboard:", "リポジトリの設定の監査"),
+    CrawlerType.EXTMON: (":globe_with_meridians:", "公開サイトの外形監視"),
+    CrawlerType.COMMITWATCH: (":detective:", "コミットの監視"),
+    CrawlerType.IMAGEWATCH: (":whale:", "Docker イメージのセキュリティ修正"),
+    CrawlerType.PROJSYNC: (":card_index_dividers:", "GitHub Projects への追加"),
 }
 
 

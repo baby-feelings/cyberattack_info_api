@@ -34,6 +34,7 @@ from app.core.config import settings
 from app.core.github.accounts import list_target_repos
 from app.core.github.repo import GitHubRepo
 from app.core.runner.crawler_runner import CrawlCounters, CrawlJob
+from app.core.types import CrawlerType
 from app.posture.finding_exceptions.matching import drop_excepted
 from app.posture.finding_exceptions.models import KIND_CODE
 
@@ -154,7 +155,7 @@ def _run_codescan_body(
 class _CodescanJob(CrawlJob):
     """CODESCAN のクロール。成功後は、件数ではなく、新規検知のリポジトリ別の概要を通知する。"""
 
-    crawler_type = "CODESCAN"
+    crawler_type = CrawlerType.CODESCAN
 
     def __init__(self) -> None:
         self.new_snapshots: list[dict[str, Any]] = []

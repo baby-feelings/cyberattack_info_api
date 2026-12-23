@@ -17,6 +17,7 @@ from app.core.config import settings
 from app.core.github.accounts import list_target_repos
 from app.core.github.repo import GitHubRepo
 from app.core.runner.crawler_runner import CrawlCounters, CrawlJob
+from app.core.types import CrawlerType
 from app.posture.finding_exceptions.matching import snapshot_of
 from app.posture.github_alerts.client import fetch_alerts
 from app.posture.github_alerts.models import KIND_SECRET, KINDS, GithubAlert
@@ -33,7 +34,7 @@ class _GithubAlertJob(CrawlJob):
     updated=取得できなかった（リポジトリ×種類の）数。
     """
 
-    crawler_type = "GHALERT"
+    crawler_type = CrawlerType.GHALERT
 
     def __init__(self) -> None:
         self.new_secret_snapshots: list[dict[str, Any]] = []

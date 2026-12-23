@@ -6,6 +6,7 @@ from app.core.notifications import recipients as recipient_resolver
 from app.core.notifications.base import CRAWLER_LABELS, Notifier
 from app.core.notifications.dashboard_links import CODE_SCAN, SECRET_ROTATION_GUIDE_URL
 from app.core.notifications.slack import truncate_for_slack
+from app.core.types import CrawlerType
 
 # 重い順（通知の表示順）。ここに無い重要度は末尾に出す
 _SEVERITY_ORDER = ("ERROR", "WARNING", "INFO")
@@ -46,10 +47,10 @@ class CodeFindingsNotifier(Notifier):
 
     def default_recipients(self) -> list[str]:
         # 省略時は GITHUB_USERNAME 自身の登録済み Webhook へ送る（毎日クロールの既定経路）
-        return recipient_resolver.resolve_recipients("CODESCAN")
+        return recipient_resolver.resolve_recipients(CrawlerType.CODESCAN)
 
     def build_message(self) -> str:
-        emoji, label = CRAWLER_LABELS["CODESCAN"]
+        emoji, label = CRAWLER_LABELS[CrawlerType.CODESCAN]
         by_repo: dict[str, list[dict[str, Any]]] = {}
         for finding in self._findings:
             by_repo.setdefault(finding["repo_full_name"], []).append(finding)

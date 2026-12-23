@@ -13,6 +13,7 @@ from app.core.config import settings
 from app.core.db_utils import now_utc
 from app.core.net.retry import HTTP_TIMEOUT_SECONDS, request_with_retry
 from app.core.runner.crawler_runner import CrawlCounters, run_crawler
+from app.core.types import CrawlerType
 from app.kev.models import Vulnerability
 
 logger = logging.getLogger(__name__)
@@ -232,4 +233,4 @@ def fetch_and_store_kev(*, force: bool = False) -> tuple[int, int, int]:
         except Exception as exc:
             logger.error("Failed to delete stale KEV records: %s", exc, exc_info=True)
 
-    return run_crawler("KEV", _body, force=force)
+    return run_crawler(CrawlerType.KEV, _body, force=force)

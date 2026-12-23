@@ -315,10 +315,8 @@ def test_crawler_type_column_fits_every_crawler_type():
     SQLite は文字数を検査しないため、本番（PostgreSQL）でしか表れない
     「value too long」（COMMITWATCH の実行記録が保存できなかった不具合）を、ここで防ぐ。
     """
-    from typing import get_args
-
     max_length = CrawlerLog.__table__.c.crawler_type.type.length
-    too_long = [t for t in get_args(CrawlerType) if len(t) > max_length]
+    too_long = [t for t in CrawlerType if len(t) > max_length]
     assert too_long == []
 
 

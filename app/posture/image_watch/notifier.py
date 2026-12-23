@@ -10,6 +10,7 @@ from app.core.notifications.base import (
 )
 from app.core.notifications.dashboard_links import DEPS_IMAGES
 from app.core.notifications.slack import truncate_for_slack
+from app.core.types import CrawlerType
 from app.posture.image_watch.models import RepoImage
 
 
@@ -38,7 +39,7 @@ class ImageWatchNotifier(Notifier):
         return recipient_resolver.resolve_admin_recipient()
 
     def build_message(self) -> str:
-        emoji, label = CRAWLER_LABELS["IMAGEWATCH"]
+        emoji, label = CRAWLER_LABELS[CrawlerType.IMAGEWATCH]
         outdated = [row for row in self._rows if row.is_outdated]
         unmonitored = [row for row in self._rows if not row.is_outdated]
         return truncate_for_slack("\n".join([

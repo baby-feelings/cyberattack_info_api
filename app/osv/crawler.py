@@ -21,6 +21,7 @@ from app.core.osv_client import (
     query_packages_batch,
 )
 from app.core.runner.crawler_runner import CrawlCounters, run_crawler
+from app.core.types import CrawlerType
 from app.osv.models import OsvVulnerability
 from app.osv.packages import POPULAR_PACKAGES
 
@@ -301,4 +302,4 @@ def fetch_and_store_osv(days: int | None = None, *, force: bool = False) -> tupl
         except Exception as exc:
             logger.error("Failed to delete old OSV records: %s", exc, exc_info=True)
 
-    return run_crawler("OSV", _body, force=force)
+    return run_crawler(CrawlerType.OSV, _body, force=force)

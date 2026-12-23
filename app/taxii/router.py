@@ -54,26 +54,27 @@ _API_ROOT = "cyberattack-info-api"
 
 @dataclass(frozen=True)
 class _CollectionSpec:
-    """TAXIIコレクション1件の定義（クエリ・単体取得ロジックをドメインごとに差し替える）。"""
+    """TAXIIコレクション1件の定義（モデル・STIXへの変換・単体取得をドメインごとに差し替える）。"""
 
     collection_id: str
     title: str
     description: str
-    # (db, added_after, limit) -> STIXオブジェクトのリスト
-    query_objects: Callable[[Session, datetime | None, int], list[dict[str, Any]]]
+    # 配信するORMモデル（`updated_at` 列を持つこと）
+    model: type[Any]
+    # モデル1件 -> STIXオブジェクト
+    build: Callable[[Any], dict[str, Any]]
     # (db, object_id) -> STIXオブジェクト（見つからなければNone）
     get_object: Callable[[Session, str], dict[str, Any] | None]
 
-
-def _query_kev_objects(
-    db: Session, added_after: datetime | None, limit: int,
-) -> list[dict[str, Any]]:
-    """KEVコレクションのobjects一覧を取得する（既存ロジックをそのまま移植）。"""
-    query = db.query(Vulnerability)
-    if added_after is not None:
-        query = query.filter(Vulnerability.updated_at > added_after)
-    items = query.order_by(Vulnerability.updated_at.asc()).limit(limit).all()
-    return [build_kev_stix_vulnerability(v) for v in items]
+    def query_objects(
+        self, db: Session, added_after: datetime | None, limit: int,
+    ) -> list[dict[str, Any]]:
+        """更新の古い順に、STIXオブジェクトの一覧を取得する。"""
+        query = db.query(self.model)
+        if added_after is not None:
+            query = query.filter(self.model.updated_at > added_after)
+        items = query.order_by(self.model.updated_at.asc()).limit(limit).all()
+        return [self.build(item) for item in items]
 
 
 def _get_kev_object(db: Session, object_id: str) -> dict[str, Any] | None:
@@ -90,17 +91,6 @@ def _get_kev_object(db: Session, object_id: str) -> dict[str, Any] | None:
     item = db.query(Vulnerability).filter(Vulnerability.cve_id == matched).first()
     assert item is not None  # noqa: S101  # matchedはcve_ids一覧から取得したため必ず存在する（型の絞り込み）
     return build_kev_stix_vulnerability(item)
-
-
-def _query_osv_objects(
-    db: Session, added_after: datetime | None, limit: int,
-) -> list[dict[str, Any]]:
-    """OSVコレクションのobjects一覧を取得する。"""
-    query = db.query(OsvVulnerability)
-    if added_after is not None:
-        query = query.filter(OsvVulnerability.updated_at > added_after)
-    items = query.order_by(OsvVulnerability.updated_at.asc()).limit(limit).all()
-    return [build_osv_stix_vulnerability(v) for v in items]
 
 
 def _get_osv_object(db: Session, object_id: str) -> dict[str, Any] | None:
@@ -138,14 +128,16 @@ _COLLECTIONS: dict[str, _CollectionSpec] = {
         collection_id="d4d8f0c0-3f5f-5b1e-9c1a-6f6f6a6b6a6a",
         title="CISA KEV Vulnerabilities",
         description="CISA KEV（悪用確認済み脆弱性）カタログのSTIX 2.1 Vulnerability SDO",
-        query_objects=_query_kev_objects,
+        model=Vulnerability,
+        build=build_kev_stix_vulnerability,
         get_object=_get_kev_object,
     ),
     "84be1117-7e69-58ed-a0dc-d2f2bb7f60ca": _CollectionSpec(
         collection_id="84be1117-7e69-58ed-a0dc-d2f2bb7f60ca",
         title="OSV Vulnerabilities",
         description="OSV（Open Source Vulnerabilities）のSTIX 2.1 Vulnerability SDO",
-        query_objects=_query_osv_objects,
+        model=OsvVulnerability,
+        build=build_osv_stix_vulnerability,
         get_object=_get_osv_object,
     ),
 }

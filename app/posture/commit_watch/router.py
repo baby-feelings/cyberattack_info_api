@@ -6,6 +6,7 @@
 from fastapi import APIRouter
 
 from app.auth.admin_trigger import add_crawl_trigger
+from app.core.types import CrawlerType
 from app.posture.commit_watch.crawler import fetch_and_watch_commits
 
 admin_router = APIRouter(tags=["admin"])
@@ -13,7 +14,7 @@ admin_router = APIRouter(tags=["admin"])
 
 add_crawl_trigger(
     admin_router, "/admin/commit-watch-crawl", name="trigger_commit_watch",
-    source="COMMITWATCH",
+    source=CrawlerType.COMMITWATCH,
     run=lambda force: fetch_and_watch_commits(force=force),
     message="Commit watch started in background",
     summary="コミットの監視（見慣れないコミッター・ワークフローの危険な変更）を手動実行",

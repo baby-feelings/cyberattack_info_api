@@ -19,6 +19,7 @@ from app.core.database import get_db
 from app.core.db_utils import year_month_expr
 from app.core.pagination import DEFAULT_PER_PAGE, MAX_DAYS, MAX_PER_PAGE_LARGE, paginate
 from app.core.schemas import MonthlyStat
+from app.core.types import CrawlerType
 from app.kev.crawler import fetch_and_store_kev
 from app.kev.filters import KevListFilter
 from app.kev.models import Vulnerability
@@ -46,7 +47,7 @@ admin_router = APIRouter(tags=["admin"])
 
 add_crawl_trigger(
     admin_router, "/admin/crawl", name="trigger_crawl",
-    source="KEV",
+    source=CrawlerType.KEV,
     run=lambda force: fetch_and_store_kev(force=force),
     message="KEV crawl started in background",
     summary="KEV クローラー手動実行（バックグラウンド）",

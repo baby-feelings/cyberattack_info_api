@@ -27,6 +27,7 @@ from app.core.database import SessionLocal
 from app.core.db_utils import now_utc
 from app.core.github.accounts import is_excluded_repo, list_target_repos
 from app.core.github.repo import GitHubRepo
+from app.core.types import CrawlerType
 from app.crawler_logs.status import CrawlStatus
 from app.crawler_logs.writer import write_crawler_log
 from app.depscan.issues.issue_management import ISSUE_TITLE as DEPSCAN_ISSUE_TITLE
@@ -195,7 +196,7 @@ def run_repo_cleanup() -> int:
         purged = purge_deleted_repos(settings.GITHUB_USERNAME, settings.GITHUB_TOKEN, current_names)
     except Exception as exc:
         write_crawler_log(
-            crawler_type="CLEANUP", status=CrawlStatus.ERROR,
+            crawler_type=CrawlerType.CLEANUP, status=CrawlStatus.ERROR,
             started_at=started_at, finished_at=now_utc(),
             error_message=str(exc),
         )
@@ -203,7 +204,7 @@ def run_repo_cleanup() -> int:
 
     logger.info("=== Repo cleanup completed: purged=%d ===", purged)
     write_crawler_log(
-        crawler_type="CLEANUP", status=CrawlStatus.SUCCESS,
+        crawler_type=CrawlerType.CLEANUP, status=CrawlStatus.SUCCESS,
         started_at=started_at, finished_at=now_utc(),
         deleted=purged,
     )

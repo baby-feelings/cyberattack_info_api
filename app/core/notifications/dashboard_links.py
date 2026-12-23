@@ -10,6 +10,7 @@ from urllib.parse import urlencode
 
 from app.core.notifications.slack import DASHBOARD_URL
 from app.core.project import PROJECT_REPO_URL
+from app.core.types import CrawlerType
 
 TAB_PARAM = "tab"
 SUB_PARAM = "sub"
@@ -53,21 +54,21 @@ PUBLIC_KEV = DashboardTarget("public", "kev")
 PUBLIC_OSV = DashboardTarget("public", "osv")
 
 # クローラーの種別ごとの、更新通知の開き先。ここに無い種別は、ダッシュボードのトップを開く
-_CRAWLER_TARGETS: dict[str, DashboardTarget] = {
-    "KEV": PUBLIC_KEV,
-    "OSV": PUBLIC_OSV,
-    "DEPSCAN": DEPS_SCAN,
-    "DEPSOPS": DEPS_DEPENDABOT_OPS,
-    "CODESCAN": CODE_SCAN,
-    "RUNTIME": DEPS_RUNTIMES,
-    "IMAGEWATCH": DEPS_IMAGES,
-    "GHALERT": CODE_ALERTS,
-    "REPOAUDIT": CODE_AUDIT,
-    "EXTMON": OPS_SITES,
+_CRAWLER_TARGETS: dict[CrawlerType, DashboardTarget] = {
+    CrawlerType.KEV: PUBLIC_KEV,
+    CrawlerType.OSV: PUBLIC_OSV,
+    CrawlerType.DEPSCAN: DEPS_SCAN,
+    CrawlerType.DEPSOPS: DEPS_DEPENDABOT_OPS,
+    CrawlerType.CODESCAN: CODE_SCAN,
+    CrawlerType.RUNTIME: DEPS_RUNTIMES,
+    CrawlerType.IMAGEWATCH: DEPS_IMAGES,
+    CrawlerType.GHALERT: CODE_ALERTS,
+    CrawlerType.REPOAUDIT: CODE_AUDIT,
+    CrawlerType.EXTMON: OPS_SITES,
 }
 
 
-def crawler_link(crawler_type: str) -> str:
+def crawler_link(crawler_type: CrawlerType) -> str:
     """クローラーの種別に対応するタブへのリンク。対応が無ければ、ダッシュボードのトップ。"""
     target = _CRAWLER_TARGETS.get(crawler_type)
     return target.url() if target else DASHBOARD_URL

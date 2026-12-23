@@ -1,10 +1,24 @@
 """アプリ全体で共有する型定義。"""
-from typing import Literal
+from enum import StrEnum
 
-# クローラー種別。write_crawler_log・notify_success/notify_error 等、
-# クローラー実行結果を扱う箇所で共通利用する（タイプミスを mypy で検知するため）。
-CrawlerType = Literal[
-    "KEV", "OSV", "DEPSCAN", "DEPSOPS", "CODESCAN", "CLEANUP", "RUNTIME", "GHALERT",
-    "REPOAUDIT", "EXTMON",
-    "COMMITWATCH", "PROJSYNC", "IMAGEWATCH",
-]
+
+class CrawlerType(StrEnum):
+    """クローラー種別。値は、DB（`crawler_logs.crawler_type`）・API・ログに出る文字列そのもの。
+
+    種別を足したら、通知の名前（`CRAWLER_LABELS`）と、通知から開くタブ
+    （`dashboard_links`）も足す（足し忘れは、テストで検知する）。
+    """
+
+    KEV = "KEV"
+    OSV = "OSV"
+    DEPSCAN = "DEPSCAN"
+    DEPSOPS = "DEPSOPS"
+    CODESCAN = "CODESCAN"
+    CLEANUP = "CLEANUP"
+    RUNTIME = "RUNTIME"
+    GHALERT = "GHALERT"
+    REPOAUDIT = "REPOAUDIT"
+    EXTMON = "EXTMON"
+    COMMITWATCH = "COMMITWATCH"
+    PROJSYNC = "PROJSYNC"
+    IMAGEWATCH = "IMAGEWATCH"

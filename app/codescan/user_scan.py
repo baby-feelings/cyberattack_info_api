@@ -21,6 +21,7 @@ from app.codescan.repository import CodeFindingRepository
 from app.core.database import SessionLocal
 from app.core.github.accounts import list_target_repos
 from app.core.runner.user_scan import UserScanJob
+from app.core.types import CrawlerType
 
 logger = logging.getLogger(__name__)
 
@@ -28,7 +29,7 @@ logger = logging.getLogger(__name__)
 class CodescanUserScan(UserScanJob):
     """ユーザー自身のリポジトリの CODESCAN。進捗テーブルは持たない（ログのみ）。"""
 
-    source = "CODESCAN"
+    source = CrawlerType.CODESCAN
 
     def execute(self, db: Session) -> None:
         repository = CodeFindingRepository(db)

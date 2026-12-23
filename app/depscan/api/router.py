@@ -19,6 +19,7 @@ from app.auth.admin_trigger import add_crawl_trigger
 from app.auth.api_key import require_api_key_or_session
 from app.core.database import get_db
 from app.core.pagination import DEFAULT_PER_PAGE, MAX_PER_PAGE, paginate
+from app.core.types import CrawlerType
 from app.depscan.api.filters import DepscanListFilter
 from app.depscan.api.priority import (
     compute_priority_reasons,
@@ -46,7 +47,7 @@ admin_router = APIRouter(tags=["admin"])
 
 add_crawl_trigger(
     admin_router, "/admin/depscan-crawl", name="trigger_depscan_crawl",
-    source="DEPSCAN",
+    source=CrawlerType.DEPSCAN,
     run=lambda force: fetch_and_scan_dependencies(force=force),
     message="Dependency vulnerability scan started in background",
     summary="依存ライブラリ脆弱性スキャン手動実行（バックグラウンド）",

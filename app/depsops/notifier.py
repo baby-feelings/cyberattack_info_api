@@ -6,6 +6,7 @@ from app.core.notifications import recipients as recipient_resolver
 from app.core.notifications.base import CRAWLER_LABELS, Notifier
 from app.core.notifications.dashboard_links import DEPS_DEPENDABOT_OPS
 from app.core.notifications.slack import truncate_for_slack
+from app.core.types import CrawlerType
 
 
 class DependabotOpsNotifier(Notifier):
@@ -30,10 +31,10 @@ class DependabotOpsNotifier(Notifier):
         return bool(self._merged or self._flagged)
 
     def default_recipients(self) -> list[str]:
-        return recipient_resolver.resolve_recipients("DEPSOPS")
+        return recipient_resolver.resolve_recipients(CrawlerType.DEPSOPS)
 
     def build_message(self) -> str:
-        emoji, label = CRAWLER_LABELS["DEPSOPS"]
+        emoji, label = CRAWLER_LABELS[CrawlerType.DEPSOPS]
         lines = [f"{emoji} *{label}*", ""]
 
         # 行数が膨らまないよう、PR 単位ではなくリポジトリ単位の件数だけの概要にする

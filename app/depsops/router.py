@@ -18,6 +18,7 @@ from app.core.database import get_db
 from app.core.findings.operating_status import OperatingQuery, apply_operating_status
 from app.core.findings.owner_scope import restrict_to_owner
 from app.core.pagination import DEFAULT_PER_PAGE, MAX_PER_PAGE, paginate
+from app.core.types import CrawlerType
 from app.depsops.models import DependabotPrLog
 from app.depsops.result import PrAction
 from app.depsops.runner import run_dependabot_ops
@@ -52,7 +53,7 @@ def _latest_rank():
 
 add_crawl_trigger(
     admin_router, "/admin/dependabot-ops", name="trigger_dependabot_ops",
-    source="DEPSOPS",
+    source=CrawlerType.DEPSOPS,
     run=lambda force: run_dependabot_ops(force=force),
     message="Dependabot PR operations started in background",
     summary="Dependabot PR 自動運用（手動トリガーのみ・バックグラウンド）",

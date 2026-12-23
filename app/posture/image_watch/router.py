@@ -12,6 +12,7 @@ from app.auth.admin_trigger import add_crawl_trigger
 from app.auth.api_key import require_api_key_or_session
 from app.core.database import get_db
 from app.core.findings.operating_status import OperatingQuery
+from app.core.types import CrawlerType
 from app.posture.image_watch.crawler import fetch_and_watch_images
 from app.posture.image_watch.releases import ImageState
 from app.posture.image_watch.repository import RepoImageRepository
@@ -50,7 +51,7 @@ def list_images(
 
 add_crawl_trigger(
     admin_router, "/admin/image-watch-crawl", name="trigger_image_watch",
-    source="IMAGEWATCH",
+    source=CrawlerType.IMAGEWATCH,
     run=lambda force: fetch_and_watch_images(force=force),
     message="Image watch started in background",
     summary="Docker イメージの監視の手動実行（バックグラウンド）",
