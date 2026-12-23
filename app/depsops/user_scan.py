@@ -10,7 +10,6 @@ DependabotPrLog への記録は baby-feelings 向けと同じテーブルを共�
 起きない。DRY原則によりテーブルを分けない）。
 """
 import logging
-from typing import Any
 
 from sqlalchemy.orm import Session
 
@@ -39,19 +38,20 @@ class DependabotOpsUserScan(UserScanJob):
         repos = list_target_repos(self.token)
         logger.info("%s: %d target repos to scan", self.tag, len(repos))
 
-        merged, flagged, resolved, error_count = scan_target_repos(db, repos, self.token)
+        result = scan_target_repos(db, repos, self.token)
 
         with self.guard("record PR logs"):
-            processed_at_repos: list[dict[str, Any]] = merged + flagged + resolved
-            if processed_at_repos:
-                repository = PrLogRepository(db)
-                repository.record(merged, flagged, now_utc(), resolved=resolved)
+            if result.has_records:
+                PrLogRepository(db).record(
+                    result.merged, result.flagged, now_utc(), resolved=result.resolved,
+                )
                 PrLogRetention(db).cleanup()
 
-        notify_dependabot_ops(merged, flagged, recipients=[self.webhook_url])
+        notify_dependabot_ops(result.merged, result.flagged, recipients=[self.webhook_url])
         logger.info(
             "=== %s completed: merged=%d, flagged=%d, resolved=%d, errors=%d ===",
-            self.tag, len(merged), len(flagged), len(resolved), error_count,
+            self.tag, len(result.merged), len(result.flagged), len(result.resolved),
+            result.error_count,
         )
 
 

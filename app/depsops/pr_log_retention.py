@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.core.db_utils import now_utc
 from app.depsops.models import DependabotPrLog
+from app.depsops.result import PrAction
 
 logger = logging.getLogger(__name__)
 
@@ -65,7 +66,7 @@ class PrLogRetention:
 
         deleted = 0
         for (repo, number), action in latest.items():
-            if action != "closed":
+            if action != PrAction.CLOSED:
                 continue
             deleted += (
                 self._db.query(DependabotPrLog)
@@ -109,8 +110,8 @@ class PrLogRetention:
             if (
                 same_pr
                 and previous is not None
-                and previous.action == "flagged"
-                and row.action == "flagged"
+                and previous.action == PrAction.FLAGGED
+                and row.action == PrAction.FLAGGED
                 and previous.reason == row.reason
                 and previous.is_security_update == row.is_security_update
             ):

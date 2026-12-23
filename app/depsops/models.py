@@ -30,7 +30,7 @@ class DependabotPrLog(Base):
     # PR タイトル
     title: Mapped[str] = mapped_column(Text, nullable=False)
 
-    # "merged"（自動マージ済み）/ "flagged"（要確認・自動マージしなかった）。
+    # `PrAction` の値。"merged"（自動マージ済み）/ "flagged"（要確認・自動マージしなかった）。
     # Dependabotの自動クローズや人手のマージ・クローズ等 DEPSOPS の関知しないところで
     # 解消されたPRは、行を追加せずそのPRの全行を削除する（解決済みは履歴に残さない）。
     # 旧実装が記録した"closed"行は、実行時に掃除される（_purge_legacy_closed_pr_logs）

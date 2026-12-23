@@ -11,6 +11,7 @@ from typing import Any
 from sqlalchemy.orm import Session
 
 from app.depsops.models import DependabotPrLog
+from app.depsops.result import PrAction
 
 logger = logging.getLogger(__name__)
 
@@ -23,7 +24,7 @@ class PrLogRepository:
 
     @staticmethod
     def _new_row(
-        item: dict[str, Any], action: str, reason: str | None, processed_at: datetime,
+        item: dict[str, Any], action: PrAction, reason: str | None, processed_at: datetime,
     ) -> DependabotPrLog:
         """判定結果（1 件）から、履歴の 1 行を作る。"""
         return DependabotPrLog(
@@ -59,7 +60,7 @@ class PrLogRepository:
         latest = self._latest_row(item)
         if (
             latest is not None
-            and latest.action == "flagged"
+            and latest.action == PrAction.FLAGGED
             and latest.reason == item.get("reason")
             and latest.is_security_update == item.get("is_security_update")
         ):
@@ -68,7 +69,7 @@ class PrLogRepository:
             latest.repo_visibility = item.get("repo_visibility")
             latest.processed_at = processed_at
             return
-        self._db.add(self._new_row(item, "flagged", item.get("reason"), processed_at))
+        self._db.add(self._new_row(item, PrAction.FLAGGED, item.get("reason"), processed_at))
 
     def _delete_history(self, item: dict[str, Any]) -> None:
         """解決済みの PR の、履歴の全行を削除する。
@@ -95,7 +96,7 @@ class PrLogRepository:
         履歴テーブル。Slack 通知（実行時点のスナップショットのみ）とは別に保持する。
         """
         for item in merged:
-            self._db.add(self._new_row(item, "merged", None, processed_at))
+            self._db.add(self._new_row(item, PrAction.MERGED, None, processed_at))
         for item in flagged:
             self._record_flagged(item, processed_at)
         for item in resolved or []:
@@ -135,5 +136,5 @@ class PrLogRepository:
                 "reason": "Dependabotの自動クローズや手動マージ等、DEPSOPS外の要因で解消済み",
             }
             for pr_number, row in latest_by_pr.items()
-            if row.action == "flagged" and pr_number not in open_pr_numbers
+            if row.action == PrAction.FLAGGED and pr_number not in open_pr_numbers
         ]
