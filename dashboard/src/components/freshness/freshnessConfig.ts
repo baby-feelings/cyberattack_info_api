@@ -50,6 +50,8 @@ export const FRESHNESS_TEXT = {
   stale: '更新が遅れています',
   failed: '直近の実行が失敗',
   lastSuccess: '最終成功',
+  lastRun: '最終実行',
+  neverSucceeded: '成功の記録なし',
   unknown: '取得状況を確認できません',
   noChange: '変化なし',
   inserted: (count: number) => `新規 ${count} 件`,

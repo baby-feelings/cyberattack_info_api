@@ -201,7 +201,7 @@ http(s)のみリンクにする（`javascript:`等を弾くXSS対策）。
   （`freshnessConfig.ts`。依存パッケージ・対応状況＝DEPSCAN、Dependabot運用状況＝DEPSOPS、言語・実行環境＝RUNTIME、Docker イメージ＝IMAGEWATCH）。しきい値（実行間隔24時間＋余裕6時間）・
   文言・状態ごとの色・更新間隔・ロケールは`freshnessConfig.ts`に置く。しきい値は環境変数`VITE_CRAWL_INTERVAL_HOURS`・
   `VITE_STALE_GRACE_HOURS`で上書きできる（不正な値は既定値）。「○時間前」は`Intl.RelativeTimeFormat`で作り、手書きしない
-- **状態**: fresh（最新）・stale（成功から実行間隔＋余裕を超えた）・failed（直近の実行が失敗。最終成功も併記）・
+- **状態**: fresh（最新）・stale（成功から実行間隔＋余裕を超えた）・failed（直近の実行が失敗。最終成功も併記。成功の記録が無ければ最終実行）・
   unknown（実行履歴が無い・取得失敗。画面は壊さない）。判定は純粋関数（`freshness.ts`）で、時刻は引数で受ける。
   色だけに頼らず文言でも示し、異常のときだけ点が脈打つ（`motion-safe`）
 - **日時の読み方**: APIの日時はUTCだが、開発用のSQLiteはタイムゾーン無しで返す。`parseApiDate`が、指定が無ければUTCとして読む
