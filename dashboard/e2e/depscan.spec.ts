@@ -565,7 +565,7 @@ scenario('DEP-24', 'スマホ幅でも、小タブの文字が縦に崩れず、
   await openDepscan(page)
 
   const tabs = page.getByRole('tablist', { name: '小タブ' }).getByRole('tab')
-  await expect(tabs).toHaveCount(6)
+  await expect(tabs).toHaveCount(7)
   // 小タブの文字は折り返されず、1行の高さに収まり、全部が同じ1行に並ぶ（入り切らない分は、横にスクロールする）
   const boxes = await tabs.evaluateAll((els) => els.map((el) => el.getBoundingClientRect()))
   for (const box of boxes) {
