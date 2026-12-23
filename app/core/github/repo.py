@@ -23,6 +23,21 @@ logger = logging.getLogger(__name__)
 # tarball はリポジトリ全体のダウンロードのため、他の呼び出しより長めに確保する
 _TARBALL_TIMEOUT = 60.0
 
+# コミットが1つも無いリポジトリのツリーを求めたときに、GitHub が 409 と一緒に返す文言
+_EMPTY_REPOSITORY_MESSAGE = "Git Repository is empty"
+
+
+def _is_empty_repository(response: httpx.Response) -> bool:
+    """空のリポジトリを示す応答か。
+
+    409 は「一時的に使えない」ときにも返るため、文言まで確かめる（障害を「ファイルなし」と
+    みなすと、呼び出し元が前回までの記録を消してしまう）。
+    """
+    return (
+        response.status_code == HTTPStatus.CONFLICT
+        and _EMPTY_REPOSITORY_MESSAGE in response.text
+    )
+
 
 @dataclass(frozen=True)
 class GitHubRepo:
@@ -83,9 +98,17 @@ class GitHubRepo:
             return None
 
     def tree(self, branch: str) -> list[str]:
-        """全ファイルのパス一覧を取得する（サブディレクトリを含む再帰取得。ディレクトリは除外）。"""
-        with self.api() as api:
-            resp = api.get(self.path(f"/git/trees/{branch}"), params={"recursive": "1"})
+        """全ファイルのパス一覧を取得する（サブディレクトリを含む再帰取得。ディレクトリは除外）。
+
+        空のリポジトリは、取得の失敗ではないため、空の一覧を返す。
+        """
+        try:
+            with self.api() as api:
+                resp = api.get(self.path(f"/git/trees/{branch}"), params={"recursive": "1"})
+        except httpx.HTTPStatusError as exc:
+            if _is_empty_repository(exc.response):
+                return []
+            raise
         data = resp.json()
         # 巨大なツリーでは GitHub が truncated=true を返す（大規模リポジトリのみ）
         if data.get("truncated"):
