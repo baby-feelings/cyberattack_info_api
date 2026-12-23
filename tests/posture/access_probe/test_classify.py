@@ -1,7 +1,7 @@
 """探りアクセスの判定とログ行の解析のテスト。"""
 import json
 
-from app.posture.access_probe.classify import is_probe_path, parse_line
+from app.posture.access_probe.classify import ProbeKind, is_probe_path, parse_line, probe_kind
 
 
 def _line(**over):
@@ -30,7 +30,34 @@ class TestIsProbePath:
             assert not is_probe_path(path), path
 
 
+class TestProbeKind:
+    def test_each_kind_is_recognised(self):
+        for path, kind in (
+            ("/.env", ProbeKind.SECRETS), ("/.aws/credentials", ProbeKind.SECRETS),
+            ("/wp-login.php", ProbeKind.WORDPRESS), ("/xmlrpc.php", ProbeKind.WORDPRESS),
+            ("/phpmyadmin/index.php", ProbeKind.ADMIN), ("/actuator/env", ProbeKind.ADMIN),
+            ("/shell.php", ProbeKind.SCRIPT), ("/cgi-bin/x", ProbeKind.SCRIPT),
+            ("/backup.zip", ProbeKind.BACKUP),
+        ):
+            assert probe_kind(path) is kind, path
+
+    def test_ordinary_path_has_no_kind(self):
+        assert probe_kind("/health") is None
+
+
 class TestParseLine:
+    def test_extracts_host_and_method_when_present(self):
+        hit = parse_line(_line(request={
+            "remote_ip": "1.1.1.1", "uri": "/login", "host": "grafana.example.com",
+            "method": "POST",
+        }))
+        assert hit is not None
+        assert (hit.host, hit.method) == ("grafana.example.com", "POST")
+
+    def test_line_without_host_is_still_counted(self):
+        hit = parse_line(_line(request={"remote_ip": "1.1.1.1", "uri": "/x"}))
+        assert hit is not None and hit.host == ""
+
     def test_extracts_time_ip_path_and_status(self):
         hit = parse_line(_line())
 

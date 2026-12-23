@@ -243,6 +243,10 @@ Issue #227でダッシュボードからのユーザー別登録方式（`UserAc
   `_deleted`（`crawler_logs`の種別ごとの最新の1行。`crawler_type`ラベル。新しいジョブも、実行記録を
   書けば、ダッシュボードに自動で出る）、`secret_expires_in_days`（`secret`ラベル。鍵の更新期限までの
   日数。設定から求め、DBは使わない）。
+- **`app/posture/access_probe/metrics.py`**: 攻撃の試行の、直近24時間の件数。`attack_probes_24h`（`site`・`kind`）・
+  `attack_probes_exposed_24h`（`site`。200を返した探り。0が正常）・`attack_login_failures_24h`（Grafanaのみ）。
+  **DBに触れず**、Caddyのアクセスログ（`.gz`も含む）を5分ごとに数え直す。ログを読めないときは指標を出さない
+  （0件と誤解させない）。キャッシュの骨格`app/core/cached_collector.py`は`domain_metrics`と共有する
 - **`app/core/net/http_metrics.py`**（`HttpMetricsMiddleware`）: `http_requests_total`（`status_class`
   ラベル=2xx〜5xx）・`http_request_duration_seconds`（Histogram）。パスはラベルにしない（種類が増え続ける
   ため）。`/metrics`自身は数えない。`core/net/rate_limit.py`は`rate_limit_rejected_total`・`auth_lockouts_total`。
@@ -261,14 +265,15 @@ Issue #227でダッシュボードからのユーザー別登録方式（`UserAc
 - **Grafanaダッシュボードの作成ルール**:
   1. **Grafanaは「本アプリが正常に稼働しているか、異常か」の把握に絞る**（API・エラー率・応答時間・ジョブの
      成否と鮮度・防御の発動・鍵の期限・サーバーのリソース）。脆弱性・依存・言語・例外・設定の監査などの
-     **業務データの件数は、Webダッシュボード（とAPI・MCP）が担うため、Grafanaに出さない**（内容を重ねない）
+     **業務データの件数は、Webダッシュボード（とAPI・MCP）が担うため、Grafanaに出さない**（内容を重ねない）。
+     攻撃の試行は、直近24時間の推移をGrafana、日別の件数・IP・パスをWebダッシュボードで見る
   2. 新しい定期ジョブは、実行記録（`crawler_logs`）を書けば、既存の「クローラー」の行に自動で出る。専用の
      パネルは足さない。異常の検知は「異常終了したジョブの数」「最終実行からの経過時間」で行う
   3. 各パネルに、`description`で「何が正常で、何を超えたら異常か」と、異常時に疑う原因を書く。閾値は、
      緑＝正常・橙＝注意・赤＝異常で、`thresholds`に入れる
   4. 指標は、ラベルの種類が増え続けないようにする（パス・ユーザー名・リポジトリ名をラベルにしない）。
-     DBから求める指標は、`domain_metrics`のキャッシュ（1時間）に載せる（Neonを常時起動にしない）
-  5. 行は、稼働状態／クローラー／防御と期限／サーバーのリソースの順。パネルを足したら`id`を振り直し、
+     DBから求める指標は、`domain_metrics`のキャッシュ（24時間）に載せる（Neonを常時起動にしない）
+  5. 行は、稼働状態／クローラー／防御と期限／攻撃の試行／サーバーのリソースの順。パネルを足したら`id`を振り直し、
      `version`を上げる。手元のGrafana（`deploy/docker-compose.yml`と同じ版）に読み込ませ、正規化の差分が
      `version`のみであることを確認してから、デプロイする
   6. **「いまの状態」を出すパネル（`stat`）は、`instant: true`・`range: false`にし、クエリを
@@ -283,8 +288,7 @@ Issue #227でダッシュボードからのユーザー別登録方式（`UserAc
 - **`deploy/grafana/`**: `provisioning/datasources/prometheus.yml`で`uid: prometheus_ds`
   を固定（自動生成uidだと再プロビジョニングのたびに変わりダッシュボードJSON側の参照が
   壊れるため）。ダッシュボード`dashboards/cyberattack-info-api-overview.json`は**スキーマ42**
-  （Grafana 13）。行（クローラー／脆弱性と依存パッケージ／言語・実行環境／サーバーのリソース）で
-  分けている
+  （Grafana 13）。行の順は、上の作成ルール5
 - **イメージの版は固定**（`deploy/docker-compose.yml`の Caddy・Grafana・Prometheus・node-exporter、
   `deploy/zap/docker-compose.yml`の ZAP、`Dockerfile`の Python ベース）。Dependabot（`docker`・`docker-compose`。
   7日の cooldown。Python ベースはパッチ更新だけ）が更新の PR を出し、マージしても、**デプロイするまで本番には入らない**

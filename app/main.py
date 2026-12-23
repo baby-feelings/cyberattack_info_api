@@ -48,6 +48,7 @@ from app.mcp_server.oauth.routes import mount_oauth_routes
 from app.mcp_server.server import McpServer
 from app.osv.router import admin_router as osv_admin_router
 from app.osv.router import router as osv_router
+from app.posture.access_probe.metrics import register_attack_metrics
 from app.posture.access_probe.router import admin_router as access_probe_admin_router
 from app.posture.access_probe.router import router as access_probe_router
 from app.posture.audit.recorder import AuditMiddleware
@@ -206,6 +207,7 @@ app.include_router(user_crawl_admin_router)
 app.include_router(repo_cleanup_admin_router)
 app.include_router(metrics_router)
 register_domain_metrics()  # DB から求める指標（/metrics に載る）
+register_attack_metrics()  # アクセスログから求める、攻撃試行の指標（DB は使わない）
 app.include_router(taxii_router)
 # リモート MCP サーバー（POST /mcp。認証は McpAuthMiddleware）
 mcp_server.mount(app)

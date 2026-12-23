@@ -47,7 +47,7 @@ def summarize(hits: Iterable[LogHit]) -> dict[date, DaySummary]:
         probes[day] += 1
         paths.setdefault(day, Counter())[hit.path] += 1
         ips.setdefault(day, Counter())[hit.ip] += 1
-        if hit.status == 200:
+        if hit.is_ok:
             ok_hits.setdefault(day, []).append(hit)
     return {
         day: DaySummary(

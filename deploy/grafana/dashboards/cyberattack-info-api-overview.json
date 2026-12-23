@@ -12,7 +12,7 @@
   },
   "refresh": "1m",
   "schemaVersion": 42,
-  "version": 5,
+  "version": 6,
   "graphTooltip": 1,
   "fiscalYearStartMonth": 0,
   "weekStart": "",
@@ -881,8 +881,7 @@
     },
     {
       "type": "row",
-      "title": "サーバーのリソース",
-      "id": 17,
+      "title": "攻撃の試行（直近24時間の件数）",
       "collapsed": false,
       "panels": [],
       "gridPos": {
@@ -890,13 +889,371 @@
         "w": 24,
         "x": 0,
         "y": 45
+      },
+      "id": 17
+    },
+    {
+      "type": "stat",
+      "title": "探りに中身を返した件数",
+      "description": ".env や WordPress の管理画面などを狙ったアクセス（探り）に、200（成功）を返した件数。0 が正常。1 以上なら、何かが外から見えている恐れがあるため、Web ダッシュボードの「攻撃試行」でパスを確認する。「No data」は、アクセスログを読めていない。",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus_ds"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus_ds"
+          },
+          "expr": "sum(last_over_time(attack_probes_exposed_24h[15m]))",
+          "instant": true,
+          "range": false,
+          "legendFormat": "件数",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "orange"
+              },
+              {
+                "color": "green",
+                "value": 0
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 8,
+        "x": 0,
+        "y": 46
+      },
+      "id": 18
+    },
+    {
+      "type": "stat",
+      "title": "探りの合計",
+      "description": "無差別なボットによる探りの件数。インターネットに公開している限り 0 にはならず、件数だけでは異常ではない。急増の通知は Slack が担う。",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus_ds"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus_ds"
+          },
+          "expr": "sum(last_over_time(attack_probes_24h[15m]))",
+          "instant": true,
+          "range": false,
+          "legendFormat": "件数",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "orange"
+              },
+              {
+                "color": "green",
+                "value": 0
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 8,
+        "x": 8,
+        "y": 46
+      },
+      "id": 19
+    },
+    {
+      "type": "stat",
+      "title": "Grafana のログイン失敗",
+      "description": "Grafana のログイン画面で拒否した回数（パスワードの誤り・試行回数の制限）。自分の打ち間違いで数件は出る。10 以上で橙、50 以上で赤。身に覚えがなければ、総当たりを疑う。",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus_ds"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus_ds"
+          },
+          "expr": "sum(last_over_time(attack_login_failures_24h{site=\"grafana\"}[15m]))",
+          "instant": true,
+          "range": false,
+          "legendFormat": "件数",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "orange"
+              },
+              {
+                "color": "green",
+                "value": 0
+              },
+              {
+                "color": "orange",
+                "value": 10
+              },
+              {
+                "color": "red",
+                "value": 50
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 8,
+        "x": 16,
+        "y": 46
+      },
+      "id": 20
+    },
+    {
+      "type": "timeseries",
+      "title": "探りの推移（サイト別）",
+      "description": "各時点の、直近24時間の件数。急に増えたら、集中的に探られている。IP とパスは、Web ダッシュボードの「攻撃試行」で確認する。",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus_ds"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus_ds"
+          },
+          "expr": "sum(attack_probes_24h{site=\"api\"})",
+          "legendFormat": "API",
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus_ds"
+          },
+          "expr": "sum(attack_probes_24h{site=\"grafana\"})",
+          "legendFormat": "Grafana",
+          "refId": "B"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "lineWidth": 1,
+            "fillOpacity": 10,
+            "showPoints": "never"
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 50
+      },
+      "id": 21
+    },
+    {
+      "type": "timeseries",
+      "title": "探りの推移（種類別）",
+      "description": "何を狙った探りか。各時点の、直近24時間の件数。本アプリは WordPress や PHP を使っていないため、それらの探りは成功しない。",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus_ds"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus_ds"
+          },
+          "expr": "sum(attack_probes_24h{kind=\"secrets\"})",
+          "legendFormat": "秘密情報・設定ファイル",
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus_ds"
+          },
+          "expr": "sum(attack_probes_24h{kind=\"wordpress\"})",
+          "legendFormat": "WordPress",
+          "refId": "B"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus_ds"
+          },
+          "expr": "sum(attack_probes_24h{kind=\"admin\"})",
+          "legendFormat": "管理画面",
+          "refId": "C"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus_ds"
+          },
+          "expr": "sum(attack_probes_24h{kind=\"script\"})",
+          "legendFormat": "スクリプト（PHP など）",
+          "refId": "D"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus_ds"
+          },
+          "expr": "sum(attack_probes_24h{kind=\"backup\"})",
+          "legendFormat": "バックアップ",
+          "refId": "E"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "lineWidth": 1,
+            "fillOpacity": 10,
+            "showPoints": "never"
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 50
+      },
+      "id": 22
+    },
+    {
+      "type": "row",
+      "title": "サーバーのリソース",
+      "id": 23,
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 58
       }
     },
     {
       "type": "timeseries",
       "title": "CPU使用率（api-prod）",
       "description": "API プロセスの CPU 使用率（5分間の平均）。",
-      "id": 18,
+      "id": 24,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus_ds"
@@ -905,7 +1262,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 46
+        "y": 59
       },
       "targets": [
         {
@@ -945,7 +1302,7 @@
       "type": "timeseries",
       "title": "プロセスメモリ使用率（api-prod、ホスト全体に対する割合）",
       "description": "API プロセスが使っているメモリの、ホスト全体に対する割合。",
-      "id": 19,
+      "id": 25,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus_ds"
@@ -954,7 +1311,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 46
+        "y": 59
       },
       "targets": [
         {
@@ -994,7 +1351,7 @@
       "type": "timeseries",
       "title": "ストレージ使用率（OCIホスト、ルートファイルシステム）",
       "description": "OCI ホストのルートファイルシステムの使用率。",
-      "id": 20,
+      "id": 26,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus_ds"
@@ -1003,7 +1360,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 54
+        "y": 67
       },
       "targets": [
         {
@@ -1043,7 +1400,7 @@
       "type": "timeseries",
       "title": "外部API呼び出しのリトライ発生回数（1時間あたり、要因別）",
       "description": "外部 API（GitHub・OSV など）の呼び出しがリトライされた回数。急に増えたら、外部 API の障害やレート制限を疑う。",
-      "id": 21,
+      "id": 27,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus_ds"
@@ -1052,7 +1409,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 54
+        "y": 67
       },
       "targets": [
         {

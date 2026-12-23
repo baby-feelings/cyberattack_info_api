@@ -57,6 +57,8 @@ class PostureSettings(BaseSettings):
     # 急増: 直近7日の中央値の ACCESSPROBE_SPIKE_FACTOR 倍以上、かつ ACCESSPROBE_SPIKE_MIN 件以上。
     # 集中: 1つの IP からの探りが ACCESSPROBE_IP_THRESHOLD 件以上（実データを見て調整する）
     ACCESS_LOG_PATH: str = "/var/log/caddy/access.log"
+    # Grafana を公開しているホスト名の先頭（アクセスログを、API と Grafana に分けて数えるため）
+    GRAFANA_HOST_PREFIX: str = "grafana."
     ACCESSPROBE_CRON_HOURS_UTC: str = "3,9,15,21"
     ACCESSPROBE_CRON_MINUTE_UTC: int = 20
     ACCESSPROBE_SPIKE_FACTOR: float = 5.0
