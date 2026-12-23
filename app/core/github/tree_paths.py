@@ -10,6 +10,9 @@ VENDORED_DIR_SEGMENTS: frozenset[str] = frozenset({
     "node_modules", "vendor", ".git", "dist", "build", "venv", ".venv", "__pycache__", "target",
 })
 
+# 設定ファイル（compose・Dockerfile など）1つの上限（文字数）。これより大きいものは、解析しない
+MAX_CONFIG_FILE_SIZE = 300_000
+
 
 def is_under_excluded_dir(path: str, excluded: frozenset[str]) -> bool:
     """パスのディレクトリ部分（ファイル名を除く）に、除外するディレクトリ名があるか。"""

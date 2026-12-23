@@ -370,7 +370,7 @@ class TestTriggerLifecycle:
         assert client.post("/admin/exception-lifecycle").status_code in (401, 403)
 
     def test_starts_the_job_in_the_background(self, client):
-        with patch("app.posture.finding_exceptions.router.run_in_background") as run:
+        with patch("app.auth.admin_trigger.run_in_background") as run:
             res = client.post("/admin/exception-lifecycle", headers=HEADERS)
 
         assert res.status_code == 202

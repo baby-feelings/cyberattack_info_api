@@ -5,6 +5,7 @@ import httpx
 
 from app.core.github.accounts import list_target_repos
 from app.core.github.repo import GitHubRepo
+from app.core.github.visibility import RepoVisibility
 from app.core.manifest_parsers import LOCKFILE_FILENAMES, parse_manifest
 
 logger = logging.getLogger(__name__)
@@ -41,7 +42,7 @@ def collect_dependencies(
     logger.info("DEPSCAN: %d target repos to scan", len(repos))
 
     repo_visibility: dict[str, str] = {
-        repo_info["full_name"]: "private" if repo_info.get("private") else "public"
+        repo_info["full_name"]: RepoVisibility.of(repo_info)
         for repo_info in repos
     }
 

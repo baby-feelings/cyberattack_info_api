@@ -78,7 +78,7 @@ class TestAdminDepscanCrawl:
     def test_force_query_param_is_passed_through(self, client):
         """?force=true が fetch_and_scan_dependencies(force=True) に渡ること（Issue #239）。"""
         with patch(
-            "app.depscan.api.router.run_in_background", side_effect=lambda name, fn: fn(),
+            "app.auth.admin_trigger.run_in_background", side_effect=lambda name, fn: fn(),
         ), patch(
             "app.depscan.api.router.fetch_and_scan_dependencies", return_value=(0, 0, 0),
         ) as mock_fetch:

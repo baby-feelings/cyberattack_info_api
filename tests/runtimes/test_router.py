@@ -170,14 +170,14 @@ class TestTriggerCrawl:
         assert client.post("/admin/runtime-crawl").status_code == 403
 
     def test_starts_in_background(self, client):
-        with patch("app.runtimes.router.run_in_background") as mock_bg:
+        with patch("app.auth.admin_trigger.run_in_background") as mock_bg:
             res = client.post("/admin/runtime-crawl", headers=HEADERS)
         assert res.status_code == 202
         assert mock_bg.call_args[0][0] == "RUNTIME"
 
     def test_force_flag_is_forwarded(self, client):
         with (
-            patch("app.runtimes.router.run_in_background") as mock_bg,
+            patch("app.auth.admin_trigger.run_in_background") as mock_bg,
             patch("app.runtimes.router.fetch_and_scan_runtimes") as mock_scan,
         ):
             client.post("/admin/runtime-crawl?force=true", headers=HEADERS)

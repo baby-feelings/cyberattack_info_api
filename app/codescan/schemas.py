@@ -86,9 +86,3 @@ class CodeFindingStatsResponse(BaseModel):
     tools: list[ToolStat] = Field(
         default_factory=list, description="検査の種類別件数（登録された種類は 0 件でも含む）",
     )
-
-
-class CodescanCrawlResponse(BaseModel):
-    """CODESCAN 手動実行レスポンス。"""
-
-    message: str

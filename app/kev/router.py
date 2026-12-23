@@ -9,15 +9,15 @@ import logging
 from datetime import date, timedelta
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Response, Security
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
-from app.auth.api_key import require_api_key, require_public_api_key
+from app.auth.admin_trigger import add_crawl_trigger
+from app.auth.api_key import require_public_api_key
 from app.core.database import get_db
 from app.core.db_utils import year_month_expr
 from app.core.pagination import DEFAULT_PER_PAGE, MAX_DAYS, MAX_PER_PAGE_LARGE, paginate
-from app.core.runner.background import run_in_background
 from app.core.schemas import MonthlyStat
 from app.kev.crawler import fetch_and_store_kev
 from app.kev.filters import KevListFilter
@@ -25,7 +25,7 @@ from app.kev.models import Vulnerability
 from app.kev.schemas import StatsResponse, VendorStat, VulnerabilityListResponse, VulnerabilityOut
 from app.kev.stix import build_stix_vulnerability
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger(__name__)
 
 # 月別の追加件数（統計）の集計期間（直近 12 ヶ月）
 MONTHLY_TREND_WINDOW = timedelta(days=365)
@@ -44,23 +44,15 @@ router = APIRouter(
 admin_router = APIRouter(tags=["admin"])
 
 
-@admin_router.post(
-    "/admin/crawl",
-    dependencies=[Security(require_api_key)],
+add_crawl_trigger(
+    admin_router, "/admin/crawl", name="trigger_crawl",
+    source="KEV",
+    run=lambda force: fetch_and_store_kev(force=force),
+    message="KEV crawl started in background",
     summary="KEV クローラー手動実行（バックグラウンド）",
     description="CISA KEV フィードの取得をバックグラウンドで開始する（X-API-KEY 必須）。"
     "結果は /api/crawler-logs で確認。",
-    status_code=202,
 )
-def trigger_crawl(
-    force: bool = Query(
-        False, description="今日すでに成功実行済みでも強制的に再実行する（Issue #239）",
-    ),
-) -> dict:
-    """CISA KEV クローラーをバックグラウンドで実行する。"""
-    logger.info("Manual crawl triggered via /admin/crawl (force=%s)", force)
-    run_in_background("KEV", lambda: fetch_and_store_kev(force=force))
-    return {"message": "KEV crawl started in background"}
 
 
 @router.get(

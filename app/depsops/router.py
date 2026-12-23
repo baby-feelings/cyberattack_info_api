@@ -8,16 +8,16 @@ POST /admin/dependabot-ops – 手動トリガー（バックグラウンド）�
 import logging
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query, Security
+from fastapi import APIRouter, Depends, Query
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
-from app.auth.api_key import require_api_key, require_api_key_or_session
+from app.auth.admin_trigger import add_crawl_trigger
+from app.auth.api_key import require_api_key_or_session
 from app.core.database import get_db
 from app.core.findings.operating_status import OperatingQuery, apply_operating_status
 from app.core.findings.owner_scope import restrict_to_owner
 from app.core.pagination import DEFAULT_PER_PAGE, MAX_PER_PAGE, paginate
-from app.core.runner.background import run_in_background
 from app.depsops.models import DependabotPrLog
 from app.depsops.result import PrAction
 from app.depsops.runner import run_dependabot_ops
@@ -50,25 +50,17 @@ def _latest_rank():
     )
 
 
-@admin_router.post(
-    "/admin/dependabot-ops",
-    dependencies=[Security(require_api_key)],
+add_crawl_trigger(
+    admin_router, "/admin/dependabot-ops", name="trigger_dependabot_ops",
+    source="DEPSOPS",
+    run=lambda force: run_dependabot_ops(force=force),
+    message="Dependabot PR operations started in background",
     summary="Dependabot PR 自動運用（手動トリガーのみ・バックグラウンド）",
     description="DEPSCAN 対象の全リポジトリの Open な Dependabot PR を判定し、"
     "マイナー/パッチ更新かつ CI 設定ありでコンフリクトが無いものだけ自動マージする"
     "（X-API-KEY 必須）。それ以外は Slack に通知するのみで自動マージしない。"
     "結果は /api/crawler-logs（crawler_type=DEPSOPS）および /api/depsops で確認。",
-    status_code=202,
 )
-def trigger_dependabot_ops(
-    force: bool = Query(
-        False, description="今日すでに成功実行済みでも強制的に再実行する（Issue #239）",
-    ),
-) -> dict:
-    """Dependabot PR 自動運用（DEPSOPS）をバックグラウンドで実行する。"""
-    logger.info("Manual DEPSOPS triggered via /admin/dependabot-ops (force=%s)", force)
-    run_in_background("DEPSOPS", lambda: run_dependabot_ops(force=force))
-    return {"message": "Dependabot PR operations started in background"}
 
 
 @router.get(

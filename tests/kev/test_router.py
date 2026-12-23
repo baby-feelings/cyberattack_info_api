@@ -431,7 +431,7 @@ def test_admin_crawl_force_query_param_is_passed_through(client: TestClient, mon
     """?force=true が fetch_and_store_kev(force=True) に渡ること（Issue #239）。"""
     monkeypatch.setattr("app.auth.api_key.settings.API_KEY", TEST_API_KEY)
     with patch(
-        "app.kev.router.run_in_background", side_effect=lambda name, fn: fn(),
+        "app.auth.admin_trigger.run_in_background", side_effect=lambda name, fn: fn(),
     ), patch(
         "app.kev.router.fetch_and_store_kev", return_value=(0, 0, 0),
     ) as mock_fetch:

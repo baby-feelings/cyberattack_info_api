@@ -7,7 +7,9 @@ N+1クエリ回避ヘルパーもここに置く。
 """
 from sqlalchemy.orm import Session
 
+from app.core.github.visibility import RepoVisibility
 from app.core.osv_client import is_malicious_advisory
+from app.depscan.enums import PriorityReason, Reachability
 from app.depscan.models import DependencyFinding, RepoAssetContext
 from app.depscan.schemas import RepoAssetContextOut
 from app.kev.models import Vulnerability
@@ -67,28 +69,28 @@ def compute_priority_reasons(
     reasons: list[str] = []
 
     if is_malicious_advisory(item.osv_id):
-        reasons.append("malicious_package")
+        reasons.append(PriorityReason.MALICIOUS_PACKAGE)
 
     matched_kev = [kev_map[cve_id] for cve_id in item.cve_ids if cve_id in kev_map]
     if matched_kev:
-        reasons.append("kev_listed")
+        reasons.append(PriorityReason.KEV_LISTED)
         if any(
             v.epss_score is not None and v.epss_score >= _EPSS_HIGH_THRESHOLD
             for v in matched_kev
         ):
-            reasons.append("epss_high")
+            reasons.append(PriorityReason.EPSS_HIGH)
 
-    if item.reachability == "reachable":
-        reasons.append("reachable")
-    if item.repo_visibility == "public":
-        reasons.append("public_repo")
+    if item.reachability == Reachability.REACHABLE:
+        reasons.append(PriorityReason.REACHABLE)
+    if item.repo_visibility == RepoVisibility.PUBLIC:
+        reasons.append(PriorityReason.PUBLIC_REPO)
     if asset_context is not None:
         if asset_context.is_internet_facing:
-            reasons.append("internet_facing_asset")
+            reasons.append(PriorityReason.INTERNET_FACING_ASSET)
         if asset_context.is_production:
-            reasons.append("production_asset")
+            reasons.append(PriorityReason.PRODUCTION_ASSET)
         if asset_context.importance == "high":
-            reasons.append("high_importance_asset")
+            reasons.append(PriorityReason.HIGH_IMPORTANCE_ASSET)
 
     return reasons
 

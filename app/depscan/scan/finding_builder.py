@@ -13,6 +13,7 @@ from app.core.osv_client import (
     parse_severity,
     query_versions_batch,
 )
+from app.depscan.enums import Reachability
 from app.depscan.scan.manifests import DepKey
 from app.depscan.scan.registry_client import fetch_latest_version, is_newer_version
 
@@ -147,7 +148,7 @@ class FindingBuilder:
                     "cve_ids": self._cve_ids(vuln),
                     # apply_reachability が上書きする。呼び出し自体が失敗した場合の
                     # フォールバック値として "unknown" を既定にしておく
-                    "reachability": "unknown",
+                    "reachability": Reachability.UNKNOWN,
                     "detected_at": now,
                 }
                 for repo_full_name, manifest_path in dep_to_repos[key]:

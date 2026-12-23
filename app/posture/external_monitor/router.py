@@ -8,15 +8,15 @@ POST /admin/site-monitor-crawl  – 手動実行（バックグラウンド）
 """
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, Query, Security
+from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
-from app.auth.api_key import require_api_key, require_api_key_or_session
+from app.auth.admin_trigger import add_crawl_trigger
+from app.auth.api_key import require_api_key_or_session
 from app.core.database import get_db
 from app.core.findings.operating_status import OperatingQuery, apply_operating_status
 from app.core.findings.owner_scope import restrict_to_owner
-from app.core.runner.background import run_in_background
 from app.posture.external_monitor.crawler import fetch_and_monitor_sites
 from app.posture.external_monitor.models import SiteCheck
 
@@ -43,15 +43,13 @@ class SiteMonitorResponse(BaseModel):
     data: list[SiteCheckOut]
 
 
-@admin_router.post(
-    "/admin/site-monitor-crawl", dependencies=[Security(require_api_key)], status_code=202,
+add_crawl_trigger(
+    admin_router, "/admin/site-monitor-crawl", name="trigger_site_monitor",
+    source="EXTMON",
+    run=lambda force: fetch_and_monitor_sites(force=force),
+    message="Site monitor started in background",
     summary="公開サイトの外形監視を手動実行（バックグラウンド）",
 )
-def trigger_site_monitor(
-    force: bool = Query(False, description="今日すでに成功実行済みでも強制的に再実行する"),
-) -> dict:
-    run_in_background("EXTMON", lambda: fetch_and_monitor_sites(force=force))
-    return {"message": "Site monitor started in background"}
 
 
 @router.get(

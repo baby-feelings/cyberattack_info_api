@@ -8,10 +8,11 @@ DEPSCAN / CODESCAN / DEPSOPS / 態勢管理（posture）/ MCP / ZAP / クロー�
 ```
 cyberattack_info_api/
 ├── app/
-│   ├── main.py                 # FastAPI アプリ本体・ルーター include・lifespan のみに専念（定期ジョブ定義は jobs/scheduler_jobs.py）
+│   ├── main.py                 # FastAPI アプリ本体・lifespan のみに専念（定期ジョブ定義は jobs/scheduler_jobs.py）
 │   │                           # （/admin/* は持たない。各ドメインの router.py の admin_router に定義）
+│   ├── api_routers.py          # 公開するルーターの一覧（登録する順。機能を足したら 1 行足す）
 │   ├── auth/                   # GitHub ログイン・ユーザーアカウント（models〈UserAccount〉・account_store・
-│   │                           # session・github_oauth・dependencies〈ログイン中ユーザー〉・api_key〈X-API-KEY/公開キー/セッションの認証〉）。router.py は
+│   │                           # session・github_oauth・dependencies〈ログイン中ユーザー〉・api_key〈X-API-KEY/公開キー/セッションの認証〉・admin_trigger〈手動実行の API の共通の登録〉）。router.py は
 │   │                           # github_router〈ログイン・交換コード〉・account_router〈スキャン進捗・通知設定〉を束ねる。
 │   │                           # external_login は、ログインの戻りを別機能（MCP の OAuth）が引き受ける登録口
 │   │                           # （auth は mcp_server を知らない。依存は mcp_server → auth の一方向）

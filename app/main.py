@@ -14,61 +14,21 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from app.api_routers import API_ROUTERS
 from app.auth.api_key import API_KEY_HEADER, require_public_api_key
-from app.auth.router import router as auth_router
-from app.codescan.router import admin_router as codescan_admin_router
-from app.codescan.router import router as codescan_router
 from app.core.config import settings
 from app.core.database import Base, engine, get_db
-from app.core.metrics import router as metrics_router
 from app.core.net.api_docs import docs_urls, root_info
 from app.core.net.http_metrics import HttpMetricsMiddleware
 from app.core.net.rate_limit import RateLimitMiddleware
 from app.core.net.security_headers import SecurityHeadersMiddleware
 from app.core.schemas import DbHealthResponse, HealthResponse
-from app.crawler_logs.router import router as crawler_logs_router
-from app.depscan.api.asset_context_router import admin_router as depscan_asset_admin_router
-from app.depscan.api.asset_context_router import router as depscan_asset_router
-from app.depscan.api.router import admin_router as depscan_admin_router
-from app.depscan.api.router import router as depscan_router
-from app.depscan.api.stats_router import router as depscan_stats_router
-from app.depscan.export.sbom_router import router as depscan_sbom_router
-from app.depscan.inventory.router import router as depscan_inventory_router
-from app.depsops.router import admin_router as depsops_admin_router
-from app.depsops.router import router as depsops_router
 from app.jobs.domain_metrics import DomainMetricsCollector
-from app.jobs.repo_cleanup_router import admin_router as repo_cleanup_admin_router
 from app.jobs.scheduler_jobs import build_scheduled_jobs, register_jobs
-from app.jobs.user_crawl_router import admin_router as user_crawl_admin_router
-from app.kev.router import admin_router as kev_admin_router
-from app.kev.router import router as kev_router
-from app.mcp_server.management_router import router as mcp_management_router
 from app.mcp_server.oauth.routes import mount_oauth_routes
 from app.mcp_server.server import McpServer
-from app.osv.router import admin_router as osv_admin_router
-from app.osv.router import router as osv_router
 from app.posture.access_probe.metrics import AttackMetricsCollector
-from app.posture.access_probe.router import admin_router as access_probe_admin_router
-from app.posture.access_probe.router import router as access_probe_router
 from app.posture.audit.recorder import AuditMiddleware
-from app.posture.audit.router import router as audit_router
-from app.posture.commit_watch.router import admin_router as commit_watch_admin_router
-from app.posture.external_monitor.router import admin_router as site_monitor_admin_router
-from app.posture.external_monitor.router import router as site_monitor_router
-from app.posture.finding_exceptions.router import admin_router as exceptions_admin_router
-from app.posture.finding_exceptions.router import router as exceptions_router
-from app.posture.github_alerts.router import admin_router as github_alerts_admin_router
-from app.posture.github_alerts.router import router as github_alerts_router
-from app.posture.image_watch.router import admin_router as image_watch_admin_router
-from app.posture.image_watch.router import router as image_watch_router
-from app.posture.project_sync.router import admin_router as project_sync_admin_router
-from app.posture.repo_audit.router import admin_router as repo_audit_admin_router
-from app.posture.repo_audit.router import router as repo_audit_router
-from app.posture.sla.router import admin_router as sla_admin_router
-from app.posture.sla.router import router as sla_router
-from app.runtimes.router import admin_router as runtimes_admin_router
-from app.runtimes.router import router as runtimes_router
-from app.taxii.router import taxii_router
 
 # ──────────────────────────────────────────────
 # ロギング設定（標準出力に JSON 風ログを出力）
@@ -153,50 +113,11 @@ app.add_middleware(AuditMiddleware)
 # HTTP の運用監視指標（5xx・処理時間）。最も外側に置き、拒否（429）も含めて数える
 app.add_middleware(HttpMetricsMiddleware)
 
-# ルーター登録
-app.include_router(auth_router)
-app.include_router(mcp_management_router)
-app.include_router(kev_router)
-app.include_router(osv_router)
-app.include_router(crawler_logs_router)
-app.include_router(depscan_router)
-app.include_router(depscan_stats_router)
-app.include_router(depscan_asset_router)
-app.include_router(depscan_sbom_router)
-app.include_router(depscan_inventory_router)
-app.include_router(depsops_router)
-app.include_router(codescan_router)
-app.include_router(runtimes_router)
-app.include_router(image_watch_router)
-app.include_router(sla_router)
-app.include_router(exceptions_router)
-app.include_router(github_alerts_router)
-app.include_router(repo_audit_router)
-app.include_router(site_monitor_router)
-app.include_router(kev_admin_router)
-app.include_router(osv_admin_router)
-app.include_router(depscan_admin_router)
-app.include_router(depscan_asset_admin_router)
-app.include_router(depsops_admin_router)
-app.include_router(codescan_admin_router)
-app.include_router(runtimes_admin_router)
-app.include_router(image_watch_admin_router)
-app.include_router(sla_admin_router)
-app.include_router(exceptions_admin_router)
-app.include_router(github_alerts_admin_router)
-app.include_router(project_sync_admin_router)
-app.include_router(repo_audit_admin_router)
-app.include_router(site_monitor_admin_router)
-app.include_router(commit_watch_admin_router)
-app.include_router(access_probe_router)
-app.include_router(access_probe_admin_router)
-app.include_router(audit_router)
-app.include_router(user_crawl_admin_router)
-app.include_router(repo_cleanup_admin_router)
-app.include_router(metrics_router)
+# ルーター登録（一覧は api_routers.py）
+for _router in API_ROUTERS:
+    app.include_router(_router)
 DomainMetricsCollector.register()  # DB から求める指標（/metrics に載る）
 AttackMetricsCollector.register()  # アクセスログから求める、攻撃試行の指標（DB は使わない）
-app.include_router(taxii_router)
 # リモート MCP サーバー（POST /mcp。認証は McpAuthMiddleware）
 mcp_server.mount(app)
 # OAuth 2.1 の認可サーバー（MCP_OAUTH_ISSUER 設定時のみ。未設定なら何も公開しない）

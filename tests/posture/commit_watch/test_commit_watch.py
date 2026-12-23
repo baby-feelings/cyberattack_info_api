@@ -291,7 +291,7 @@ class TestJob:
             assert fetch_and_watch_commits(force=True) == (0, 0, 0)
 
         assert client.post("/admin/commit-watch-crawl").status_code in (401, 403)
-        with patch("app.posture.commit_watch.router.run_in_background") as run:
+        with patch("app.auth.admin_trigger.run_in_background") as run:
             res = client.post("/admin/commit-watch-crawl?force=true", headers=HEADERS)
         assert res.status_code == 202 and run.call_args[0][0] == "COMMITWATCH"
 

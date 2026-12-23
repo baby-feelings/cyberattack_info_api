@@ -3,25 +3,21 @@
 GET  /api/images               – 使っている Docker イメージの一覧（要更新が先頭）
 POST /admin/image-watch-crawl  – 手動実行（管理者用キー）
 """
-import logging
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query, Security
+from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
-from app.auth.api_key import require_api_key, require_api_key_or_session
+from app.auth.admin_trigger import add_crawl_trigger
+from app.auth.api_key import require_api_key_or_session
 from app.core.database import get_db
-from app.core.runner.background import run_in_background
 from app.posture.image_watch.crawler import fetch_and_watch_images
 from app.posture.image_watch.releases import ImageState
 from app.posture.image_watch.repository import RepoImageRepository
 from app.posture.image_watch.schemas import (
-    ImageWatchCrawlResponse,
     RepoImageListResponse,
     RepoImageOut,
 )
-
-logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/images", tags=["images"])
 admin_router = APIRouter(tags=["admin"])
@@ -50,16 +46,11 @@ def list_images(
     )
 
 
-@admin_router.post(
-    "/admin/image-watch-crawl",
-    dependencies=[Security(require_api_key)],
+add_crawl_trigger(
+    admin_router, "/admin/image-watch-crawl", name="trigger_image_watch",
+    source="IMAGEWATCH",
+    run=lambda force: fetch_and_watch_images(force=force),
+    message="Image watch started in background",
     summary="Docker イメージの監視の手動実行（バックグラウンド）",
-    status_code=202,
+    description="イメージの監視をバックグラウンドで実行する。結果は /api/crawler-logs で確認する。",
 )
-def trigger_image_watch(
-    force: bool = Query(False, description="直近に成功していても実行する"),
-) -> ImageWatchCrawlResponse:
-    """イメージの監視をバックグラウンドで実行する。結果は /api/crawler-logs で確認する。"""
-    logger.info("Manual IMAGEWATCH triggered via /admin/image-watch-crawl (force=%s)", force)
-    run_in_background("IMAGEWATCH", lambda: fetch_and_watch_images(force=force))
-    return ImageWatchCrawlResponse(message="Image watch started in background")

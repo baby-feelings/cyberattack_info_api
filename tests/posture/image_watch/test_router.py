@@ -59,7 +59,7 @@ def test_manual_crawl_requires_the_admin_key(client):
 
 
 def test_manual_crawl_runs_in_background(client):
-    with patch("app.posture.image_watch.router.run_in_background") as run:
+    with patch("app.auth.admin_trigger.run_in_background") as run:
         res = client.post("/admin/image-watch-crawl?force=true", headers=HEADERS)
     assert res.status_code == 202
     assert run.call_args.args[0] == "IMAGEWATCH"

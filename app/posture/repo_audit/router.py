@@ -9,15 +9,15 @@ POST /admin/repo-audit-crawl  – 手動実行（バックグラウンド）
 """
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, Query, Security
+from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
-from app.auth.api_key import require_api_key, require_api_key_or_session
+from app.auth.admin_trigger import add_crawl_trigger
+from app.auth.api_key import require_api_key_or_session
 from app.core.database import get_db
 from app.core.findings.operating_status import OperatingQuery, apply_operating_status
 from app.core.findings.owner_scope import restrict_to_owner
-from app.core.runner.background import run_in_background
 from app.posture.repo_audit.checks import NG
 from app.posture.repo_audit.crawler import fetch_and_audit_repos
 from app.posture.repo_audit.models import RepoAudit
@@ -41,15 +41,13 @@ class RepoAuditResponse(BaseModel):
     data: list[RepoAuditOut]
 
 
-@admin_router.post(
-    "/admin/repo-audit-crawl", dependencies=[Security(require_api_key)], status_code=202,
+add_crawl_trigger(
+    admin_router, "/admin/repo-audit-crawl", name="trigger_repo_audit",
+    source="REPOAUDIT",
+    run=lambda force: fetch_and_audit_repos(force=force),
+    message="Repo audit started in background",
     summary="リポジトリの設定の監査を手動実行（バックグラウンド）",
 )
-def trigger_repo_audit(
-    force: bool = Query(False, description="今日すでに成功実行済みでも強制的に再実行する"),
-) -> dict:
-    run_in_background("REPOAUDIT", lambda: fetch_and_audit_repos(force=force))
-    return {"message": "Repo audit started in background"}
 
 
 @router.get(

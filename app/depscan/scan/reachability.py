@@ -24,6 +24,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from app.core.ecosystem import Ecosystem
+from app.depscan.enums import Reachability
 
 # PyPI: パッケージ名とimport名が大きく異なる著名なケースのみ個別対応する
 # （汎用的な解決は不可能なため、既知の主要パッケージに限定した補助的な措置）
@@ -168,7 +169,7 @@ SOURCE_EXTENSIONS: dict[str, tuple[str, ...]] = {
 
 def check_reachability(
     ecosystem: str, package_name: str, source_files: dict[str, str],
-) -> str:
+) -> Reachability:
     """ソースファイル群の中で、指定パッケージが import/use されているか判定する。
 
     Args:
@@ -182,7 +183,7 @@ def check_reachability(
         （source_files が空＝該当拡張子のソースを取得できなかった場合は "unknown"）
     """
     if not source_files:
-        return "unknown"
+        return Reachability.UNKNOWN
 
     rule = _RULES.get(ecosystem)
     if rule is None:
@@ -191,6 +192,6 @@ def check_reachability(
 
     for content in source_files.values():
         if any(p.search(content) for p in patterns):
-            return "reachable"
+            return Reachability.REACHABLE
 
-    return "unreachable"
+    return Reachability.UNREACHABLE
