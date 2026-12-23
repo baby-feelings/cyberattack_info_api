@@ -51,6 +51,7 @@ describe('useOverviewData', () => {
 
   it.each([
     ['unknown when some image could not be checked', [{ state: 'ok' }, { state: 'unknown' }], null],
+    ['unknown before the first check has run', [], null],
     ['zero when every image was checked', [{ state: 'ok' }, { state: 'unmonitored' }], 0],
   ])('reports the outdated images as %s', async (_, data, expected) => {
     mocked.fetchImages.mockResolvedValue({ total: 2, needs_action: 0, data } as never)

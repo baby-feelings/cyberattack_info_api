@@ -115,15 +115,15 @@ class TestDetectRepoRuntimes:
         repo.tree.side_effect = httpx.ConnectError("boom")
         assert detect_repo_runtimes(repo, "main") is None
 
-    def test_skips_files_that_fail_to_fetch(self):
+    def test_returns_none_when_any_file_cannot_be_fetched(self):
+        # 読めた分だけで上書きすると、読めなかった分が一覧から消え、サポート切れを見落とす
         repo = MagicMock()
         repo.full_name = "alice/web"
         repo.tree.return_value = ["Dockerfile", ".nvmrc"]
         repo.file_content.side_effect = lambda path: (
             (_ for _ in ()).throw(httpx.ReadTimeout("slow")) if path == "Dockerfile" else "24\n"
         )
-        found = detect_repo_runtimes(repo, "main")
-        assert found == [DetectedRuntime("nodejs", "24", ".nvmrc", True)]
+        assert detect_repo_runtimes(repo, "main") is None
 
     def test_skips_oversized_files(self):
         repo = self._repo(["Dockerfile"], {"Dockerfile": "FROM python:3.13\n" + "#" * 400_000})

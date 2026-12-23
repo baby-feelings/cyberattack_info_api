@@ -44,8 +44,9 @@ def detect_repo_runtimes(repo: GitHubRepo, default_branch: str) -> list[Detected
     """リポジトリの設定ファイルから、使っている言語・実行環境を検出する。
 
     Returns:
-        検出結果（何も見つからなければ空）。ファイルツリーを取得できなかった場合は None
-        （前回までの内容を残すため、呼び出し側は保存しない）
+        検出結果（何も見つからなければ空）。ファイルツリーか、設定ファイルを1つでも
+        取得できなかった場合は None（読めた分だけで上書きすると、読めなかった分が一覧から
+        消えるため、呼び出し側は保存せず、前回までの内容を残す）
     """
     try:
         paths = repo.tree(default_branch)
@@ -65,7 +66,7 @@ def detect_repo_runtimes(repo: GitHubRepo, default_branch: str) -> list[Detected
             content = repo.file_content(path)
         except httpx.HTTPError as exc:
             logger.warning("RUNTIME: failed to fetch %s in %s: %s", path, repo.full_name, exc)
-            continue
+            return None
         if len(content) <= _MAX_FILE_SIZE:
             detected.extend(detect_runtimes(path, content))
     return detected
