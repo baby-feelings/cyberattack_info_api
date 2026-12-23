@@ -87,6 +87,22 @@ class TestTree:
             paths = GitHubRepo("owner", "repo", "token").tree("main")
         assert paths == ["requirements.txt"]
 
+    @staticmethod
+    def _tree_with_409(message: str) -> list[str]:
+        request = httpx.Request("GET", "https://api.github.com/repos/owner/repo/git/trees/main")
+        response = httpx.Response(409, json={"message": message}, request=request)
+        with patch("httpx.Client", return_value=_mock_httpx_client(get_return=response)):
+            return GitHubRepo("owner", "repo", "token").tree("main")
+
+    def test_empty_repository_has_no_files(self):
+        """コミットが1つも無いリポジトリは、取得の失敗ではなく、ファイル0件として扱う。"""
+        assert self._tree_with_409("Git Repository is empty.") == []
+
+    def test_other_conflict_is_still_an_error(self):
+        """一時的に使えないときの 409 を「空」とみなすと、前回までの記録を消してしまう。"""
+        with pytest.raises(httpx.HTTPStatusError):
+            self._tree_with_409("Git Repository is unavailable.")
+
 
 class TestFileContent:
     def test_decodes_base64_content(self):
