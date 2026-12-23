@@ -20,7 +20,7 @@ cyberattack_info_api/
 │   │                           # net/〈retry・http_metrics・rate_limit・security_headers〉
 │   │                           # findings/〈finding_format・list_filters〈一覧APIの絞り込み条件の基底クラス。例外を含めるかの共通部は finding_exceptions/filters〉・owner_scope・operating_status・issue_filing=`IssueReporter`〈DEPSCAN/CODESCANのIssue起票・クローズ〉・finding_repository=`FindingRepository`〈DEPSCAN/CODESCANの保存の共通の骨格。Template Method〉〉
 │   │                           # runner/〈crawler_runner=`CrawlJob`・user_scan=`UserScanJob`〈ユーザー別スキャンの骨格〉・background〉
-│   │                           # notifications/〈slack・recipients・base・共通の crawler/webhook_test。ドメイン固有の通知は各ドメインの notifier.py〉・github/〈api=`GitHubApi`・repo=`GitHubRepo`・accounts=所有リポジトリ一覧〉
+│   │                           # notifications/〈slack・recipients・base・共通の crawler/webhook_test。ドメイン固有の通知は各ドメインの notifier.py〉・github/〈api=`GitHubApi`・repo=`GitHubRepo`・accounts=所有リポジトリ一覧・visibility=公開範囲・tree_paths=読むファイルの判定〉
 │   │                           # CrawlJob・UserScanJob・IssueReporter・Notifier は Template Method
 │   ├── jobs/                   # 各ドメインを束ねる定期実行・一括実行（scheduler_jobs〈定期ジョブの定義と登録〉・
 │   │                           # repo_cleanup〈削除済みリポジトリのデータ削除、Issue #228〉・
@@ -28,7 +28,7 @@ cyberattack_info_api/
 │   ├── taxii/                  # STIX 2.1 / TAXII 2.1 配信（KEV・OSV。router.py）
 │   ├── kev/                    # CISA KEV ドメイン（models・schemas・crawler・filters〈一覧の絞り込み条件〉・router〈router + admin_router〉）
 │   ├── osv/                    # OSV ドメイン（models・schemas・crawler・filters・router〈router + admin_router〉）
-│   ├── depscan/                # 依存ライブラリ脆弱性スキャン（DEPSCAN）ドメイン（filters含む）。APIは router〈一覧・手動実行〉・stats_router〈統計〉・asset_context_router〈資産コンテキスト〉・sbom_router〈SBOM〉に分割
+│   ├── depscan/                # 依存ライブラリ脆弱性スキャン（DEPSCAN）ドメイン（filters・enums〈到達可能性・優先度の理由〉含む）。APIは router〈一覧・手動実行〉・stats_router〈統計〉・asset_context_router〈資産コンテキスト〉・sbom_router〈SBOM〉に分割
 │   ├── depsops/                # Dependabot PR 自動運用（DEPSOPS）ドメイン（models・schemas・router
 │   │                           # 〈router + admin_router〉。crawler.py 相当は runner.py〈走査の組み立て〉・result.py〈判定結果の型〉・pr_judge.py〈PR判定〉・pr_log_repository.py〈履歴DB操作〉。
 │   │                           # 登録済み他ユーザー向けのper-user実行はuser_scan.py）
