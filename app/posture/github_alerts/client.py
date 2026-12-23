@@ -103,6 +103,10 @@ _NORMALIZERS = {
 }
 
 
+# 機能が無効・権限不足を示すステータス
+_UNAVAILABLE_STATUSES = frozenset({HTTPStatus.FORBIDDEN, HTTPStatus.NOT_FOUND})
+
+
 def fetch_alerts(repo: GitHubRepo, kind: str) -> tuple[list[dict[str, Any]] | None, str | None]:
     """1リポジトリ・1種類の、未解決（open）のアラートを取得する。
 
@@ -117,10 +121,10 @@ def fetch_alerts(repo: GitHubRepo, kind: str) -> tuple[list[dict[str, Any]] | No
             response = api.get(
                 repo.path(_PATHS[kind]),
                 params={"state": "open", "per_page": MAX_PER_PAGE, "page": page},
+                allow=_UNAVAILABLE_STATUSES,
             )
-            if response.status_code in (HTTPStatus.FORBIDDEN, HTTPStatus.NOT_FOUND):
+            if response.status_code in _UNAVAILABLE_STATUSES:
                 return None, f"機能が無効、または権限がありません（HTTP {response.status_code}）"
-            response.raise_for_status()
             items = response.json()
             alerts.extend(normalize(repo.full_name, item) for item in items)
             if len(items) < MAX_PER_PAGE:

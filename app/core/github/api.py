@@ -6,12 +6,13 @@
 """
 
 import logging
+from collections.abc import Collection
 from types import TracebackType
 from typing import Any
 
 import httpx
 
-from app.core.net.retry import request_with_retry
+from app.core.net.retry import is_retriable, request_with_retry
 
 logger = logging.getLogger(__name__)
 
@@ -75,8 +76,19 @@ class GitHubApi:
     def _url(path: str) -> str:
         return f"{GITHUB_API_BASE}{path}"
 
-    def get(self, path: str, **kwargs: Any) -> httpx.Response:
-        return request_with_retry(lambda: self._client.get(self._url(path), **kwargs))
+    def get(self, path: str, *, allow: Collection[int] = (), **kwargs: Any) -> httpx.Response:
+        """GET する。4xx・5xx は `HTTPStatusError` を送出する。
+
+        Args:
+            allow: 例外にせず、応答として返すステータス（「存在しない」などを呼び出し側が
+                判断するとき）。レート制限の 403 は、含まれていても例外にする
+        """
+        try:
+            return request_with_retry(lambda: self._client.get(self._url(path), **kwargs))
+        except httpx.HTTPStatusError as exc:
+            if exc.response.status_code in allow and not is_retriable(exc.response):
+                return exc.response
+            raise
 
     def put(self, path: str, **kwargs: Any) -> httpx.Response:
         return request_with_retry(lambda: self._client.put(self._url(path), **kwargs))

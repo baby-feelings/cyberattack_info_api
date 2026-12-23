@@ -5,12 +5,14 @@ from datetime import UTC, datetime
 from unittest.mock import MagicMock, patch
 
 import httpx
+import pytest
 
 os.environ.setdefault("DATABASE_URL", "sqlite:///./test.db")
 os.environ.setdefault("API_KEY", "test-api-key-for-pytest")
 os.environ.setdefault("ENVIRONMENT", "development")
 
 from app.auth.session import create_session_token  # noqa: E402
+from app.core.github.repo import GitHubRepo  # noqa: E402
 from app.core.notifications.dashboard_links import SECRET_ROTATION_GUIDE_URL  # noqa: E402
 from app.depscan.models import DependencyFinding  # noqa: E402
 from app.posture.github_alerts import client  # noqa: E402
@@ -18,6 +20,7 @@ from app.posture.github_alerts.crawler import _GithubAlertJob  # noqa: E402
 from app.posture.github_alerts.models import GithubAlert, GithubAlertSource  # noqa: E402
 from app.posture.github_alerts.notifier import GithubAlertNotifier  # noqa: E402
 from app.posture.github_alerts.repository import GithubAlertRepository, dependabot_vs_depscan  # noqa: E402
+from tests.github_transport import github_responds  # noqa: E402
 
 HEADERS = {"X-API-KEY": "test-api-key-for-pytest"}
 NOW = datetime(2026, 10, 31, tzinfo=UTC)
@@ -99,13 +102,9 @@ class TestFetchAlerts:
         return repo, api
 
     @staticmethod
-    def _resp(status=200, items=None):
-        resp = MagicMock()
-        resp.status_code = status
-        resp.json.return_value = items or []
-        resp.raise_for_status.side_effect = (
-            httpx.HTTPStatusError("x", request=MagicMock(), response=resp) if status >= 500 else None
-        )
+    def _resp(items):
+        resp = MagicMock(status_code=200)
+        resp.json.return_value = items
         return resp
 
     def test_returns_normalized_open_alerts(self):
@@ -127,17 +126,17 @@ class TestFetchAlerts:
 
     def test_disabled_or_forbidden_is_unavailable_not_empty(self):
         for status in (403, 404):
-            repo, _ = self._repo(self._resp(status=status))
-            alerts, reason = client.fetch_alerts(repo, "secret")
+            with github_responds(lambda _, status=status: httpx.Response(status)):
+                alerts, reason = client.fetch_alerts(GitHubRepo("o", "r", "t"), "secret")
             assert alerts is None and f"HTTP {status}" in reason
 
     def test_server_errors_are_raised(self):
-        repo, _ = self._repo(self._resp(status=500))
-        try:
-            client.fetch_alerts(repo, "code")
-        except httpx.HTTPStatusError:
-            return
-        raise AssertionError("expected an error")
+        with (
+            patch("app.core.net.retry.time.sleep"),
+            github_responds(lambda _: httpx.Response(500)),
+            pytest.raises(httpx.HTTPStatusError),
+        ):
+            client.fetch_alerts(GitHubRepo("o", "r", "t"), "code")
 
 
 class TestRepository:

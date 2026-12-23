@@ -55,7 +55,8 @@ def _is_rate_limited_403(response: httpx.Response) -> bool:
     )
 
 
-def _is_retriable(response: httpx.Response) -> bool:
+def is_retriable(response: httpx.Response) -> bool:
+    """一時的な障害・レート制限を示す応答か（恒久的なエラーと区別する）。"""
     if response.status_code in _RETRIABLE_STATUS_CODES:
         return True
     if response.status_code == HTTPStatus.FORBIDDEN:
@@ -122,7 +123,7 @@ def request_with_retry(
             response.raise_for_status()
             return response
         except httpx.HTTPStatusError as exc:
-            if not _is_retriable(exc.response):
+            if not is_retriable(exc.response):
                 raise
             last_exc = exc
             delay = _retry_delay(exc.response, attempt, base_delay)
