@@ -96,7 +96,7 @@ PyPI流の名前正規化）の`last_affected`を集め、`app.depscan.scan.regi
 （`app/core/findings/severity.py`。CRITICAL〜LOW。並び順・SLAの期限に使う）。判定結果を`DependencyFinding.reachability`
 （`"reachable"`/`"unreachable"`/`"unknown"`）へ格納する。対応は全10エコシステム。
 パッケージ名からソース内識別子への変換精度はエコシステムにより差が大きく、Maven・
-Packagist・Hexは最も精度が低いbest-effort。`get_source_files`が対象リポジトリの
+Packagist・Hexは最も精度が低いbest-effort。`collect_source_files`が対象リポジトリの
 ソースを取得（`_MAX_SOURCE_FILES=200`件・`_MAX_SOURCE_FILE_SIZE=300_000`バイト上限）し、
 `reachability_scan.apply_reachability`がリポジトリ×エコシステムごとに1回だけ使い回す。取得失敗は
 `"unknown"`のまま残す。再スキャンのたびに既存レコードの`reachability`も再計算・上書きする。
@@ -157,7 +157,7 @@ OpenSSF malicious-packages 由来の勧告は、**脆弱性ではなくマルウ
 - 期限（`SlaPolicy`。`SLA_*`で変更）: CRITICAL 7日・HIGH 30日・MEDIUM 90日。**LOW・重要度不明は期限なし**。
   **KEV掲載済みは重要度によらず7日に短縮**（`min`を取る。LOWでもKEVなら期限がつく）。悪意あるパッケージはCRITICALなので7日
 - `report.py`の`build_report`: 未解決すべてと、直近`window_days`（既定90・最大180＝解決済みの保持期間）に解決した検知が対象。
-  期限超過・重要度別・リポジトリ別・MTTR（解決済みの平均日数）を返す。日時はSQLiteがtzを持たないため`_as_utc`でそろえる
+  期限超過・重要度別・リポジトリ別・MTTR（解決済みの平均日数）を返す。日時はSQLiteがtzを持たないため`as_utc`（`core/db_utils`）でそろえる
 - **指標（Issue #615。`metrics.py`）**: 中央値・未解決の滞留（7日以内/8〜30日/31〜90日/91日以上と最長）・検証合格率（解決した検知が
   再発しなかった割合）。**再発は`dependency_findings.reopened_at`**（`upsert`が再発時に記録。導入前の再発は記録が無く合格に数える）
 - **受容した検知の除外**: 有効な例外（次節。#403）のある未解決の検知は、期限の計算から外す（解決済みは、MTTRのため残す）。
@@ -258,12 +258,13 @@ inserted=自動マージ・updated=要確認・deleted=解消済み。
 DEPSCAN（検知）・Dependabot（修正PR作成）に続く3層目として、**安全性が高いPRだけを
 自動マージする**運用層。`POST /admin/dependabot-ops`から`run_dependabot_ops`を呼ぶ
 （`DEPSOPS_CRON_HOUR_UTC`＝既定UTC 16:10=JST 1:10、DEPSCANの後段で自動実行）。
-責務は3つに分離している: **`runner.py`**＝走査の組み立てのみ（`_DepsopsJob`〈`CrawlJob`〉・
+責務は分離している: **`runner.py`**＝走査の組み立てのみ（`_DepsopsJob`〈`CrawlJob`〉・
 リポジトリ単位の`_process_repo`・全体走査の`scan_target_repos`）、**`pr_judge.py`**＝PR判定
 （`PrJudge`クラス。所有者・リポジトリ名・トークン・CI有無・alert名集合をインスタンスに保持し、
 `judge(pr)`はPRだけを受け取る。マージ・リベース依頼の副作用もここに閉じ込める）、
 **`pr_log_repository.py`**＝履歴DBの記録・検索（`PrLogRepository(db)`の`record`/`find_resolved_flagged`）。
-**`pr_log_retention.py`**＝保持期間の整理（`PrLogRetention(db)`の`cleanup`〈旧closed行の削除
+**`result.py`**＝判定結果の値`PrAction`（`merged`/`flagged`/旧`closed`）と、マージ・要確認・解消・エラー数をまとめて
+足し合わせる`DepsopsResult`（`_process_repo`・`scan_target_repos`の戻り値）、**`pr_log_retention.py`**＝保持期間の整理（`PrLogRetention(db)`の`cleanup`〈旧closed行の削除
 `purge_legacy_closed`・重複集約`collapse_duplicate_flagged`・保持期間超過`delete_expired`〉）。
 記録と整理は変わる理由が別のため、クラスを分けている。
 コンフリクトでマージできなかったPRは、翌日以降リベースが完了していれば自動的に
@@ -294,7 +295,7 @@ is_malicious_advisory`）、重要度を最上位にし、Slack・Issueに「脆
 マージ・flaggedいずれも毎回Slack通知（0件同士のみスキップ）。判定結果は
 `DependabotPrLog`テーブルへ1PR1行で永続化し、`GET /api/depsops`で参照する。
 ダッシュボードにはDEPSOPS専用のタブは作らず、「依存ライブラリ」タブの小タブ「Dependabot運用」で開く
-全画面モーダル（`DependabotOpsModal.tsx`）として統合している。
+パネル（`DependabotOpsPanel.tsx`）として統合している。
 
 **一覧は「PRごとに最新の状態の1行」**（`GET /api/depsops?latest_only=true`）。履歴は同じPRに複数行
 （例: 12/04は要確認、12/05に自動マージ）を持つため、全行を出すと、マージ済みのPRの古い「要確認」の行が
@@ -325,7 +326,7 @@ PAT: 「Dependabot alerts: Read-only」）。無い場合は`null`のまま記�
 
 **解決済みPRは履歴ごと削除する**: `flagged`記録したPRが、Dependabotの自動クローズや
 人手によるマージ等DEPSOPSの関知しないところで解消されると、ダッシュボードの「未解決」件数が
-実態と乖離する不具合があった（ある自作アプリで発覚）。`_find_resolved_flagged_prs`が、
+実態と乖離する不具合があった（ある自作アプリで発覚）。`PrLogRepository.find_resolved_flagged`が、
 直近`flagged`記録されたPRのうち今回のOpen PR一覧に含まれなくなったものを検出し、
 `PrLogRepository.record`がそのPRの**全行を削除**する（旧実装は`action="closed"`行を追記していたが、
 解決済みは履歴に残す価値が低く行数が膨らむだけのため廃止。`action`は`merged`/`flagged`の2種のみ）。
@@ -407,14 +408,14 @@ Organization全体への一括デフォルト設定が無い）:
   ゲートとして使う（詳細は`.claude/skills/codescan/SKILL.md`）
 - **オンデマンドスキャン**（`run_depscan_for_user`）: 毎日クロールは`GITHUB_USERNAME`
   専用のため、任意アカウントはログイン時にその場でスキャンする。`crawler_logs`記録は
-  行わない。進捗は`UserScan`テーブルに記録し`/auth/scan-status`でポーリング取得。
+  行わない。進捗は`UserScan`テーブル（状態は`scan/status.py`の`ScanStatus`）に記録し`/auth/scan-status`でポーリング取得。
   直近24時間以内に完了済みなら再スキャンをスキップ。Slack通知・GitHub Issue起票は、
   本人がSlack Webhookを登録して通知を有効にしている場合のみ行う（Issue #227、詳細は
   下記セクション）。未登録のまま単にログインしただけでは一切通知・起票しない
 - **`DependencyFindingRepository.resolve_stale`のクロスユーザー事故防止**: `repo_owner_prefix`引数で
   そのユーザーのリポジトリのみに絞り込む（無絞り込みだと他ユーザーのfindingを誤って
   解決済み扱いにする）
-- **フロントエンド**（`DepscanAuthGate.tsx`）: ネットワーク瞬断等の一時的エラーでは
+- **フロントエンド**（`DepscanScanView.tsx`）: ネットワーク瞬断等の一時的エラーでは
   ログアウトさせず、セッションが実際に無効（401）な場合のみログアウト扱いにする
   （`UnauthorizedError`で区別）
 

@@ -22,7 +22,7 @@ DEPSCANのGitHubログインを土台に、任意のユーザーが自分専用�
   ブロードキャスト、DEPSCAN/DEPSOPS/CODESCANの`GITHUB_USERNAME`向け毎日クロールは
   `GITHUB_USERNAME`自身の登録Webhookにのみ送る。**`notify_error`だけは例外**で、
   crawler_typeに関わらず常に管理者（`GITHUB_USERNAME`）自身のWebhookにのみ送る
-  （`_resolve_admin_recipient`。クローラー内部エラーは運用担当者向けの情報であり、
+  （`recipients.resolve_admin_recipient`。クローラー内部エラーは運用担当者向けの情報であり、
   グローバル種別でも全登録ユーザーへ通知するとノイズ・情報漏洩になるため）
 - **`app.core.user_crawl_runner.run_user_crawls_for_all_accounts`**:
   `GITHUB_USERNAME`以外で、かつSlack Webhookを登録・有効化しているユーザーのみを
@@ -30,7 +30,7 @@ DEPSCANのGitHubログインを土台に、任意のユーザーが自分専用�
   掃除（`app.jobs.repo_cleanup`）も行う。Webhook未登録者は対象外とする設計（通知先が
   無いままDEPSOPSの自動マージのようなリポジトリ変更操作を行うのは想定外の驚きになる
   ため、Webhook登録をopt-inのゲートとして使う）。`USER_CRAWL_CRON_HOUR_UTC`/
-  `MINUTE_UTC`で毎日実行、`POST /admin/user-crawl`で手動実行も可能
+  `USER_CRAWL_CRON_MINUTE_UTC`で毎日実行、`POST /admin/user-crawl`で手動実行も可能
 - **Issue起票・PRマージの権限分離**: `app.depscan.issues.issue_management.file_github_issues`・
   `app.codescan.issue_management.file_github_issues`・`app.depsops.runner._process_repo`（判定は`PrJudge`）
   にいずれも`token`引数（省略時`settings.GITHUB_TOKEN`）を追加した。`GITHUB_TOKEN`

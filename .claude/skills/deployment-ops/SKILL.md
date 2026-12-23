@@ -143,6 +143,9 @@ CODESCANはUpsertのため二重実行の実害は薄いが、DEPSOPSは実行�
 CIの変更検知（`ci.yml`の`backend_re`）にもファイル名を足す。
 スクリプトは`Dockerfile`/`requirements.txt`/`app/`/`alembic/`等を個別に転送する方式）。
 
+転送は上書きだけで、**リポジトリから消した・移動したファイルは、サーバーに残る**（イメージにも入る）。同名の
+モジュールとパッケージ（`probes.py`と`probes/`）が並んだときは、Pythonはパッケージを優先して読むため、動作は変わらない。
+
 DBマイグレーションは`Dockerfile`の`CMD`（`python -m app.core.migrate && uvicorn ...`）で
 コンテナ起動時に自動適用される。ファイルが削除されたPRをデプロイする際は、SCPが削除を
 反映しないため、リモート側の不要ファイルを`ssh`で手動削除すること。
@@ -246,7 +249,8 @@ Issue #227でダッシュボードからのユーザー別登録方式（`UserAc
 - **`app/posture/access_probe/metrics.py`**: 攻撃の試行の、直近24時間の件数。`attack_probes_24h`（`site`・`kind`）・
   `attack_probes_exposed_24h`（`site`。200を返した探り。0が正常）・`attack_login_failures_24h`（Grafanaのみ）。
   **DBに触れず**、Caddyのアクセスログ（`.gz`も含む）を5分ごとに数え直す。ログを読めないときは指標を出さない
-  （0件と誤解させない）。キャッシュの骨格`app/core/cached_collector.py`は`domain_metrics`と共有する
+  （0件と誤解させない）。キャッシュと登録の骨格`app/core/cached_collector.py`は`domain_metrics`と共有する
+  （`CachedCollector`を継承し、`_build`と`default_ttl_seconds`を定義して、`main.py`で`クラス名.register()`を呼ぶ）
 - **`app/core/net/http_metrics.py`**（`HttpMetricsMiddleware`）: `http_requests_total`（`status_class`
   ラベル=2xx〜5xx）・`http_request_duration_seconds`（Histogram）。パスはラベルにしない（種類が増え続ける
   ため）。`/metrics`自身は数えない。`core/net/rate_limit.py`は`rate_limit_rejected_total`・`auth_lockouts_total`。

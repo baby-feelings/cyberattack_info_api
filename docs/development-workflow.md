@@ -69,6 +69,8 @@ DEPSCAN/CODESCAN（毎日）。
 
 - **変わらない外部サービスの仕様**（OSV・GitHub・CISA の API の URL、HTTP ステータス、検知キーの要素数など）は、
   使うモジュールの先頭に**名前つきの定数**として置く。ステータスは `http.HTTPStatus` を使い、`200`・`404` を直書きしない。
+- **DB・API に出る状態の文字列**は、`StrEnum` にする（`PrAction`・`ScanStatus`・`CrawlStatus`・`Severity`）。値は変えず、
+  打ち間違いを型検査で見つける。
 - **環境ごと・運用で変わる値**（ダッシュボードの URL、トークン、期限、除外リポジトリ）は、`core/config.py` の
   `Settings` に出し、`.env.*` で与える。起動時に検証する。`Settings` は、ドメイン別の部品
   （`core/config_groups/`）を継承して作る。新しい設定は、該当する部品に足す（重複はテストが弾く）。
