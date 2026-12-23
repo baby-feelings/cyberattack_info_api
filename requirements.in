@@ -6,7 +6,7 @@
 # （Dockerfile・CI・pip-audit・OSV-Scanner が読むのはロック。Dependabot もこの組を更新する。
 #  手順の詳細は deployment-ops スキルの「Python 依存のロック」）
 # ── 本番依存パッケージ ──────────────────────────────────────────
-fastapi>=0.167.0
+fastapi>=0.168.1
 uvicorn[standard]>=0.56.0
 # uvloop は Windows では動かない（uvicorn[standard] の間接依存）。ロックに環境条件つきで残すため明示する
 uvloop>=0.24.0; sys_platform != "win32"
