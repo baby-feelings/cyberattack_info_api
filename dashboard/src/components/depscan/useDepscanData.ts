@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import {
-  fetchAllDepscanFindings, fetchDepscanStats, fetchCrawlerLogs,
+  fetchAllDepscanFindings, fetchDepscanStats,
   type DependencyFindingOut, type DepscanStatsResponse,
 } from '../../api/client'
 import {
@@ -9,14 +9,13 @@ import {
 import { summarizeRepos } from './repoSummary'
 import type { DepscanSort } from './DepscanSortSelector'
 import { useFetched } from '../../hooks/useFetched'
+import { useNewCrawlNotice } from '../../hooks/useNewCrawlNotice'
 import { countBySeverity } from '../shared/countBySeverity'
 import { useFindingFilters } from '../shared/useFindingFilters'
 
 const PER_PAGE = 30
 // 取得前の既定値（毎回、新しい配列にすると、集計のたびに再計算されるため、1つに決める）
 const NO_FINDINGS: DependencyFindingOut[] = []
-// 新しいDEPSCANクロールが完了していないかを確認する間隔（ミリ秒）
-const UPDATE_CHECK_INTERVAL_MS = 120000
 
 // DepscanPanel のデータ取得・ポーリング・フィルタ状態管理ロジックを切り出したカスタムフック。
 // DepscanPanel 本体は UI レンダリングに専念させる（Separation of Concerns）。
@@ -34,22 +33,9 @@ export function useDepscanData(authToken?: string) {
   const [showResolved, setShowResolved] = useState(false)
   // 並び順。既定は重要度順。検知日順のときは、検知日ごとの区切りを出す
   const [sortBy, setSortBy] = useState<DepscanSort>('severity')
-  const [newDataAvailable, setNewDataAvailable] = useState(false)
+  const { newDataAvailable, markSeen } = useNewCrawlNotice('DEPSCAN')
   // 再読み込みのボタンを押すたびに増やし、取り直す
   const [attempt, setAttempt] = useState(0)
-  // 表示中データの基準となる、最後に確認した最新クロールログID
-  // （ポーリング用 effect から常に最新値を読めるよう state ではなく ref で持つ）
-  const lastSeenLogIdRef = useRef<number | null>(null)
-
-  // 直近成功した DEPSCAN クロールログの ID を取得する（取得失敗時は null）
-  const fetchLatestLogId = useCallback(async (): Promise<number | null> => {
-    try {
-      const logs = await fetchCrawlerLogs({ crawlerType: 'DEPSCAN', status: 'success', limit: 1 })
-      return logs[0]?.id ?? null
-    } catch {
-      return null
-    }
-  }, [])
 
   // 取得関数は、条件が変わると別の関数になり、useFetched が取り直す（取得中の表示も、ここから導く）
   const fetchAll = useCallback(async () => {
@@ -63,13 +49,10 @@ export function useDepscanData(authToken?: string) {
       ])
       return { findings: all, stats: st }
     } finally {
-      // 表示したデータの基準として、この時点の最新クロールログIDを記録する（取得に失敗しても記録する）
-      void fetchLatestLogId().then(id => {
-        lastSeenLogIdRef.current = id
-        setNewDataAvailable(false)
-      })
+      // 表示したデータの基準として、この時点の最新のクロールを記録する（取得に失敗しても記録する）
+      void markSeen()
     }
-  }, [owner, severity, showResolved, operating, showExcepted, authToken, fetchLatestLogId])
+  }, [owner, severity, showResolved, operating, showExcepted, authToken, markSeen])
   const { data: loaded, loading } = useFetched<{ findings: DependencyFindingOut[]; stats: DepscanStatsResponse }>(
     fetchAll, attempt,
   )
@@ -78,22 +61,6 @@ export function useDepscanData(authToken?: string) {
 
   // 現在の条件のまま取り直す（再読み込みのボタン・例外の変更後）
   const reload = useCallback(() => setAttempt(n => n + 1), [])
-
-  // 定期的に新しい DEPSCAN クロールが完了していないか確認し、あればバナーで通知する
-  // （バックグラウンドで自動更新はせず、ユーザーが更新ボタンを押すまで表示は変えない）
-  useEffect(() => {
-    const interval = setInterval(async () => {
-      const latestId = await fetchLatestLogId()
-      if (
-        latestId !== null
-        && lastSeenLogIdRef.current !== null
-        && latestId !== lastSeenLogIdRef.current
-      ) {
-        setNewDataAvailable(true)
-      }
-    }, UPDATE_CHECK_INTERVAL_MS)
-    return () => clearInterval(interval)
-  }, [fetchLatestLogId])
 
   // オーナー一覧は stats.repos（未解決分の全リポジトリ）から動的に導出する。
   // 表示されるのは DB に保存済み＝DEPSCAN が GITHUB_TOKEN の権限内で実際に
