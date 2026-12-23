@@ -1,7 +1,9 @@
 """compose ファイルからのイメージの読み取りのテスト。"""
 import pytest
 
-from app.posture.image_watch.compose import ComposeFile, ComposeParseError, ImageReference
+from app.posture.image_watch.compose import ComposeFile
+from app.posture.image_watch.image_file import ImageFileError
+from app.posture.image_watch.reference import ImageReference
 
 
 @pytest.mark.parametrize("path", [
@@ -67,5 +69,5 @@ def test_files_without_services_have_no_images(content):
 
 
 def test_broken_yaml_raises():
-    with pytest.raises(ComposeParseError):
+    with pytest.raises(ImageFileError):
         _images("services: [")

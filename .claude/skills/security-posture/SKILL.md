@@ -261,11 +261,14 @@ tarball方式のCODESCANは現在のツリーしか見えないため、GitHub�
 
 ## Docker イメージの監視（IMAGEWATCH。`app/posture/image_watch/`）
 
-Docker イメージの脆弱性は GitHub のアラートに出ないため、全リポジトリの compose ファイルを毎日 UTC 15:58（RUNTIME の直後。DB を起こす回数を
+Docker イメージの脆弱性は GitHub のアラートに出ないため、全リポジトリの compose ファイルと Dockerfile の`FROM`を毎日 UTC 15:58（RUNTIME の直後。DB を起こす回数を
 増やさないため）に読み、使用中より新しい版にセキュリティ修正があるかを調べる。設計は`docs/superpowers/specs/2026-12-23-image-watch-design.md`。
 
+- **読み取るファイル**: 種類ごとに`ImageFile`のサブクラス（`ComposeFile`・`Dockerfile`）を作り、`scanner.py`の`IMAGE_FILE_TYPES`に足す。
+  Dockerfile は、前の行のステージの参照と`scratch`を除く。`ARG`で渡す版は推測せず`unmonitored`にする。`COPY --from`の外部イメージは見ない
 - **製品の追加**: `catalog.py`の`IMAGE_CATALOG`に1件足すだけ。取得元（Strategy）は、リリースノートに修正の有無が書かれる`GitHubReleaseSource`
-  （「CVE-」か「security」を含むリリースをセキュリティ修正とみなす）と、最新版だけが分かる`EndOfLifeSource`（PostgreSQL。「内容は要確認」と知らせる）
+  （「CVE-」か「security」を含むリリースをセキュリティ修正とみなす）と、系列ごとの最新版だけが分かる`EndOfLifeSource`
+  （PostgreSQL・Python。「内容は要確認」と知らせる。系列の単位は`ReleaseLine`で渡す: PostgreSQL は 16、Python は 3.13）
 - **状態**（`ImageState`）: `outdated`／`ok`／`unmonitored`（対応表に無い・`latest`や`2.11`のように版が固定されていない）／`unknown`
   （取得の失敗、または使用中の版が取得した範囲に無い）。**確認できないものを`ok`にしない**
 - **運用停止中（`INACTIVE_REPOS`）も調べて一覧に出すが、Slack・Issue で知らせるのは運用中だけ**。再開すると、次の実行で知らせる
@@ -275,4 +278,6 @@ Docker イメージの脆弱性は GitHub のアラートに出ないため、�
 - 空のリポジトリ（コミットが無い。GitHub は 409 を返す）は、失敗ではなく「ファイル0件」として扱う（`GitHubRepo.tree`。ほかの 409 は失敗のまま）
 - 一部の取得に失敗しても、残りは保存・通知し、最後にジョブを失敗にする。取得できなかった製品の行は、前回の判定を残す
 - **限界**: 設定ファイルの版で判断するため、マージ済みで未デプロイの状態は検知できない（デプロイ後に稼働中の版を確認する）。
-  `Dockerfile`の`FROM`と、リリースノートに書かれない修正は対象外
+  リリースノートに書かれない修正と、イメージの中の OS パッケージの脆弱性は対象外
+- **Dependabot との分担**: 更新の PR は Dependabot、公開の翌日までに知らせる安全網は IMAGEWATCH。Dependabot の PR が開いていても起票する
+  （週次 + 7日の cooldown で PR が遅れるため。更新をマージすると、次の実行で Issue を閉じる）

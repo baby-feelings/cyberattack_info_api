@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from datetime import date
 from enum import StrEnum
 
-from app.posture.image_watch.version import ImageVersion
+from app.posture.image_watch.version import ImageVersion, ReleaseLine
 
 
 class ImageState(StrEnum):
@@ -87,11 +87,17 @@ class SecurityNotesHistory(ReleaseHistory):
         return max(candidates, key=lambda r: r.version)
 
 
+@dataclass(frozen=True)
 class LatestPatchHistory(ReleaseHistory):
-    """メジャー版ごとの最新だけが分かる製品（セキュリティ修正の有無は分からない）。"""
+    """系列ごとの最新だけが分かる製品（セキュリティ修正の有無は分からない）。"""
+
+    line: ReleaseLine = ReleaseLine.MAJOR
 
     def assess(self, current: ImageVersion) -> Assessment:
-        latest = next((r for r in self.releases if r.version.major == current.major), None)
+        latest = next(
+            (r for r in self.releases if r.version.line(self.line) == current.line(self.line)),
+            None,
+        )
         if latest is None:
             return Assessment(ImageState.UNMONITORED)
         if latest.version <= current:

@@ -1,5 +1,11 @@
 """app.core.github.tree_paths（ファイルツリーのパスの除外判定）のテスト。"""
-from app.core.github.tree_paths import VENDORED_DIR_SEGMENTS, is_under_excluded_dir
+import pytest
+
+from app.core.github.tree_paths import (
+    VENDORED_DIR_SEGMENTS,
+    is_dockerfile,
+    is_under_excluded_dir,
+)
 
 
 class TestIsUnderExcludedDir:
@@ -19,3 +25,11 @@ class TestIsUnderExcludedDir:
         extra = VENDORED_DIR_SEGMENTS | {"packages"}
         assert is_under_excluded_dir("packages/a/pkg.json", extra)
         assert not is_under_excluded_dir("packages/a/pkg.json", VENDORED_DIR_SEGMENTS)
+
+
+@pytest.mark.parametrize(("path", "expected"), [
+    ("Dockerfile", True), ("backend/Dockerfile.dev", True), ("deploy/api.Dockerfile", True),
+    ("app/dockerfile.py", False), ("Dockerfile/notes.md", False), ("MyDockerfile", False),
+])
+def test_is_dockerfile_looks_only_at_the_file_name(path, expected):
+    assert is_dockerfile(path) is expected

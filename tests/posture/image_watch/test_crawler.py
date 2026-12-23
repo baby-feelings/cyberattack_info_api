@@ -244,3 +244,16 @@ def test_stopping_a_repository_leaves_its_issue_open(db_session, world, monkeypa
     world.run()
     assert _states(db_session) == {}
     assert world.closed == []
+
+
+def test_reads_dockerfiles_as_well_as_compose_files(db_session, world):
+    world.files = {"alice/web": {
+        "docker-compose.yml": _compose("grafana/grafana:13.4.1"),
+        "monitoring/Dockerfile": "FROM grafana/grafana:13.4.0\n",
+    }}
+    world.run()
+
+    rows = {r.source_path: r.state for r in db_session.query(RepoImage).all()}
+    assert rows == {"docker-compose.yml": "ok", "monitoring/Dockerfile": "outdated"}
+    ((_, body),) = world.issues
+    assert "monitoring/Dockerfile" in body

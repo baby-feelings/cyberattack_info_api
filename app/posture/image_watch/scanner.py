@@ -1,4 +1,4 @@
-"""1 リポジトリの compose ファイルから、使っているイメージを読み取る。"""
+"""1 リポジトリの設定ファイル（compose・Dockerfile）から、使っているイメージを読み取る。"""
 from dataclasses import dataclass
 
 import httpx
@@ -9,7 +9,13 @@ from app.core.github.tree_paths import (
     VENDORED_DIR_SEGMENTS,
     is_under_excluded_dir,
 )
-from app.posture.image_watch.compose import ComposeFile, ComposeParseError, ImageReference
+from app.posture.image_watch.compose import ComposeFile
+from app.posture.image_watch.dockerfile import Dockerfile
+from app.posture.image_watch.image_file import ImageFile, ImageFileError
+from app.posture.image_watch.reference import ImageReference
+
+# 読み取るファイルの種類。増やすときは、`ImageFile` のサブクラスを足す
+IMAGE_FILE_TYPES: tuple[type[ImageFile], ...] = (ComposeFile, Dockerfile)
 
 
 class ImageScanError(Exception):
@@ -42,15 +48,16 @@ class RepoImageScanner:
             return [
                 DetectedImage(path, reference)
                 for path in self._repo.tree(self._branch)
-                if ComposeFile.is_candidate(path)
-                and not is_under_excluded_dir(path, VENDORED_DIR_SEGMENTS)
-                for reference in self._read(path).images()
+                if not is_under_excluded_dir(path, VENDORED_DIR_SEGMENTS)
+                for file_type in IMAGE_FILE_TYPES
+                if file_type.is_candidate(path)
+                for reference in self._read(file_type, path).images()
             ]
-        except (httpx.HTTPError, ComposeParseError) as exc:
+        except (httpx.HTTPError, ImageFileError) as exc:
             raise ImageScanError(f"{self._repo.full_name}: {exc}") from exc
 
-    def _read(self, path: str) -> ComposeFile:
+    def _read(self, file_type: type[ImageFile], path: str) -> ImageFile:
         content = self._repo.file_content(path)
         if len(content) > MAX_CONFIG_FILE_SIZE:
-            raise ComposeParseError(f"{path}: too large ({len(content)})")
-        return ComposeFile(path, content)
+            raise ImageFileError(f"{path}: too large ({len(content)})")
+        return file_type(path, content)

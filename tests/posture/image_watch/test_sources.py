@@ -6,10 +6,10 @@ import httpx
 import pytest
 
 from app.posture.image_watch.catalog import IMAGE_CATALOG
-from app.posture.image_watch.compose import ImageReference
+from app.posture.image_watch.reference import ImageReference
 from app.posture.image_watch.releases import ImageState
 from app.posture.image_watch.sources import EndOfLifeSource, GitHubReleaseSource, ReleaseFetchError
-from app.posture.image_watch.version import ImageVersion
+from app.posture.image_watch.version import ImageVersion, ReleaseLine
 
 URL = "https://example.com/releases"
 
@@ -83,6 +83,17 @@ class TestEndOfLifeSource:
             ImageState.OUTDATED, "15.19", URL,
         )
 
+    def test_products_with_a_minor_release_line_stay_in_the_same_line(self):
+        response = httpx.Response(200, request=httpx.Request("GET", URL), json={
+            "result": {"releases": [
+                {"name": "3.15", "latest": {"name": "3.15.3", "date": "2026-12-08", "link": URL}},
+                {"name": "3.13", "latest": {"name": "3.13.19", "date": "2026-12-20", "link": URL}},
+            ]},
+        })
+        with patch("app.posture.image_watch.sources.httpx.get", return_value=response):
+            history = EndOfLifeSource("python", ReleaseLine.MINOR).fetch("token")
+        assert history.assess(ImageVersion((3, 13, 18))).recommended == "3.13.19"
+
     def test_unexpected_response_is_a_failure(self):
         with pytest.raises(ReleaseFetchError):
             self._fetch({"result": {}})
@@ -92,12 +103,14 @@ class TestImageCatalog:
     @pytest.mark.parametrize("text", [
         "grafana/grafana:13.4.1", "prom/prometheus:v3.17.0", "prom/node-exporter:v1.13.1",
         "caddy:2.11.9-alpine", "ghcr.io/zaproxy/zaproxy:2.17.0", "postgres:15.4-alpine",
+        "python:3.13.18-slim@sha256:168d3a5d",
     ])
     def test_monitors_pinned_known_images(self, text):
         assert IMAGE_CATALOG.find(ImageReference.parse(text)) is not None
 
     @pytest.mark.parametrize("text", [
         "example/unknown:1.0.0", "caddy:latest", "caddy:2.11", "postgres:15-alpine",
+        "python:3.13-slim", "python:${VERSION}",
     ])
     def test_unknown_or_unpinned_images_are_not_monitored(self, text):
         assert IMAGE_CATALOG.find(ImageReference.parse(text)) is None

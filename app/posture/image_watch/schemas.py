@@ -12,7 +12,7 @@ class RepoImageOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     repo_full_name: str
-    source_path: str = Field(description="由来の compose ファイルのパス")
+    source_path: str = Field(description="由来の設定ファイル（compose・Dockerfile）のパス")
     image: str = Field(description="イメージの名前（例: grafana/grafana）")
     tag: str = Field(description="書かれているタグ")
     state: ImageState = Field(

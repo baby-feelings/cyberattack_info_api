@@ -7,7 +7,7 @@ from app.posture.image_watch.releases import (
     Release,
     SecurityNotesHistory,
 )
-from app.posture.image_watch.version import ImageVersion
+from app.posture.image_watch.version import ImageVersion, ReleaseLine
 
 
 def _v(text: str) -> ImageVersion:
@@ -85,3 +85,11 @@ def test_latest_patch_history_compares_within_the_major():
 
 def test_latest_patch_history_cannot_judge_an_unknown_major():
     assert LatestPatchHistory((_r("18.4", 1),)).assess(_v("9.6")).state is ImageState.UNMONITORED
+
+
+def test_latest_patch_history_compares_within_the_release_line():
+    # Python のように、系列（3.13）ごとに修正版が出る製品では、別の系列を勧めない
+    history = LatestPatchHistory((_r("3.15.3", 8), _r("3.13.19", 8)), ReleaseLine.MINOR)
+    assert history.assess(_v("3.13.18")).recommended == "3.13.19"
+    assert history.assess(_v("3.13.19")).state is ImageState.OK
+    assert history.assess(_v("3.12.1")).state is ImageState.UNMONITORED

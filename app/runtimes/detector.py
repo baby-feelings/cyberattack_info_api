@@ -23,6 +23,8 @@ import re
 from collections.abc import Callable
 from dataclasses import dataclass
 
+from app.core.github.tree_paths import is_dockerfile
+
 # 言語・実行環境の識別子（DB・API で共通に使う）
 PYTHON = "python"
 NODEJS = "nodejs"
@@ -243,15 +245,6 @@ _BY_BASENAME = {
 }
 
 
-def _is_dockerfile(basename: str) -> bool:
-    """`Dockerfile` `Dockerfile.prod` `api.Dockerfile` のいずれか。"""
-    return (
-        basename == "Dockerfile"
-        or basename.startswith("Dockerfile.")
-        or basename.endswith(".Dockerfile")
-    )
-
-
 def _is_workflow(path: str) -> bool:
     """GitHub Actions のワークフローファイル。"""
     return path.startswith(".github/workflows/") and path.endswith((".yml", ".yaml"))
@@ -262,7 +255,7 @@ def _detector_for(path: str) -> Callable[[str, str], list[DetectedRuntime]] | No
     basename = path.rsplit("/", 1)[-1]
     if basename in _BY_BASENAME:
         return _BY_BASENAME[basename]
-    if _is_dockerfile(basename):
+    if is_dockerfile(path):
         return _detect_dockerfile
     if _is_workflow(path):
         return _detect_workflow

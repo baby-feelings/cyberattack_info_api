@@ -19,7 +19,7 @@
 ## 検出する対象
 - `docker-compose*.yml`・`compose*.yml`（`.yaml` も）の `image:`。全リポジトリ（`INACTIVE_REPOS` は一覧に出すだけで、知らせない。2026-12-24 に変更）
 - 同じサービスに `build:` があるもの（自作のイメージ）は除く
-- `Dockerfile` の Python・Node.js は対象外（系列の期限は RUNTIME、版の更新は Dependabot が見る）
+- `Dockerfile` の Node.js は対象外（Python は、Issue #779 で対象に加えた）
 - YAML は `yaml.safe_load` で読む（PyYAML は、すでに直接の依存にある）
 
 ## 製品と、リリースの取得元

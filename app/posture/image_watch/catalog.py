@@ -2,8 +2,9 @@
 from collections.abc import Iterable
 from dataclasses import dataclass
 
-from app.posture.image_watch.compose import ImageReference
+from app.posture.image_watch.reference import ImageReference
 from app.posture.image_watch.sources import EndOfLifeSource, GitHubReleaseSource, ReleaseSource
+from app.posture.image_watch.version import ReleaseLine
 
 # 版を固定したとみなす数字の数。`2.11` は中身が動くタグだが、PostgreSQL の `15.4` は固定された版
 _SEMVER_PRECISION = 3
@@ -43,4 +44,5 @@ IMAGE_CATALOG = ImageCatalog((
     ImageProduct("caddy", GitHubReleaseSource("caddyserver/caddy")),
     ImageProduct("ghcr.io/zaproxy/zaproxy", GitHubReleaseSource("zaproxy/zaproxy")),
     ImageProduct("postgres", EndOfLifeSource("postgresql"), _MAJOR_MINOR_PRECISION),
+    ImageProduct("python", EndOfLifeSource("python", ReleaseLine.MINOR)),
 ))

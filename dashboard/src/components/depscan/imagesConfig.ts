@@ -16,7 +16,7 @@ export const IMAGE_STATE_BADGE: Record<ImageState, BadgeStyle> = {
 export const IMAGES_TEXT = {
   label: 'Docker イメージ',
   intro:
-    'アプリの compose ファイルに書かれた Docker イメージの版と、セキュリティ修正を含む新しい版の有無です。 '
+    'アプリの compose ファイルと Dockerfile に書かれた Docker イメージの版と、セキュリティ修正を含む新しい版の有無です。 '
     + 'ファイルに書かれた版で判定するため、デプロイ前でも「問題なし」になります。 '
     + 'Slack と Issue で知らせるのは、運用中のアプリだけです。',
   needsActionOnly: '更新が必要なものだけ',

@@ -9,7 +9,7 @@ from app.posture.image_watch.releases import Assessment, ImageState
 
 
 class RepoImage(Base):
-    """リポジトリの compose ファイルが使っている Docker イメージと、その判定。"""
+    """リポジトリの compose ファイル・Dockerfile が使っている Docker イメージと、その判定。"""
 
     __tablename__ = "repo_images"
     __table_args__ = (
@@ -19,7 +19,7 @@ class RepoImage(Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     repo_full_name: Mapped[str] = mapped_column(String(255), nullable=False)
-    # 由来の compose ファイルのパス
+    # 由来の設定ファイル（compose・Dockerfile）のパス
     source_path: Mapped[str] = mapped_column(String(1000), nullable=False)
     # イメージの名前（例: grafana/grafana）と、書かれているタグ
     image: Mapped[str] = mapped_column(String(255), nullable=False)
