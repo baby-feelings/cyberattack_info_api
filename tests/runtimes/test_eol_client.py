@@ -81,10 +81,10 @@ class TestFetchEndoflife:
 
 class TestParseDate:
     def test_reads_date_prefix_and_rejects_the_rest(self):
-        assert eol_client._parse_date("2026-10-23T19:02:25Z") == date(2026, 10, 23)
-        assert eol_client._parse_date(None) is None
-        assert eol_client._parse_date("soon") is None
-        assert eol_client._parse_date("2026-13-45") is None
+        assert eol_client.parse_iso_date("2026-10-23T19:02:25Z") == date(2026, 10, 23)
+        assert eol_client.parse_iso_date(None) is None
+        assert eol_client.parse_iso_date("soon") is None
+        assert eol_client.parse_iso_date("2026-13-45") is None
 
 
 class TestFetchFlutterAndDart:
