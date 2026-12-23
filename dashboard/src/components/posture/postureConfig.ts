@@ -114,7 +114,7 @@ export const ALERT_SEVERITY_CLASS: Record<string, string> = {
 
 // 点検項目の状態ごとの表示。色だけに頼らず、記号と文言でも示す（色覚・モノクロでも読めるように）
 export const AUDIT_STATUS_VIEW: Record<AuditStatusKind, { label: string; glyph: string; cls: string }> = {
-  ok: { label: '合格', glyph: '✓', cls: 'bg-accent text-accent border-accent' },
+  ok: { label: '合格', glyph: '✓', cls: 'bg-accent/10 text-accent border-accent/40' },
   ng: { label: '不合格', glyph: '✕', cls: 'bg-sev-alert/10 text-sev-alert border-sev-alert/40' },
   unavailable: { label: '取得不可', glyph: '－', cls: 'bg-line text-ink-muted border-line' },
   not_enforceable: { label: '強制できない', glyph: '－', cls: 'bg-line text-ink-muted border-line' },
