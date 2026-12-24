@@ -179,6 +179,18 @@ jobs:
         working-directory: dashboard
         run: npm run build
 
+      # 本番の CSP（font-src 'self'）は data: のフォントを遮断する。E2E は開発サーバーで動き、
+      # CSP もビルドの埋め込みも通らないため、ビルドした CSS を直接調べる
+      - name: Check that no font is embedded in the built CSS
+        working-directory: dashboard
+        run: |
+          # CSS が 1 つもないとき（出力先の変更など）も、検査できていないので失敗にする
+          ls dist/assets/*.css
+          if grep -l 'data:font' dist/assets/*.css; then
+            echo "::error::フォントが CSS に埋め込まれています（本番の CSP で遮断されます）。vite.config.ts の assetsInlineLimit を確認してください。"
+            exit 1
+          fi
+
   dashboard-e2e:
     name: Dashboard E2E (Playwright)
     needs: changes
