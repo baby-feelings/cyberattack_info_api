@@ -1,4 +1,4 @@
-import { expect, openPublic, openTab, scenario, seedSession } from './support/test'
+import { expect, openPublic, openTab, scenario, seedSession, type Page } from './support/test'
 
 scenario('APP-01', '初期表示でヘッダー・概要タブ・フッターが表示される', async ({ page }) => {
   await page.goto('/')
@@ -194,4 +194,49 @@ scenario('APP-11', 'スクロールした状態で小タブ・タブを切り替
   await openTab(page, 'コードと設定')
   await expect(page.getByRole('tab', { name: '設定の監査', exact: true })).toBeVisible()
   expect(await top()).toBe(before)
+})
+
+// 表がある画面（タブ・小タブ）
+const TABLE_SCREENS = [
+  ['公開情報', 'KEV'], ['公開情報', 'OSV'],
+  ['依存ライブラリ', '検知'], ['依存ライブラリ', '対応状況'], ['依存ライブラリ', 'Dependabot運用'], ['依存ライブラリ', '依存パッケージ'],
+  ['依存ライブラリ', '言語・実行環境'], ['依存ライブラリ', 'Docker イメージ'], ['依存ライブラリ', 'アラート'],
+  ['コードと設定', '検知'], ['コードと設定', 'アラート'], ['コードと設定', '設定の監査'],
+  ['運用', '外形監視'], ['運用', '攻撃試行'],
+] as const
+
+// 表の中で、2行以上に折り返している「見出し・枠つきのバッジ・識別番号（CVE など）」の文言を返す
+const wrappedLabels = (page: Page) => page.locator('main').evaluate((main) => {
+  const isLabel = (el: Element) =>
+    el.matches('th, td a.font-mono') || (el.matches('td span, td button') && parseFloat(getComputedStyle(el).borderTopWidth) > 0)
+  const lineTops = (el: Element) => {
+    const tops: number[] = []
+    const texts = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
+    while (texts.nextNode()) {
+      const range = document.createRange()
+      range.selectNodeContents(texts.currentNode)
+      tops.push(...[...range.getClientRects()].filter((r) => r.width > 1).map((r) => r.top))
+    }
+    return tops
+  }
+  return [...main.querySelectorAll('table *')].filter(isLabel).filter((el) => {
+    const tops = lineTops(el)
+    // 同じ行でも、記号と文字で数 px ずれるため、1行分に満たない差は無視する
+    return tops.length > 0 && Math.max(...tops) - Math.min(...tops) > 6
+  }).map((el) => el.textContent)
+})
+
+scenario('APP-12', 'スマホ幅でも、表の見出し・バッジ・識別番号が、途中で折り返さない', async ({ page }) => {
+  await seedSession(page)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/')
+
+  for (const [tab, sub] of TABLE_SCREENS) {
+    await openTab(page, tab)
+    const subTab = page.getByRole('tablist', { name: '小タブ' }).getByRole('tab', { name: sub, exact: true })
+    await subTab.click()
+    await expect(subTab).toHaveAttribute('aria-selected', 'true')
+    await expect(page.locator('main table tbody tr').first()).toBeVisible()
+    expect.soft(await wrappedLabels(page), `${tab} / ${sub}`).toEqual([])
+  }
 })

@@ -296,6 +296,7 @@ GitHub のセキュリティアラート（`/api/github-alerts`）・リポジ�
   （`theme/noLegacyStyles.test.ts`が検査）。文字と地のコントラストは4.5:1以上（`tokens.contrast.test.ts`・`contrastPairs.ts`）。
   グラフの色は`theme/chartColors.ts`の`ChartPalette`（`var(--color-…)`）、ロゴなど絵の色は`brandColors.ts`
 - **書体**: 自前配信（`@fontsource`。CSPの`font-src 'self'`のまま。`data:`で埋め込むと本番だけ遮断されるため、`vite.config.ts`の`assetsInlineLimit: 0`で別ファイルにし、CIがビルド後のCSSを検査）。本文はBIZ UDPGothic、数字・CVE・ルールID・パス・日時は等幅（`font-mono`。BIZ UDGothic）
+- **表の折り返し**: 見出し・バッジ・識別番号（CVEなど）はスマホ幅でも1行（`whitespace-nowrap`）。はみ出す分は表の側を横にスクロールする。見出しの`TH`・`HEAD_ROW`と番号の`ID_LINK`は`shared/tableStyles.ts`の1か所だけ。E2Eの`APP-12`が全画面の表を検査するので、表のある画面を足したら`TABLE_SCREENS`にも足す
 - **見出し**: `shared/PromptHeading`（頭に`>`。読み上げからは外す）。動きは`theme/motion.css`の1つだけ（予報の1文が、最初に1度だけ打たれるように出る。
   `OnceFlag`＝`sessionStorage`。`prefers-reduced-motion`では止めて即表示）。実装は文字ごとの表示（`motion.css`）で、幅の切り抜きにしない（折り返す幅で右端が欠ける。#735）。読み上げ用に全文のラベルを付ける
 - **概要の予報**（`components/overview/`）: 判定はクラスに集める（`Forecast`＝未解決の重大〈依存のCRITICAL・HIGH＋コードのERROR。例外を除く〉＋期限切れの合計。

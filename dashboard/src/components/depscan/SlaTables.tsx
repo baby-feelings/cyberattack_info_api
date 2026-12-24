@@ -30,7 +30,7 @@ export function SlaOverdueTable({ report }: { report: SlaReport }) {
                 {item.severity ?? t.unknownSeverity}
                 {item.is_malicious && <span className="ml-1" title={t.maliciousTitle}>🛑</span>}
                 {item.is_kev && (
-                  <span className={`ml-1 px-1 rounded-ui text-[9px] font-bold border ${TONE_CLS.alertStrong}`}>
+                  <span className={`ml-1 px-1 rounded-ui text-[9px] font-bold border whitespace-nowrap ${TONE_CLS.alertStrong}`}>
                     {t.kev}
                   </span>
                 )}

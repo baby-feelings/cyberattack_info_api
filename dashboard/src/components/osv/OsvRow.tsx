@@ -8,6 +8,7 @@ import { nvdUrl, osvUrl } from '../shared/externalLinks'
 import { Markdown } from '../shared/Markdown'
 import { TONE_CLS } from '../shared/tones'
 import { formatRowDate } from '../shared/dateFormat'
+import { ID_LINK } from '../shared/tableStyles'
 
 // エコシステムのバッジは、色で区別せず（名前が書いてある）、1 種類の落ち着いた色にそろえる
 const ECO_BADGE_CLS = 'bg-line text-ink-muted'
@@ -48,7 +49,7 @@ export function OsvRow({
             href={osvUrl(item.osv_id)}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 font-mono text-accent hover:text-accent text-xs transition-colors"
+            className={ID_LINK}
             onClick={e => e.stopPropagation()}
           >
             {item.osv_id}
@@ -63,7 +64,7 @@ export function OsvRow({
                   href={nvdUrl(cve)}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-[10px] font-mono text-ink-muted hover:text-ink"
+                  className="text-[10px] font-mono text-ink-muted hover:text-ink whitespace-nowrap"
                   onClick={e => e.stopPropagation()}
                 >
                   {cve}

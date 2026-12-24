@@ -47,7 +47,7 @@ export const RESOLVED_OPTIONS: { label: string; value: boolean | null }[] = [
   { label: '全件', value: null },
 ]
 
-export const TH = 'text-left text-xs font-semibold text-ink-muted pb-2 pr-3'
+export { TH } from '../shared/tableStyles'
 
 export const CODESCAN_TEXT = {
   title: 'コードと設定の検査',

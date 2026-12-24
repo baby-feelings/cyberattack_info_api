@@ -11,13 +11,13 @@ import { formatRowDate } from '../shared/dateFormat'
 function ActionBadge({ action }: { action: 'merged' | 'flagged' }) {
   if (action === 'merged') {
     return (
-      <span className={`inline-block px-1.5 py-0.5 rounded-ui text-xs font-medium border ${TONE_CLS.accent}`}>
+      <span className={`inline-block px-1.5 py-0.5 rounded-ui text-xs font-medium border whitespace-nowrap ${TONE_CLS.accent}`}>
         {T.merged}
       </span>
     )
   }
   return (
-    <span className={`inline-block px-1.5 py-0.5 rounded-ui text-xs font-medium border ${TONE_CLS.notice}`}>
+    <span className={`inline-block px-1.5 py-0.5 rounded-ui text-xs font-medium border whitespace-nowrap ${TONE_CLS.notice}`}>
       {T.flagged}
     </span>
   )

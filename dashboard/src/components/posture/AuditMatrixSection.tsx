@@ -95,7 +95,7 @@ function AuditMatrixView({ matrix }: { matrix: AuditMatrix }) {
                     const check = audit.checkOf(column.key)
                     // この項目が点検されていないリポジトリは「取得不可」（押せない）
                     const view = AUDIT_STATUS_VIEW[check?.status.kind ?? 'unavailable']
-                    const cls = `inline-flex items-center gap-1 rounded-ui border px-2 py-0.5 text-xs font-medium ${view.cls}`
+                    const cls = `inline-flex items-center gap-1 rounded-ui border px-2 py-0.5 text-xs font-medium whitespace-nowrap ${view.cls}`
                     const isOpen = selected?.repo === audit.repo && selected.key === column.key
                     return (
                       <td key={column.key} className="px-3 py-2 border-b border-line">

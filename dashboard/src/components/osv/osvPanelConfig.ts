@@ -2,7 +2,7 @@
 export const ECOSYSTEMS = ['ALL', 'PyPI', 'npm', 'Go', 'Maven', 'RubyGems', 'NuGet', 'crates.io', 'Packagist', 'Hex', 'Pub']
 export const SEVERITIES = ['ALL', 'CRITICAL', 'HIGH', 'MEDIUM', 'LOW']
 
-export const TH = 'text-left text-xs font-semibold text-ink-muted pb-2 pr-3'
+export { TH } from '../shared/tableStyles'
 
 export const OSV_TEXT = {
   title: (period: number) => `OSV 脆弱性（直近 ${period} 日）`,
