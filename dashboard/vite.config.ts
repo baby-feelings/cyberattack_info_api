@@ -5,6 +5,11 @@ import tailwindcss from '@tailwindcss/vite'
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  build: {
+    // 小さいフォントを、data: の URL として CSS に埋め込まない（既定では 4 KB 未満が埋め込まれる）。
+    // 本番の CSP は font-src 'self' のため、埋め込むと遮断される
+    assetsInlineLimit: 0,
+  },
   test: {
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
