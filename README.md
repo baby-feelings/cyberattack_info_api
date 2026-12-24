@@ -81,11 +81,11 @@ pytest                                # 全テスト実行（カバレッジ付�
 pytest tests/kev/ -v                  # 特定ドメインのみ実行
 ruff check app/ tests/                # Linting（S = bandit 相当のセキュリティ検査を含む）
 mypy app/ --ignore-missing-imports    # 型チェック
-cd dashboard && npm run lint          # ESLint（警告数の上限あり）
+cd dashboard && npm run lint          # ESLint（警告 0 が前提）
 deploy/zap/run_zap_scan.ps1           # OWASP ZAP の動的診断（Docker Desktop。docs/zap-scan.md）
 ```
 
-**テスト結果（最新）:** バックエンド 2463 テスト / カバレッジ 99%（Windows は、環境に依存する2件をスキップ）、ダッシュボード 864 テスト
+**テスト結果（最新）:** バックエンド 2499 テスト / カバレッジ 99%（Windows は、環境に依存する2件をスキップ）、ダッシュボード 867 テスト
 （Vitest）/ カバレッジ 97%、E2E 138 シナリオ
 
 ダッシュボードのE2Eテスト（Playwright、API全モック）は `dashboard/` で `npm run e2e`。
