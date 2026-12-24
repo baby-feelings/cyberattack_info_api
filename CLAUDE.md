@@ -21,7 +21,7 @@ code-review-graph watch   # グラフの更新を監視（ビルド後に実行�
 | 項目 | 内容 |
 |------|------|
 | **言語** | Python 3.13 |
-| **フレームワーク** | FastAPI 0.167.x |
+| **フレームワーク** | FastAPI 0.168.x |
 | **ORM** | SQLAlchemy 2.x（`Mapped` / `mapped_column` スタイル） |
 | **スケジューラ** | APScheduler 3.x + GitHub Actions cron（補完） |
 | **開発 DB** | SQLite（CIのpytestは PostgreSQL）／**本番 DB** | PostgreSQL（Neon） |
