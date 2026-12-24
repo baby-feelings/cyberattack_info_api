@@ -1,4 +1,4 @@
-import { expect, openPublic, openTab, scenario, seedSession } from './support/test'
+import { expect, openPublic, openTab, scenario, seedSession, type Page } from './support/test'
 
 scenario('APP-01', '初期表示でヘッダー・概要タブ・フッターが表示される', async ({ page }) => {
   await page.goto('/')
