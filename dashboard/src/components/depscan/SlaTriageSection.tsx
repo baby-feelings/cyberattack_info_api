@@ -30,7 +30,7 @@ export function SlaTriageSection({ report }: { report: SlaReport }) {
                   <td className="py-2.5 pr-3 text-xs text-ink">
                     {item.severity ?? SLA_TEXT.overdue.unknownSeverity}
                     {item.is_kev && (
-                      <span className={`ml-1 px-1 rounded-ui text-[9px] font-bold border ${TONE_CLS.alertStrong}`}>
+                      <span className={`ml-1 px-1 rounded-ui text-[9px] font-bold border whitespace-nowrap ${TONE_CLS.alertStrong}`}>
                         {SLA_TEXT.overdue.kev}
                       </span>
                     )}

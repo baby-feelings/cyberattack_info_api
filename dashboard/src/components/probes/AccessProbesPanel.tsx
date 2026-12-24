@@ -4,6 +4,7 @@ import { PROBES_TEXT } from './probesConfig'
 import { topEntries } from './topEntries'
 import { useAccessProbes } from './useAccessProbes'
 import { PromptHeading } from '../shared/PromptHeading'
+import { HEAD_ROW } from '../shared/tableStyles'
 
 function TopList({ title, entries }: { title: string; entries: [string, number][] }) {
   return (
@@ -69,7 +70,7 @@ function ProbesBody({ days }: { days: AccessProbeDay[] }) {
       <div className="relative overflow-x-auto">
         <table aria-label={PROBES_TEXT.title} className="min-w-full text-sm">
           <thead>
-            <tr className="text-left text-xs text-ink-muted">
+            <tr className={HEAD_ROW}>
               <th scope="col" className="px-3 py-2 font-medium">{PROBES_TEXT.columns.day}</th>
               <th scope="col" className="px-3 py-2 font-medium">{PROBES_TEXT.columns.total}</th>
               <th scope="col" className="px-3 py-2 font-medium">{PROBES_TEXT.columns.probes}</th>

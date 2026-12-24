@@ -3,6 +3,7 @@ import { ExternalLink, ChevronDown, ChevronUp } from 'lucide-react'
 import { type VulnerabilityOut } from '../../api/client'
 import { nvdUrl } from '../shared/externalLinks'
 import { formatNumericDate, formatRowDate } from '../shared/dateFormat'
+import { ID_LINK } from '../shared/tableStyles'
 
 
 // EPSSスコア（0.0〜1.0）の高さに応じた色分け（重要度バッジに準じた配色）
@@ -29,7 +30,7 @@ export function KevRow({ item }: { item: VulnerabilityOut }) {
             href={nvdUrl(item.cve_id)}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 font-mono text-accent hover:text-accent text-xs transition-colors"
+            className={ID_LINK}
             onClick={e => e.stopPropagation()}
           >
             {item.cve_id}

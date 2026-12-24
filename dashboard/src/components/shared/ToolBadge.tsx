@@ -5,7 +5,7 @@ import { TOOL_BADGE_LABELS, TOOL_STYLE, UNKNOWN_TOOL_STYLE } from '../codescan/c
 export function ToolBadge({ tool }: { tool: string }) {
   const style = TOOL_STYLE[tool] ?? UNKNOWN_TOOL_STYLE
   return (
-    <span className={`inline-block px-1.5 py-0.5 rounded-ui text-[10px] font-medium border ${style.badge}`}>
+    <span className={`inline-block px-1.5 py-0.5 rounded-ui text-[10px] font-medium border whitespace-nowrap ${style.badge}`}>
       {TOOL_BADGE_LABELS[tool] ?? tool}
     </span>
   )

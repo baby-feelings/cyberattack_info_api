@@ -4,6 +4,7 @@ import type { SiteCheck } from './model/SiteCheck'
 import { POSTURE_TEXT, SITE_SEVERITY_VIEW, SITE_SOURCE_LABELS } from './postureConfig'
 import { PostureSection } from './PostureSection'
 import type { Source } from './usePostureData'
+import { HEAD_ROW } from '../shared/tableStyles'
 
 // 取得元の表示名。未知の値は、そのまま出す（`Object.entries` で探し、組み込みの名前と取り違えない）
 const sourceLabel = (source: string) =>
@@ -24,7 +25,7 @@ export function SiteMonitorSection({ source, onRetry }: { source: Source<SiteChe
         <div className="relative overflow-x-auto">
           <table aria-label={POSTURE_TEXT.sites.title} className="min-w-full text-sm">
             <thead>
-              <tr className="text-left text-xs text-ink-muted">
+              <tr className={HEAD_ROW}>
                 <th scope="col" className="px-3 py-2 font-medium">{POSTURE_TEXT.sites.columns.url}</th>
                 <th scope="col" className="px-3 py-2 font-medium">{POSTURE_TEXT.sites.columns.source}</th>
                 <th scope="col" className="px-3 py-2 font-medium">{POSTURE_TEXT.sites.columns.tls}</th>

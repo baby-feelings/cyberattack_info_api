@@ -1,7 +1,7 @@
 // DEPSCAN（検知）の画面の、文言・既定値（画面は、これを読んで描くだけ）
 export const SEVERITIES = ['ALL', 'CRITICAL', 'HIGH', 'MEDIUM', 'LOW']
 
-export const TH = 'text-left text-xs font-semibold text-ink-muted pb-2 pr-3'
+export { TH } from '../shared/tableStyles'
 
 export const DEPSCAN_TEXT = {
   newData: '新しいデータがあります',

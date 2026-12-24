@@ -7,7 +7,7 @@ import { LOAD_FAILED } from '../shared/messages'
 export const INPUT_CLS =
   'rounded-ui border border-line bg-line px-3 py-1.5 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-accent'
 
-export const TH = 'text-left text-xs font-semibold text-ink-muted pb-2 pr-3'
+export { TH } from '../shared/tableStyles'
 
 // 絞り込みに使う言語（バックエンドの識別子と表示名）
 export const RUNTIME_OPTIONS = [

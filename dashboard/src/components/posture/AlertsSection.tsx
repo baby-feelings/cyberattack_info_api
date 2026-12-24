@@ -10,6 +10,7 @@ import {
 } from './postureConfig'
 import { PostureSection } from './PostureSection'
 import type { Source } from './usePostureData'
+import { HEAD_ROW } from '../shared/tableStyles'
 
 // GitHub のセキュリティアラート（シークレット・Dependabot・コードスキャン）の一覧。
 // kinds を指定すると、その種別のアラートだけを扱う（省略で全種別）
@@ -60,7 +61,7 @@ function AlertsView({ list }: { list: AlertList }) {
           <div className="relative overflow-x-auto">
             <table aria-label={POSTURE_TEXT.alerts.title} className="min-w-full text-sm">
               <thead>
-                <tr className="text-left text-xs text-ink-muted">
+                <tr className={HEAD_ROW}>
                   <th scope="col" className="px-3 py-2 font-medium">{POSTURE_TEXT.alerts.columns.severity}</th>
                   <th scope="col" className="px-3 py-2 font-medium">{POSTURE_TEXT.alerts.columns.kind}</th>
                   <th scope="col" className="px-3 py-2 font-medium">{POSTURE_TEXT.alerts.columns.repo}</th>
@@ -77,7 +78,7 @@ function AlertsView({ list }: { list: AlertList }) {
                       <td className="px-3 py-2">
                         <span className="inline-flex items-center gap-1.5 text-ink">
                           <AlertKindIcon name={alert.kind.icon()} />
-                          <span>{alert.kind.label()}</span>
+                          <span className="whitespace-nowrap">{alert.kind.label()}</span>
                         </span>
                       </td>
                       <td className="px-3 py-2 text-ink whitespace-nowrap">{alert.repo}</td>

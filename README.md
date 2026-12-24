@@ -86,7 +86,7 @@ deploy/zap/run_zap_scan.ps1           # OWASP ZAP の動的診断（Docker Deskt
 ```
 
 **テスト結果（最新）:** バックエンド 2499 テスト / カバレッジ 99%（Windows は、環境に依存する2件をスキップ）、ダッシュボード 867 テスト
-（Vitest）/ カバレッジ 97%、E2E 138 シナリオ
+（Vitest）/ カバレッジ 97%、E2E 139 シナリオ
 
 ダッシュボードのE2Eテスト（Playwright、API全モック）は `dashboard/` で `npm run e2e`。
 HTMLレポートは `npm run e2e:report`、画面・機能のシナリオ網羅率（90%未満で失敗）は
