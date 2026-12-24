@@ -15,7 +15,7 @@ git commit -m "feat: 機能の説明"
 # 3. プッシュして PR を作成
 git push -u origin feature/your-feature-name
 
-# 4. CI（ruff・mypy・pytest）が通ったら main へマージ
+# 4. CI（下の「品質チェック」）が通ったら main へマージ
 ```
 
 ## コミットメッセージ規約
@@ -36,11 +36,14 @@ git push -u origin feature/your-feature-name
 |---------|------|
 | ruff（`S`=bandit 相当を含む）・mypy | 静的解析・セキュリティ系の静的解析（`pyproject.toml`） |
 | pytest（カバレッジ 90% 未満で失敗） | バックエンドのテスト。CI は本番と同じ PostgreSQL（サービスコンテナ）、ローカルは既定で SQLite |
-| ESLint（`--max-warnings` の上限超過で失敗）・tsc・Vitest・Playwright | ダッシュボード |
+| ESLint（警告 0 が前提）・tsc・Vitest・Playwright | ダッシュボード。ビルド後の CSS へのフォントの埋め込みも検査する（本番の CSP で遮断されるため） |
 | gitleaks（`gitleaks.yml`） | コミット範囲のシークレット検出 |
 | Semgrep（`semgrep.yml`） | 静的解析（`p/security-audit`・`p/secrets`。CODESCAN と同じルール。検出があれば失敗） |
 | Migration（`migration-check.yml`） | PostgreSQL で `upgrade head`・`alembic check`（モデルとのずれ）・`downgrade -1`・再 `upgrade`（`alembic/`・`models.py` の変更時） |
 | OSV-Scanner（`osv-scanner-pr.yml`） | 新規導入された依存の脆弱性 |
+
+ダッシュボードは、push の前に `npm run lint`・`npm run test`・`npm run build`・`npm run e2e:typecheck`・`npm run e2e` を流す。
+`e2e/` の型は `build` の型チェックの対象外で、`npm run e2e` も型の誤りでは失敗しない。`e2e:typecheck` を省くと、CI で初めて失敗する。
 
 **実行条件（ソースの更新があるときだけ）**: `ci.yml` は先頭の `changes` ジョブで変更ファイルを判定し、
 バックエンド（`app/`・`tests/`・`alembic/`・`deploy/zap/`・依存・`pyproject.toml`・`Dockerfile` 等）の変更が

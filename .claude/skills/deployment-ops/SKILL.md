@@ -11,7 +11,7 @@ PR 作成・main/develop へのプッシュで自動実行。先頭の`changes`�
 ダッシュボード=`dashboard/`、`ci.yml`自体の変更は両方）、該当しない3ジョブは**ジョブ単位で省略**する
 （ドキュメントのみの変更では何も動かない。省略はジョブ単位なので将来「必須チェック」にしても成功扱い）。
 `semgrep.yml`は`paths-ignore`（`*.md`・`docs/`・`.claude/skills/`）、`gitleaks.yml`・OSVは絞らない。
-Vercelのプレビューは`dashboard/vercel.json`の`ignoreCommand`でダッシュボードに差分が無ければスキップ。Dependabotのブランチ（`dependabot/*`）は、プレビューも作らない（無料プランの1日100回のデプロイ上限に達した事故の再発防止。上限はプレビューと本番で共通なので、達すると`deploy.yml`の本番反映も失敗する〈`api-deployments-free-per-day`〉。24時間後に失敗したジョブを`gh run rerun`で再実行し、それまで画面は前の版のまま）。
+Vercelのプレビューは`dashboard/vercel.json`の`ignoreCommand`でダッシュボードに差分が無ければスキップ。Dependabotのブランチ（`dependabot/*`）は、プレビューも作らない（無料プランの1日100回のデプロイ上限に達した事故の再発防止。上限はプレビューと本番で共通なので、達すると`deploy.yml`の本番反映も失敗する〈`api-deployments-free-per-day`〉。枠が空いてから失敗したジョブを`gh run rerun`で再実行する。それまで画面は前の版のまま。2026-12-24は、失敗から約5時間後の再実行で成功した。24時間待つ必要はなかった）。
 3つのジョブが並列に動く。ほかに`gitleaks.yml`（PR/mainで
 シークレット検出）と`zap-scan.yml`（ZAP、手動+毎週月曜）が別ワークフローで動く（下記）。
 
@@ -25,8 +25,9 @@ Vercelのプレビューは`dashboard/vercel.json`の`ignoreCommand`でダッシ
 4. `htmlcov/` を Artifact として 30 日間保持
 
 **`dashboard-test`（ダッシュボードのユニットテスト・ビルド）**
-`npm ci` → `npm run lint`（ESLint。警告数が`--max-warnings`を超えると失敗）→ `npm run test:coverage`（Vitest。statements/lines 90%・functions/branches 85%
-未満で失敗、`vite.config.ts`の`thresholds`）→ `npm run build`（`tsc -b`の型チェック込み）。
+`npm ci` → `npm run lint`（ESLint。警告が1件でもあれば失敗）→ `npm run test:coverage`（Vitest。statements/lines 90%・functions/branches 85%
+未満で失敗、`vite.config.ts`の`thresholds`）→ `npm run build`（`tsc -b`の型チェック込み）
+→ ビルド後のCSSに`data:`のフォントが無いことの検査（本番のCSPで遮断されるため。E2Eは開発サーバーで動き、検出できない）。
 `dashboard/coverage/` を Artifact として 30 日間保持。
 
 **`dashboard-e2e`（Playwright のE2E、詳細は`dashboard-frontend`スキル）**

@@ -26,6 +26,8 @@ IPA のチェックリスト（11 の脆弱性）を、本アプリの実装と�
 - 画面が外部のオリジンから画像などを読み込む場合も、CSP に足す必要がある（現在は DEPSOPS の互換性スコアの
   バッジ `https://dependabot-badges.githubapp.com` を `img-src` に許可）。**E2E は同一オリジンのモックで動くため、
   足し忘れには気づけない**。`dashboard/src/csp.test.ts` が、許可すべきオリジンの抜けを検査する。
+- フォントは `font-src 'self'` のため、`data:` で CSS に埋め込むと本番だけ遮断される。`dashboard/vite.config.ts` の
+  `assetsInlineLimit: 0` で別ファイルにし、CI がビルド後の CSS を検査する（CSP は緩めない）。
 - CSP の確認は、ビルド済みの画面を `vercel.json` のヘッダー付きで配信して E2E を流す
   （違反は `report-uri` で記録して 0 件を確認する）。ZAP の対象は API のコンテナのみで、
   ダッシュボード（Vercel）は対象外。

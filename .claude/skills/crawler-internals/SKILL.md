@@ -94,7 +94,7 @@ crawler_typeに関わらず常に管理者（`GITHUB_USERNAME`）自身の登録
 
 ## DB ユーティリティの共通化（db_utils.py）
 `year_month_expr(column)` は SQLite / PostgreSQL 両対応の YYYY-MM フォーマット式を返す共通関数。
-2 つのルーター（vulnerabilities.py / osv.py）から共通利用する。
+2 つのルーター（`kev/router.py` / `osv/router.py`）から共通利用する。
 
 ## クローラー実行の共通オーケストレーション（crawler_runner.py）
 KEV/OSV/DEPSCAN/CODESCAN/DEPSOPS の各エントリポイントが個別に持っていた「重複実行スキップ →
