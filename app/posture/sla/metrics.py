@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING
 from app.posture.sla.schemas import SlaAging, SlaAgingBucket, SlaVerification
 
 if TYPE_CHECKING:
-    from app.posture.sla.report import SlaItem
+    from app.posture.sla.items import SlaItem
 
 # 未修正の滞留の区分（ラベル, 経過日数の上限〈含む〉。None は上限なし）
 AGING_BUCKETS: tuple[tuple[str, int | None], ...] = (

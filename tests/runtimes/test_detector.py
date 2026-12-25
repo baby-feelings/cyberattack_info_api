@@ -3,44 +3,36 @@ import time
 
 import pytest
 
-from app.runtimes.detector import (
-    DART,
-    FLUTTER,
-    NODEJS,
-    PYTHON,
-    DetectedRuntime,
-    detect_runtimes,
-    is_candidate,
-    to_cycle,
-)
+from app.runtimes.detector import DetectedRuntime, detect_runtimes, is_candidate, to_cycle
+from app.runtimes.enums import Runtime
 
 
 class TestToCycle:
     @pytest.mark.parametrize("runtime,raw,expected", [
-        (PYTHON, "3.13", "3.13"),
-        (PYTHON, "3.13.5", "3.13"),
-        (PYTHON, "3.13-slim", "3.13"),
-        (PYTHON, ">=3.13", "3.13"),
-        (PYTHON, "3.9", "3.9"),
-        (NODEJS, "24", "24"),
-        (NODEJS, "v24.1.0", "24"),
-        (NODEJS, "24.x", "24"),
-        (NODEJS, ">=22", "22"),
-        (NODEJS, "^20.0.0 || >=22", "20"),
-        (FLUTTER, "3.47.6", "3.47"),
-        (DART, "^3.13.0", "3.13"),
+        (Runtime.PYTHON, "3.13", "3.13"),
+        (Runtime.PYTHON, "3.13.5", "3.13"),
+        (Runtime.PYTHON, "3.13-slim", "3.13"),
+        (Runtime.PYTHON, ">=3.13", "3.13"),
+        (Runtime.PYTHON, "3.9", "3.9"),
+        (Runtime.NODEJS, "24", "24"),
+        (Runtime.NODEJS, "v24.1.0", "24"),
+        (Runtime.NODEJS, "24.x", "24"),
+        (Runtime.NODEJS, ">=22", "22"),
+        (Runtime.NODEJS, "^20.0.0 || >=22", "20"),
+        (Runtime.FLUTTER, "3.47.6", "3.47"),
+        (Runtime.DART, "^3.13.0", "3.13"),
     ])
     def test_normalizes(self, runtime, raw, expected):
         assert to_cycle(runtime, raw) == expected
 
     @pytest.mark.parametrize("runtime,raw", [
-        (PYTHON, "3"),            # マイナーが分からない
-        (PYTHON, "3.x"),
-        (PYTHON, "latest"),
-        (PYTHON, "${{ matrix.python }}"),
-        (NODEJS, "lts/*"),
-        (NODEJS, ""),
-        (FLUTTER, "stable"),
+        (Runtime.PYTHON, "3"),            # マイナーが分からない
+        (Runtime.PYTHON, "3.x"),
+        (Runtime.PYTHON, "latest"),
+        (Runtime.PYTHON, "${{ matrix.python }}"),
+        (Runtime.NODEJS, "lts/*"),
+        (Runtime.NODEJS, ""),
+        (Runtime.FLUTTER, "stable"),
     ])
     def test_returns_none_when_unreadable(self, runtime, raw):
         assert to_cycle(runtime, raw) is None
@@ -69,8 +61,8 @@ class TestDockerfile:
             "FROM --platform=linux/amd64 python:3.13-slim\nCOPY . .\n"
         )
         assert detect_runtimes("Dockerfile", content) == [
-            DetectedRuntime(NODEJS, "24", "Dockerfile", True),
-            DetectedRuntime(PYTHON, "3.13", "Dockerfile", True),
+            DetectedRuntime(Runtime.NODEJS, "24", "Dockerfile", True),
+            DetectedRuntime(Runtime.PYTHON, "3.13", "Dockerfile", True),
         ]
 
     def test_ignores_other_images_and_unversioned_tags(self):
@@ -78,13 +70,13 @@ class TestDockerfile:
 
     def test_registry_prefix(self):
         found = detect_runtimes("Dockerfile", "FROM docker.io/library/python:3.12\n")
-        assert found == [DetectedRuntime(PYTHON, "3.12", "Dockerfile", True)]
+        assert found == [DetectedRuntime(Runtime.PYTHON, "3.12", "Dockerfile", True)]
 
 
 class TestVersionFiles:
     def test_python_version_file(self):
         assert detect_runtimes(".python-version", "3.13.5\n") == [
-            DetectedRuntime(PYTHON, "3.13", ".python-version", True)]
+            DetectedRuntime(Runtime.PYTHON, "3.13", ".python-version", True)]
 
     def test_nvmrc_and_node_version(self):
         assert detect_runtimes(".nvmrc", "v24.1.0\n")[0].cycle == "24"
@@ -94,11 +86,11 @@ class TestVersionFiles:
     def test_tool_versions(self):
         found = detect_runtimes(".tool-versions", "python 3.13.5\nnodejs 24.1.0\nflutter 3.47.6\n")
         assert [(d.runtime, d.cycle) for d in found] == [
-            (PYTHON, "3.13"), (NODEJS, "24"), (FLUTTER, "3.47")]
+            (Runtime.PYTHON, "3.13"), (Runtime.NODEJS, "24"), (Runtime.FLUTTER, "3.47")]
 
     def test_fvmrc(self):
         assert detect_runtimes(".fvmrc", '{"flutter": "3.47.6"}') == [
-            DetectedRuntime(FLUTTER, "3.47", ".fvmrc", True)]
+            DetectedRuntime(Runtime.FLUTTER, "3.47", ".fvmrc", True)]
         assert detect_runtimes(".fvmrc", "not json") == []
 
 
@@ -115,7 +107,7 @@ class TestWorkflow:
             "        with:\n          flutter-version: 3.47.6\n"
         )
         assert [(d.runtime, d.cycle) for d in detect_runtimes(self._PATH, content)] == [
-            (PYTHON, "3.13"), (NODEJS, "24"), (FLUTTER, "3.47")]
+            (Runtime.PYTHON, "3.13"), (Runtime.NODEJS, "24"), (Runtime.FLUTTER, "3.47")]
 
     def test_inline_list_and_comment(self):
         content = "        python-version: [\"3.12\", \"3.13\"]  # 対応する版\n"
@@ -135,9 +127,9 @@ class TestFirebase:
         obj = '{"functions": {"runtime": "python313"}}'
         arr = '{"functions": [{"runtime": "nodejs24"}, {"runtime": "python312"}]}'
         assert detect_runtimes("firebase.json", obj) == [
-            DetectedRuntime(PYTHON, "3.13", "firebase.json", True)]
+            DetectedRuntime(Runtime.PYTHON, "3.13", "firebase.json", True)]
         assert [(d.runtime, d.cycle) for d in detect_runtimes("firebase.json", arr)] == [
-            (NODEJS, "24"), (PYTHON, "3.12")]
+            (Runtime.NODEJS, "24"), (Runtime.PYTHON, "3.12")]
 
     def test_ignores_unknown_runtime_and_invalid_json(self):
         assert detect_runtimes("firebase.json", '{"functions": {"runtime": "go121"}}') == []
@@ -150,20 +142,20 @@ class TestLowerBounds:
 
     def test_package_json_engines(self):
         found = detect_runtimes("functions/package.json", '{"engines": {"node": ">=22"}}')
-        assert found == [DetectedRuntime(NODEJS, "22", "functions/package.json", False)]
+        assert found == [DetectedRuntime(Runtime.NODEJS, "22", "functions/package.json", False)]
         assert detect_runtimes("package.json", '{"name": "x"}') == []
 
     def test_pubspec(self):
         content = "environment:\n  sdk: ^3.13.0\n  flutter: \">=3.47.0\"\n"
         assert detect_runtimes("pubspec.yaml", content) == [
-            DetectedRuntime(DART, "3.13", "pubspec.yaml", False),
-            DetectedRuntime(FLUTTER, "3.47", "pubspec.yaml", False),
+            DetectedRuntime(Runtime.DART, "3.13", "pubspec.yaml", False),
+            DetectedRuntime(Runtime.FLUTTER, "3.47", "pubspec.yaml", False),
         ]
 
     def test_pyproject(self):
         content = '[project]\nrequires-python = ">=3.13"\n'
         assert detect_runtimes("pyproject.toml", content) == [
-            DetectedRuntime(PYTHON, "3.13", "pyproject.toml", False)]
+            DetectedRuntime(Runtime.PYTHON, "3.13", "pyproject.toml", False)]
 
 
 class TestEdgeCases:
@@ -173,7 +165,7 @@ class TestEdgeCases:
     def test_tool_versions_skips_unreadable_lines(self):
         content = "# comment\npython latest\nruby 3.3.0\nnodejs 24.1.0\n"
         assert [(d.runtime, d.cycle) for d in detect_runtimes(".tool-versions", content)] == [
-            (NODEJS, "24")]
+            (Runtime.NODEJS, "24")]
 
     def test_non_object_json_is_ignored(self):
         for path in ("package.json", "firebase.json", ".fvmrc"):

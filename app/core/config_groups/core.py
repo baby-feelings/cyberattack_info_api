@@ -4,6 +4,9 @@
 """
 from pydantic_settings import BaseSettings
 
+# 開発用のダッシュボード（Vite の既定ポート）のオリジン
+VITE_DEV_ORIGIN = "http://localhost:5173"
+
 
 class CoreSettings(BaseSettings):
     # データベース接続文字列（例: postgresql://user:pass@host/dbname）
@@ -28,7 +31,7 @@ class CoreSettings(BaseSettings):
     # CORS で許可するオリジン（本番）、GitHub ログイン後のリダイレクト先に使う。
     # 既定は、開発用のダッシュボード（Vite）。本番は `.env.production` で必ず指定する
     # （localhost のままだと、起動時に失敗する）。ダッシュボードのドメインを変えたら、ここを変える
-    DASHBOARD_URL: str = "http://localhost:5173"
+    DASHBOARD_URL: str = VITE_DEV_ORIGIN
 
     # 運用監視（Prometheus）用のメトリクスエンドポイント保護キー。
     # 未設定時は /metrics 自体を無効化する（他の外部連携機能と同じ opt-in パターン）

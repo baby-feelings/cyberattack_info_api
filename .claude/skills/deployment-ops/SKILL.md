@@ -100,8 +100,8 @@ Docker（`node:24`）で`npm update <pkg> --package-lock-only --ignore-scripts`�
 
 各ジョブは `always()` で前段の失敗に関わらず実行。`workflow_dispatch` で手動実行可能
 （`target: kev / osv / depscan / codescan / dependabot-ops / all`）。`API_BASE_URL`は
-OCIインスタンスのドメイン（インスタンスを作り直した場合はここも更新）。GitHub Secretsに
-`API_KEY`の設定が必要。
+リポジトリの変数（Settings → Secrets and variables → Actions → Variables）で持つ（インスタンスを作り直して
+ドメインが変わった場合は、この変数を更新）。GitHub Secretsに`API_KEY`の設定が必要。
 
 **重複実行の防止（Issue #239。直近24時間の成功記録で判定）**: 「二重バックアップ」という設計意図どおり、この
 daily-crawl.ymlは無条件に毎日発火する。OCI移行後はAPSchedulerが確実に動作するため、

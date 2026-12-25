@@ -23,7 +23,7 @@ from app.core.findings.operating_status import OperatingQuery
 from app.core.types import CrawlerType
 from app.runtimes.browse import list_runtimes, summarize_repos
 from app.runtimes.crawler import fetch_and_scan_runtimes
-from app.runtimes.detector import RUNTIME_LABELS, RUNTIMES
+from app.runtimes.enums import Runtime, runtime_label
 from app.runtimes.filters import RuntimeFilter
 from app.runtimes.models import RuntimeRelease
 from app.runtimes.schemas import (
@@ -63,7 +63,7 @@ def runtime_filter(
     return RuntimeFilter(
         repo=repo,
         # 未対応の言語名は無視して、絞り込まない（500 にしない）
-        runtime=runtime if runtime in RUNTIMES else None,
+        runtime=runtime if runtime in tuple(Runtime) else None,
         needs_action=needs_action,
         operating=operating,
     )
@@ -105,7 +105,7 @@ def list_repo_runtimes(
         RepoRuntimeOut(
             repo_full_name=row.repo_full_name,
             runtime=row.runtime,
-            runtime_label=RUNTIME_LABELS.get(row.runtime, row.runtime),
+            runtime_label=runtime_label(row.runtime),
             cycle=row.cycle,
             source_path=row.source_path,
             pinned=row.pinned,
@@ -156,7 +156,7 @@ def list_runtime_releases(
     """最新版・サポート期限の一覧を返す（リポジトリの情報を含まないため、本人所有の絞り込みは不要）。"""
     releases = db.query(RuntimeRelease).all()
     data: list[RuntimeReleaseOut] = []
-    for runtime in RUNTIMES:
+    for runtime in tuple(Runtime):
         own = sorted(
             (r for r in releases if r.runtime == runtime),
             key=lambda r: cycle_key(r.cycle), reverse=True,
@@ -165,7 +165,7 @@ def list_runtime_releases(
         data.extend(
             RuntimeReleaseOut(
                 runtime=r.runtime,
-                runtime_label=RUNTIME_LABELS.get(r.runtime, r.runtime),
+                runtime_label=runtime_label(r.runtime),
                 cycle=r.cycle,
                 latest_version=r.latest_version,
                 release_date=_iso(r.release_date),

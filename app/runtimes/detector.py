@@ -24,21 +24,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from app.core.github.tree_paths import is_dockerfile
-
-# 言語・実行環境の識別子（DB・API で共通に使う）
-PYTHON = "python"
-NODEJS = "nodejs"
-FLUTTER = "flutter"
-DART = "dart"
-RUNTIMES = (PYTHON, NODEJS, FLUTTER, DART)
-
-# 表示名
-RUNTIME_LABELS = {
-    PYTHON: "Python",
-    NODEJS: "Node.js",
-    FLUTTER: "Flutter",
-    DART: "Dart",
-}
+from app.runtimes.enums import Runtime
 
 # 1行・1ファイルあたりで見る長さの上限（異常に大きいファイルへの安全弁）
 _MAX_LINE_LENGTH = 500
@@ -75,7 +61,7 @@ _PUBSPEC_RE = re.compile(r"^\s{1,8}(sdk|flutter)\s*:\s*[\"']?([^\"'\s#]{1,60})")
 class DetectedRuntime:
     """設定ファイルから検出した、使っている言語・実行環境のバージョン1件。"""
 
-    runtime: str
+    runtime: Runtime
     cycle: str
     source_path: str
     pinned: bool
@@ -94,16 +80,16 @@ def to_cycle(runtime: str, raw: str) -> str | None:
     if not match:
         return None
     major, minor = match.group(1), match.group(2)
-    if runtime == NODEJS:
+    if runtime == Runtime.NODEJS:
         return major
     if minor is None or not minor.isdigit():
         return None
     return f"{int(major)}.{int(minor)}"
 
 
-def _runtime_for_tool(name: str) -> str:
+def _runtime_for_tool(name: str) -> Runtime:
     """`python` `node` `nodejs` といった表記を、識別子にそろえる。"""
-    return NODEJS if name in ("node", "nodejs") else name
+    return Runtime.NODEJS if name == "node" else Runtime(name)
 
 
 def _lines(content: str) -> list[str]:
@@ -125,7 +111,7 @@ def _detect_dockerfile(path: str, content: str) -> list[DetectedRuntime]:
 
 
 def _detect_single_version_file(
-    runtime: str, path: str, content: str,
+    runtime: Runtime, path: str, content: str,
 ) -> list[DetectedRuntime]:
     """`.python-version` `.nvmrc` のような、先頭の1行にバージョンだけを書くファイル。"""
     lines = _lines(content)
@@ -177,11 +163,12 @@ def _detect_firebase(path: str, content: str) -> list[DetectedRuntime]:
         if not match:
             continue
         runtime, digits = match.group(1), match.group(2)
-        if runtime == NODEJS:
-            found.append(DetectedRuntime(NODEJS, str(int(digits)), path, True))
+        if runtime == Runtime.NODEJS:
+            found.append(DetectedRuntime(Runtime.NODEJS, str(int(digits)), path, True))
         elif len(digits) >= _PYTHON_RUNTIME_MIN_DIGITS:
             # python313 → 3.13（先頭1桁がメジャー、残りがマイナー）
-            found.append(DetectedRuntime(PYTHON, f"{digits[0]}.{int(digits[1:])}", path, True))
+            cycle = f"{digits[0]}.{int(digits[1:])}"
+            found.append(DetectedRuntime(Runtime.PYTHON, cycle, path, True))
     return found
 
 
@@ -193,8 +180,8 @@ def _detect_package_json(path: str, content: str) -> list[DetectedRuntime]:
         return []
     engines = data.get("engines") if isinstance(data, dict) else None
     node = engines.get("node") if isinstance(engines, dict) else None
-    cycle = to_cycle(NODEJS, node) if isinstance(node, str) else None
-    return [DetectedRuntime(NODEJS, cycle, path, False)] if cycle else []
+    cycle = to_cycle(Runtime.NODEJS, node) if isinstance(node, str) else None
+    return [DetectedRuntime(Runtime.NODEJS, cycle, path, False)] if cycle else []
 
 
 def _detect_pubspec(path: str, content: str) -> list[DetectedRuntime]:
@@ -204,7 +191,7 @@ def _detect_pubspec(path: str, content: str) -> list[DetectedRuntime]:
         match = _PUBSPEC_RE.match(line)
         if not match:
             continue
-        runtime = DART if match.group(1) == "sdk" else FLUTTER
+        runtime = Runtime.DART if match.group(1) == "sdk" else Runtime.FLUTTER
         cycle = to_cycle(runtime, match.group(2))
         if cycle:
             found.append(DetectedRuntime(runtime, cycle, path, False))
@@ -215,8 +202,8 @@ def _detect_pyproject(path: str, content: str) -> list[DetectedRuntime]:
     for line in _lines(content):
         match = _REQUIRES_PYTHON_RE.match(line)
         if match:
-            cycle = to_cycle(PYTHON, match.group(1))
-            return [DetectedRuntime(PYTHON, cycle, path, False)] if cycle else []
+            cycle = to_cycle(Runtime.PYTHON, match.group(1))
+            return [DetectedRuntime(Runtime.PYTHON, cycle, path, False)] if cycle else []
     return []
 
 
@@ -227,15 +214,15 @@ def _detect_fvmrc(path: str, content: str) -> list[DetectedRuntime]:
     except ValueError:
         return []
     value = data.get("flutter") if isinstance(data, dict) else None
-    cycle = to_cycle(FLUTTER, value) if isinstance(value, str) else None
-    return [DetectedRuntime(FLUTTER, cycle, path, True)] if cycle else []
+    cycle = to_cycle(Runtime.FLUTTER, value) if isinstance(value, str) else None
+    return [DetectedRuntime(Runtime.FLUTTER, cycle, path, True)] if cycle else []
 
 
 # ファイル名（末尾）→ 検出関数
 _BY_BASENAME = {
-    ".python-version": lambda p, c: _detect_single_version_file(PYTHON, p, c),
-    ".nvmrc": lambda p, c: _detect_single_version_file(NODEJS, p, c),
-    ".node-version": lambda p, c: _detect_single_version_file(NODEJS, p, c),
+    ".python-version": lambda p, c: _detect_single_version_file(Runtime.PYTHON, p, c),
+    ".nvmrc": lambda p, c: _detect_single_version_file(Runtime.NODEJS, p, c),
+    ".node-version": lambda p, c: _detect_single_version_file(Runtime.NODEJS, p, c),
     ".tool-versions": _detect_tool_versions,
     ".fvmrc": _detect_fvmrc,
     "firebase.json": _detect_firebase,

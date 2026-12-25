@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session
 from app.api_routers import API_ROUTERS
 from app.auth.api_key import API_KEY_HEADER, require_public_api_key
 from app.core.config import settings
+from app.core.config_groups.core import VITE_DEV_ORIGIN
 from app.core.database import Base, engine, get_db
 from app.core.net.api_docs import docs_urls, root_info
 from app.core.net.http_metrics import HttpMetricsMiddleware
@@ -88,7 +89,7 @@ app = FastAPI(
 )
 
 # 開発時だけ許可する、ローカルのダッシュボード（Vite・Next.js の既定ポート）のオリジン
-_DEV_CORS_ORIGINS = ["http://localhost:5173", "http://localhost:3000"]
+_DEV_CORS_ORIGINS = [VITE_DEV_ORIGIN, "http://localhost:3000"]
 
 # CORS 設定（本番はダッシュボードドメインのみ許可、開発時は localhost も許可）
 _dashboard_origin = settings.DASHBOARD_URL.rstrip("/")

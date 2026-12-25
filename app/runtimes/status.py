@@ -7,8 +7,7 @@
 from dataclasses import dataclass
 from datetime import date
 
-from app.runtimes.detector import NODEJS
-from app.runtimes.enums import RuntimeState
+from app.runtimes.enums import Runtime, RuntimeState
 from app.runtimes.models import RuntimeRelease
 
 # サポート終了まで、この日数以内になったら「期限間近」とする
@@ -53,7 +52,7 @@ def recommended_release(
     """
     candidates = [
         r for r in releases
-        if r.runtime == runtime and not r.is_eol and (r.is_lts or runtime != NODEJS)
+        if r.runtime == runtime and not r.is_eol and (r.is_lts or runtime != Runtime.NODEJS)
     ]
     settled = [
         r for r in candidates

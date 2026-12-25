@@ -2,6 +2,33 @@
 from enum import StrEnum
 
 
+class Runtime(StrEnum):
+    """監視する言語・実行環境（値は、DB・API で共通に使う識別子）。"""
+
+    PYTHON = "python"
+    NODEJS = "nodejs"
+    FLUTTER = "flutter"
+    DART = "dart"
+
+    @property
+    def label(self) -> str:
+        """画面・通知に出す名前。"""
+        return _RUNTIME_LABELS[self]
+
+
+_RUNTIME_LABELS = {
+    Runtime.PYTHON: "Python",
+    Runtime.NODEJS: "Node.js",
+    Runtime.FLUTTER: "Flutter",
+    Runtime.DART: "Dart",
+}
+
+
+def runtime_label(value: str) -> str:
+    """識別子の表示名。一覧に無い値は、そのまま返す。"""
+    return Runtime(value).label if value in tuple(Runtime) else value
+
+
 class RuntimeState(StrEnum):
     """使っている版の状態。定義順が、対応が急ぐ順（一覧の並び順の基準）。"""
 

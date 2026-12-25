@@ -12,6 +12,8 @@ from typing import Any
 
 from fastapi import FastAPI
 
+# ZAP に渡す、OAuth のコールバック先の見本（どこにも接続しない）
+_CALLBACK_URL = "http://localhost:33418/callback"
 _JSON = "application/json"
 _FORM = "application/x-www-form-urlencoded"
 
@@ -54,7 +56,7 @@ EXTRA_PATHS: dict[str, dict[str, Any]] = {
         "requestBody": {"required": True, "content": {_JSON: {"schema": {
             "type": "object",
             "example": {
-                "redirect_uris": ["http://localhost:33418/callback"],
+                "redirect_uris": [_CALLBACK_URL],
                 "client_name": "zap-scan-client",
                 "token_endpoint_auth_method": "none",
             },
@@ -66,7 +68,7 @@ EXTRA_PATHS: dict[str, dict[str, Any]] = {
         "parameters": [
             _query("client_id", "00000000-0000-0000-0000-000000000000"),
             _query("response_type", "code"),
-            _query("redirect_uri", "http://localhost:33418/callback"),
+            _query("redirect_uri", _CALLBACK_URL),
             _query("code_challenge", _EXAMPLE_CHALLENGE),
             _query("code_challenge_method", "S256"),
             _query("state", "zap-state"),
@@ -80,7 +82,7 @@ EXTRA_PATHS: dict[str, dict[str, Any]] = {
             "client_id": "00000000-0000-0000-0000-000000000000",
             "code": "zap-invalid-code",
             "code_verifier": "zap-invalid-verifier-zap-invalid-verifier-zap-invalid",
-            "redirect_uri": "http://localhost:33418/callback",
+            "redirect_uri": _CALLBACK_URL,
         }),
         "responses": _OK,
     }},

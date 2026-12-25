@@ -15,7 +15,7 @@ from datetime import date
 
 import httpx
 
-from app.runtimes.detector import DART, FLUTTER, NODEJS, PYTHON
+from app.runtimes.enums import Runtime
 
 logger = logging.getLogger(__name__)
 
@@ -26,7 +26,7 @@ _FLUTTER_RELEASES_URL = (
 )
 
 # 識別子 → endoflife.date の製品名
-_ENDOFLIFE_PRODUCTS = {PYTHON: "python", NODEJS: "nodejs"}
+_ENDOFLIFE_PRODUCTS = {Runtime.PYTHON: "python", Runtime.NODEJS: "nodejs"}
 
 # 古すぎる系列（Flutter・Dart の 1.x・2.x）は、使っているかの判定に不要なため保存しない
 _MIN_MAJOR = 3
@@ -60,7 +60,7 @@ def parse_iso_date(value: object) -> date | None:
         return None
 
 
-def fetch_endoflife(runtime: str, client: httpx.Client) -> list[ReleaseInfo]:
+def fetch_endoflife(runtime: Runtime, client: httpx.Client) -> list[ReleaseInfo]:
     """endoflife.date から、Python または Node.js の系列ごとの最新版・サポート期限を取得する。"""
     product = _ENDOFLIFE_PRODUCTS[runtime]
     resp = client.get(ENDOFLIFE_URL.format(product=product))
@@ -94,7 +94,8 @@ def fetch_flutter_and_dart(client: httpx.Client) -> list[ReleaseInfo]:
             continue
         released = parse_iso_date(release.get("release_date"))
         for runtime, version in (
-            (FLUTTER, release.get("version")), (DART, release.get("dart_sdk_version")),
+            (Runtime.FLUTTER, release.get("version")),
+            (Runtime.DART, release.get("dart_sdk_version")),
         ):
             match = _VERSION_RE.match(str(version or ""))
             if not match or int(match.group(1)) < _MIN_MAJOR:
@@ -130,8 +131,8 @@ def fetch_all_releases() -> list[ReleaseInfo]:
     last_error: Exception | None = None
     with httpx.Client(timeout=_TIMEOUT, follow_redirects=True) as client:
         sources: list[tuple[str, Callable[[], list[ReleaseInfo]]]] = [
-            ("endoflife.date python", lambda: fetch_endoflife(PYTHON, client)),
-            ("endoflife.date nodejs", lambda: fetch_endoflife(NODEJS, client)),
+            ("endoflife.date python", lambda: fetch_endoflife(Runtime.PYTHON, client)),
+            ("endoflife.date nodejs", lambda: fetch_endoflife(Runtime.NODEJS, client)),
             ("Flutter releases", lambda: fetch_flutter_and_dart(client)),
         ]
         for name, fetch in sources:

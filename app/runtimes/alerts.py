@@ -24,8 +24,7 @@ from sqlalchemy.orm import Session
 from app.core.database import SessionLocal
 from app.core.db_utils import now_utc
 from app.runtimes.browse import list_runtimes
-from app.runtimes.detector import RUNTIME_LABELS
-from app.runtimes.enums import RuntimeAlertKind, RuntimeState
+from app.runtimes.enums import RuntimeAlertKind, RuntimeState, runtime_label
 from app.runtimes.filters import RuntimeFilter
 from app.runtimes.models import RuntimeAlert, RuntimeRelease
 from app.runtimes.notifier import notify_runtime_alerts
@@ -74,7 +73,7 @@ class RuntimeAlertItem:
         """通知の本文を作る側（`core.notifications`）へ渡す辞書。core は、この型を知らない。"""
         return {
             "kind": self.kind,
-            "runtime_label": RUNTIME_LABELS.get(self.runtime, self.runtime),
+            "runtime_label": runtime_label(self.runtime),
             "cycle": self.cycle,
             "latest_version": self.latest_version,
             "eol_date": self.eol_date.isoformat() if self.eol_date else None,

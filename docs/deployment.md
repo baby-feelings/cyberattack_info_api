@@ -91,6 +91,8 @@ DEPSCAN・CODESCAN の手動実行（`?force=true`）で、起動とクローラ
 | `VERCEL_TOKEN` | [Vercelのアカウント設定](https://vercel.com/account/tokens)で発行したトークン（`.github/workflows/deploy.yml` 用。ダッシュボードの本番デプロイの唯一の経路のため必須） |
 | `VERCEL_ORG_ID` / `VERCEL_PROJECT_ID` | Vercelプロジェクトの識別子（`dashboard/`で`vercel link`実行時に生成される`.vercel/project.json`から取得） |
 
+同じ画面の Variables に、`API_BASE_URL`（本番 API の URL。`daily-crawl.yml` 用）も登録する。
+
 ダッシュボード（Vercel）は `dashboard/` 配下に変更がある `main` ブランチへのマージで
 自動デプロイされる（`.github/workflows/deploy.yml`。Vercel側のネイティブGit連携による
 本番自動デプロイは無効化済みで、GitHub Actions経由のデプロイのみが本番に反映される）。
