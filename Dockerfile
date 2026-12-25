@@ -11,6 +11,21 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     curl \
     && rm -rf /var/lib/apt/lists/*
 
+# pg_dump・pg_restore（DB の毎日のバックアップ、Issue #787）。本番の DB（Neon）は PostgreSQL 18 で、
+# pg_dump はサーバー以上の版が要る。Debian の標準には無いため、PostgreSQL の公式の apt リポジトリ
+# （PGDG。署名鍵を signed-by で指定）から入れる。サーバーのメジャー版が上がるときは、ここも上げる
+ARG PG_CLIENT_MAJOR=18
+RUN install -d /usr/share/postgresql-common/pgdg \
+    && curl -fsSL https://www.postgresql.org/media/keys/ACCC4CF8.asc \
+       -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc \
+    && . /etc/os-release \
+    && echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt ${VERSION_CODENAME}-pgdg main" \
+       > /etc/apt/sources.list.d/pgdg.list \
+    && apt-get update \
+    && apt-get install -y --no-install-recommends "postgresql-client-${PG_CLIENT_MAJOR}" \
+    && rm -rf /var/lib/apt/lists/* \
+    && pg_dump --version
+
 # gitleaks（CODESCAN のシークレット検知、Issue #219）: Go 製バイナリのため pip では
 # 導入できず、GitHub Releases から本番環境（OCI Ampere A1 = Linux ARM64）向けの
 # プリビルドバイナリを取得して配置する。latest タグは使わずバージョンを固定する

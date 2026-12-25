@@ -2,7 +2,7 @@
 
 `Settings`（`app.core.config`）が、ほかの部品と一緒に継承する。環境変数名は、分ける前と同じ。
 """
-from pydantic import field_validator
+from pydantic import SecretStr, field_validator
 from pydantic_settings import BaseSettings
 
 
@@ -21,11 +21,26 @@ class DefenseSettings(BaseSettings):
     API_KEY_EXPIRES_ON: str = ""
     GITHUB_TOKEN_EXPIRES_ON: str = ""
     SECRETS_EXPIRY_NOTICE_DAYS: int = 14
+    # DB のバックアップの送信先（書き込み専用の事前認証リクエストの URL。Issue #787）。
+    # パスワードと同じ扱い。空なら、ジョブを登録しない
+    DB_BACKUP_UPLOAD_URL: SecretStr = SecretStr("")
+    DB_BACKUP_UPLOAD_URL_EXPIRES_ON: str = ""
     # 鍵の更新期限の通知と、監査ログの掃除: 毎日 UTC 16:50
     SECRET_EXPIRY_CRON_HOUR_UTC: int = 16
     SECRET_EXPIRY_CRON_MINUTE_UTC: int = 50
 
-    @field_validator("API_KEY_EXPIRES_ON", "GITHUB_TOKEN_EXPIRES_ON")
+    @field_validator("DB_BACKUP_UPLOAD_URL")
+    @classmethod
+    def _validate_upload_url(cls, value: SecretStr) -> SecretStr:
+        """送信先は、空か https のみ（エラー文に、値を含めない）。"""
+        url = value.get_secret_value()
+        if url and not url.startswith("https://"):
+            raise ValueError("DB_BACKUP_UPLOAD_URL は https:// で始まる URL を指定してください")
+        return value
+
+    @field_validator(
+        "API_KEY_EXPIRES_ON", "GITHUB_TOKEN_EXPIRES_ON", "DB_BACKUP_UPLOAD_URL_EXPIRES_ON"
+    )
     @classmethod
     def _validate_expiry_date(cls, value: str) -> str:
         """鍵の更新期限は、YYYY-MM-DD か空にする（Fail Fast。誤りで、通知が止まらないように）。"""

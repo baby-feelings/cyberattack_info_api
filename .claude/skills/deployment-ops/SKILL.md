@@ -218,6 +218,10 @@ Issue #227でダッシュボードからのユーザー別登録方式（`UserAc
 | `VERCEL_TOKEN` | ダッシュボード本番デプロイの唯一の経路のため必須 |
 | `VERCEL_ORG_ID` / `VERCEL_PROJECT_ID` | `dashboard/`で`vercel link`実行時に生成される`.vercel/project.json`から取得 |
 
+**DB のバックアップ（Issue #787）**: `DB_BACKUP_UPLOAD_URL`（OCI の書き込み専用の事前認証リクエスト）を
+`.env.production` に入れてデプロイすると、毎日 JST 1:35 にジョブが動く（未設定なら登録しない）。
+復元の手順は `docs/resilience.md`、URL の更新は `docs/secret-rotation.md`。
+
 ## OCI運用上の注意点（Issue #165、移行完了済み）
 - 他のアプリのインスタンスとAlways FreeのAmpere A1枠（合計4 OCPU/24GB）を
   共有するため、新規インスタンス作成前に残り容量を確認すること

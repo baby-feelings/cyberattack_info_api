@@ -61,6 +61,8 @@ class Settings(
         env_file=".env",
         env_file_encoding="utf-8",
         case_sensitive=True,
+        # 検証エラーの文面に、入力値（鍵・URL）を出さない
+        hide_input_in_errors=True,
     )
 
 

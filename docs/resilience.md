@@ -31,6 +31,24 @@
      ・CSP の `connect-src`（`dashboard/vercel.json`）・pi-watcher の対象 URL を更新する。
 4. **確認**: `/health` が 200、`/api/vulnerabilities/recent` が返る、Grafana にメトリクスが戻る、収集のジョブが次の実行で成功する。
 
+### DB のバックアップ（毎日。Issue #787）
+
+`pg_dump`（custom 形式）を毎日 JST 1:35 に OCI Object Storage の非公開バケットへ送り、30 日で削除する
+（削除はバケットのライフサイクル・ルール）。失敗は Slack に通知し、`crawler_logs` の `DBBACKUP` に残る。
+送信先の設定は `docs/secret-rotation.md`。手動で1回: `docker exec cyberattack-api-prod python -m app.jobs.db_backup`。
+
+**復元**（手元の PostgreSQL 18 で中身を確かめてから、本番に切り替える）:
+
+1. OCI の画面で、戻したい日の `neon-YYYYMMDD-HHMMSS.dump` をダウンロードする（利用者の情報を含む。
+   リポジトリの外に置き、確認が済んだら削除する）。
+2. `docker run -d --name restore-check -e POSTGRES_PASSWORD=<手元だけの値> postgres:18-alpine` のあと、
+   `docker exec restore-check pg_isready -h 127.0.0.1` が成功するまで待つ。
+3. `docker cp <ファイル> restore-check:/tmp/b.dump` のあと、
+   `docker exec restore-check pg_restore -U postgres -d postgres --no-owner --no-privileges --exit-on-error /tmp/b.dump`
+   （PowerShell は `<` で入力を渡せないため、ファイルをコピーする）。
+4. テーブルごとの件数と最新の日時を確かめ、終わったらコンテナを停止して削除する。
+5. 本番へ戻すときは、空の DB（Neon の新しいブランチなど）へ同じ `pg_restore` で入れ、`DATABASE_URL` を切り替える。
+
 ## 3. 侵害が疑われるときの初動
 
 判断の目安: 見覚えのない管理操作（監査ログ）、探りへの `200` 応答（Caddy のアクセスログ）、鍵の漏えいの疑い、

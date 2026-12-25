@@ -16,6 +16,9 @@ _SECRETS = (
     ("GITHUB_TOKEN_EXPIRES_ON", "GITHUB_TOKEN",
      "GitHub で新しいトークンを発行（最小の権限）し、`.env.production` を更新して再デプロイ。"
      "古いものを削除"),
+    ("DB_BACKUP_UPLOAD_URL_EXPIRES_ON", "DB_BACKUP_UPLOAD_URL（バックアップの送信先）",
+     "OCI で事前認証リクエストを作り直し、`.env.production` を更新して再デプロイ。"
+     "古いものを削除"),
 )
 
 

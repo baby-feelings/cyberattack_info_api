@@ -13,7 +13,7 @@
    環境変数のうち、その値を使う場所をすべて更新する。OCI は `deploy/deploy_to_oci.ps1` で反映する。
 4. **旧い値が拒否されることを確かめる**（下の「失効の確認」）。反映しただけでは、失効したとは言えない。
 5. **使われた形跡を調べる**（下の「影響の確認」）。
-6. **更新期限を直す**: `API_KEY_EXPIRES_ON`・`GITHUB_TOKEN_EXPIRES_ON` を、新しい期限にする（期限前に、Slack に通知される）。
+6. **更新期限を直す**: `API_KEY_EXPIRES_ON`・`GITHUB_TOKEN_EXPIRES_ON`・`DB_BACKUP_UPLOAD_URL_EXPIRES_ON` を、新しい期限にする（期限前に、Slack に通知される）。
 7. **GitHub のアラートを閉じる**: secret scanning のアラートは、無効化したあと「revoked（失効済み）」で閉じる。
 
 ## シークレットごとの手順
@@ -26,6 +26,7 @@
 | `GITHUB_OAUTH_CLIENT_SECRET` | GitHub の OAuth App の設定で、Client secret を再生成し、古い方を削除する | OCI の `.env.production` | 反映後に、ダッシュボードで「GitHub でログイン」が通るか確かめる |
 | `SESSION_SECRET_KEY` | 32 文字以上のランダム文字列を作り直す | OCI の `.env.production` | **全ユーザーのログインセッションと、全 MCP トークンが失効する**（再ログイン・再発行が要る）。最終手段 |
 | `TOKEN_ENCRYPTION_KEY`（Fernet 鍵） | 新しい鍵を作る | OCI の `.env.production` | **鍵は 1 つだけで、切り替えると、保存済みのユーザー別トークンが読めなくなる**（復号は `None`。そのユーザーの定期実行はスキップされる）。登録ユーザーは、再登録が要る |
+| `DB_BACKUP_UPLOAD_URL` | OCI の Object Storage のバケットで、事前認証リクエスト（書き込み専用・期限つき）を削除して作り直す | OCI の `.env.production` | URL は作成直後にだけ表示される。反映後、`python -m app.jobs.db_backup` で1回実行して、バケットにファイルができるか確かめる |
 | `METRICS_API_KEY` | 自分でランダム文字列を作り直す | OCI の `.env.production` | Prometheus の設定は、デプロイスクリプトが同じ値で作り直す |
 | `DATABASE_URL`（Neon） | Neon のコンソールで、ロールのパスワードをリセットする | OCI の `.env.production` | 接続文字列に、パスワードが含まれる。反映後に、`/health/db`（`X-API-KEY` が必要）の `db_connected` が `true` か確かめる |
 | `SLACK_WEBHOOK_URL` | Slack アプリの設定で、Webhook を削除し、作り直す | OCI の `.env.production` | ユーザー別の Webhook は、本人が設定画面で解除・登録する |

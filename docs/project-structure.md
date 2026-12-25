@@ -24,7 +24,7 @@ cyberattack_info_api/
 │   │                           # CrawlJob・UserScanJob・IssueReporter・Notifier は Template Method
 │   ├── jobs/                   # 各ドメインを束ねる定期実行・一括実行（scheduler_jobs〈定期ジョブの定義と登録〉・
 │   │                           # repo_cleanup〈削除済みリポジトリのデータ削除、Issue #228〉・
-│   │                           # user_crawl_runner〈登録済み他ユーザー向け定期実行、Issue #227〉・各管理API）
+│   │                           # user_crawl_runner〈登録済み他ユーザー向け定期実行、Issue #227〉・db_backup〈DB の毎日のバックアップ、Issue #787〉・各管理API）
 │   ├── taxii/                  # STIX 2.1 / TAXII 2.1 配信（KEV・OSV。router.py）
 │   ├── kev/                    # CISA KEV ドメイン（models・schemas・crawler・filters〈一覧の絞り込み条件〉・router〈router + admin_router〉）
 │   ├── osv/                    # OSV ドメイン（models・schemas・crawler・filters・router〈router + admin_router〉）
