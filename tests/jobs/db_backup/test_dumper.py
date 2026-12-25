@@ -77,3 +77,13 @@ def test_non_postgresql_url_is_rejected(run, tmp_path):
     with pytest.raises(BackupError, match="PostgreSQL"):
         dumper.dump_database("sqlite:///x.db", tmp_path / "a.dump")
     run.assert_not_called()
+
+
+def test_pooled_endpoint_is_rejected(run, tmp_path):
+    """プール経由の接続で pg_dump を流すと、アプリと共有の接続の設定が変わりうる。"""
+    with pytest.raises(BackupError, match="pooler") as err:
+        dumper.dump_database(
+            URL.replace("ep-a.neon.tech", "ep-a-pooler.neon.tech"), tmp_path / "a.dump")
+
+    assert "neon.tech" not in str(err.value)
+    run.assert_not_called()

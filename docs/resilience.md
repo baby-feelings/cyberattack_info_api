@@ -41,8 +41,11 @@
 
 1. OCI の画面で、戻したい日の `neon-YYYYMMDD-HHMMSS.dump` をダウンロードする（利用者の情報を含む。
    リポジトリの外に置き、確認が済んだら削除する）。
-2. `docker run -d --name restore-check -e POSTGRES_PASSWORD=<手元だけの値> postgres:18-alpine`
-3. `docker exec -i restore-check pg_restore -U postgres -d postgres --no-owner --no-privileges --exit-on-error < <ファイル>`
+2. `docker run -d --name restore-check -e POSTGRES_PASSWORD=<手元だけの値> postgres:18-alpine` のあと、
+   `docker exec restore-check pg_isready -h 127.0.0.1` が成功するまで待つ。
+3. `docker cp <ファイル> restore-check:/tmp/b.dump` のあと、
+   `docker exec restore-check pg_restore -U postgres -d postgres --no-owner --no-privileges --exit-on-error /tmp/b.dump`
+   （PowerShell は `<` で入力を渡せないため、ファイルをコピーする）。
 4. テーブルごとの件数と最新の日時を確かめ、終わったらコンテナを停止して削除する。
 5. 本番へ戻すときは、空の DB（Neon の新しいブランチなど）へ同じ `pg_restore` で入れ、`DATABASE_URL` を切り替える。
 

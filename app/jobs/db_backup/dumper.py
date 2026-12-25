@@ -63,6 +63,9 @@ def dump_database(database_url: str, destination: Path, *, timeout_seconds: int 
     url = make_url(database_url)
     if not url.drivername.startswith("postgresql"):
         raise BackupError("バックアップの対象は PostgreSQL だけです")
+    # プール経由（Neon の -pooler）では、pg_dump が変えた接続の設定が、アプリの接続に残りうる
+    if "-pooler" in (url.host or ""):
+        raise BackupError("DATABASE_URL が pooler 経由です。バックアップは直接接続で行ってください")
     env = _connection_env(url)
     _run(
         ["pg_dump", "-Fc", "--no-owner", "--no-privileges", "--file", str(destination)],
