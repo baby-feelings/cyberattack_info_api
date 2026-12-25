@@ -148,7 +148,8 @@ class TestDefaultSchedule:
         # 毎日のジョブはすべて UTC 15:00〜17:59（JST 0:00〜2:59）に収まる。週次の SLA は除く
         prefixes = [
             "", "OSV_", "DEPSCAN_", "CODESCAN_", "RUNTIME_", "DEPSOPS_", "REPO_CLEANUP_",
-            "DB_BACKUP_", "USER_CRAWL_", "MCP_EXPIRY_NOTICE_", "OAUTH_CLEANUP_", "GHALERT_", "PROJSYNC_",
+            "DB_BACKUP_", "USER_CRAWL_", "MCP_EXPIRY_NOTICE_", "OAUTH_CLEANUP_", "GHALERT_",
+            "PROJSYNC_",
             "REPOAUDIT_", "SECRET_EXPIRY_", "COMMITWATCH_", "EXTMON_", "EXCEPTION_",
         ]
         for prefix in prefixes:
