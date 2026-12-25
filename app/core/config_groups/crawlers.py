@@ -60,6 +60,10 @@ class CrawlerSettings(BaseSettings):
     REPO_CLEANUP_CRON_HOUR_UTC: int = 16
     REPO_CLEANUP_CRON_MINUTE_UTC: int = 25
 
+    # DB のバックアップ（Issue #787）: 夜の収集で DB が起きている時間帯。JST 1:35 = UTC 16:35
+    DB_BACKUP_CRON_HOUR_UTC: int = 16
+    DB_BACKUP_CRON_MINUTE_UTC: int = 35
+
     # 登録済みユーザー（GITHUB_USERNAME以外）のリポジトリに対するDEPSCAN/CODESCAN/
     # DEPSOPSの定期実行時刻（UTC）。DEPSOPSの後段: JST 1:40 = UTC 16:40
     USER_CRAWL_CRON_HOUR_UTC: int = 16

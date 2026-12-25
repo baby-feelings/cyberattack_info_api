@@ -18,6 +18,7 @@ CRAWLER_LABELS: dict[CrawlerType, tuple[str, str]] = {
     CrawlerType.COMMITWATCH: (":detective:", "コミットの監視"),
     CrawlerType.IMAGEWATCH: (":whale:", "Docker イメージのセキュリティ修正"),
     CrawlerType.PROJSYNC: (":card_index_dividers:", "GitHub Projects への追加"),
+    CrawlerType.DBBACKUP: (":floppy_disk:", "DB のバックアップ"),
 }
 
 

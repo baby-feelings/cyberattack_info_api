@@ -12,7 +12,7 @@ def test_every_type_has_a_label_for_notifications():
 def test_types_without_a_screen_are_listed_here():
     """専用の画面が無い種別だけが、通知からダッシュボードのトップを開く。"""
     assert set(CrawlerType) - set(_CRAWLER_TARGETS) == {
-        CrawlerType.CLEANUP, CrawlerType.COMMITWATCH, CrawlerType.PROJSYNC,
+        CrawlerType.CLEANUP, CrawlerType.COMMITWATCH, CrawlerType.PROJSYNC, CrawlerType.DBBACKUP,
     }
 
 
