@@ -157,6 +157,7 @@ OpenSSF malicious-packages 由来の勧告は、**脆弱性ではなくマルウ
 （CODESCANの重要度〈ERROR/WARNING/INFO〉には、期限との対応の根拠が無いため）。
 - 期限（`SlaPolicy`。`SLA_*`で変更）: CRITICAL 7日・HIGH 30日・MEDIUM 90日。**LOW・重要度不明は期限なし**。
   **KEV掲載済みは重要度によらず7日に短縮**（`min`を取る。LOWでもKEVなら期限がつく）。悪意あるパッケージはCRITICALなので7日
+- `items.py`: 検知1件（`SlaItem`）と、その集まりの集計（`SlaItems`）。`report.py` は、DB の行から作って渡す
 - `report.py`の`build_report`: 未解決すべてと、直近`window_days`（既定90・最大180＝解決済みの保持期間）に解決した検知が対象。
   期限超過・重要度別・リポジトリ別・MTTR（解決済みの平均日数）を返す。日時はSQLiteがtzを持たないため`as_utc`（`core/db_utils`）でそろえる
 - **指標（Issue #615。`metrics.py`）**: 中央値・未解決の滞留（7日以内/8〜30日/31〜90日/91日以上と最長）・検証合格率（解決した検知が

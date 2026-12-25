@@ -34,7 +34,7 @@ cyberattack_info_api/
 │   │                           # 登録済み他ユーザー向けのper-user実行はuser_scan.py）
 │   ├── runtimes/                # 言語・実行環境（Python/Node.js/Flutter/Dart）の使用版の検出と、最新版・サポート期限（EOL）の判定
 │   ├── posture/                 # 態勢管理の10パッケージ（#682。移動のみ。importは app.posture.xxx。テストは tests/posture/）
-│   │   ├── sla/                     # 脆弱性への対応状況（Issue #404）: policy〈重要度・KEVから対応期限〉・report〈期限超過・MTTRの集計〉・
+│   │   ├── sla/                     # 脆弱性への対応状況（Issue #404）: policy〈重要度・KEVから対応期限〉・items〈検知と集計〉・report〈期限超過・MTTRの応答〉・
 │   │   │                           # router〈GET /api/sla・POST /admin/sla-digest〉・digest〈週次まとめのSlack通知ジョブ〉。DBの変更なし
 │   │   ├── project_sync/            # GitHub Projects への Issue・PR の自動追加（PROJSYNC）: client〈GraphQL〉・crawler〈毎日のジョブ〉・router〈POST /admin/project-sync-crawl〉
 │   │   ├── audit/                   # 監査ログ（Issue #406）: models・recorder〈記録関数・ミドルウェア・掃除〉・router〈GET /api/audit-logs〉

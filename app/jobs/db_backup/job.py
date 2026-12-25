@@ -11,6 +11,9 @@ from app.core.types import CrawlerType
 from app.jobs.db_backup.dumper import dump_database
 from app.jobs.db_backup.uploader import upload_backup
 
+# 送るファイル名の先頭（どの DB の控えか。DB の置き場所を変えたら、ここを直す）
+_FILE_PREFIX = "neon"
+
 
 class DbBackupJob(CrawlJob):
     """DB を一時ファイルへ書き出して送る。一時ファイルは、成否に関係なく消える。"""
@@ -19,7 +22,7 @@ class DbBackupJob(CrawlJob):
 
     def execute(self, db: Session, counters: CrawlCounters) -> None:
         # 日時を名前に入れて、前の世代を上書きしない
-        name = f"neon-{now_utc():%Y%m%d-%H%M%S}.dump"
+        name = f"{_FILE_PREFIX}-{now_utc():%Y%m%d-%H%M%S}.dump"
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / name
             dump_database(settings.DATABASE_URL, path)
