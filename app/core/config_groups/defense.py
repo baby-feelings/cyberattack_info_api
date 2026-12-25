@@ -21,8 +21,8 @@ class DefenseSettings(BaseSettings):
     API_KEY_EXPIRES_ON: str = ""
     GITHUB_TOKEN_EXPIRES_ON: str = ""
     SECRETS_EXPIRY_NOTICE_DAYS: int = 14
-    # DB のバックアップの送信先（書き込み専用の事前認証リクエストの URL。空なら、ジョブを登録しない。
-    # Issue #787）。パスワードと同じ扱い
+    # DB のバックアップの送信先（書き込み専用の事前認証リクエストの URL。Issue #787）。
+    # パスワードと同じ扱い。空なら、ジョブを登録しない
     DB_BACKUP_UPLOAD_URL: SecretStr = SecretStr("")
     DB_BACKUP_UPLOAD_URL_EXPIRES_ON: str = ""
     # 鍵の更新期限の通知と、監査ログの掃除: 毎日 UTC 16:50
