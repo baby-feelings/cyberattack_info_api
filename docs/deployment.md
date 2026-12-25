@@ -109,7 +109,7 @@ DEPSCAN・CODESCAN の手動実行（`?force=true`）で、起動とクローラ
 > 既定値で、`*_CRON_HOUR_UTC`・`*_CRON_MINUTE_UTC` で変えられる）は次のとおり:
 > 15:00 KEV / 15:05 OSV / 15:10 DEPSCAN / 15:30 コミット監視 / 15:40 CODESCAN / 15:45 外形監視 /
 > 15:50 リポジトリ設定の監査 / 15:55 RUNTIME / 15:58 IMAGEWATCH / 16:00 GitHubアラート / 16:05 例外の期限確認 / 16:10 DEPSOPS /
-> 16:25 削除済みリポジトリ掃除 / 16:40 登録済み他ユーザー向け実行・PROJSYNC（GitHub Projects への追加）/
+> 16:25 削除済みリポジトリ掃除 / 16:35 DB のバックアップ（送信先を設定した場合）/ 16:40 登録済み他ユーザー向け実行・PROJSYNC（GitHub Projects への追加）/
 > 16:50 API キー等の更新期限の通知 / 16:55 MCP トークンの期限前通知 / 17:00 OAuth の掃除（JST 0:00〜2:00）/
 > 毎週月曜 00:00 対応状況（SLA）の週次まとめ。
 > GitHub Actions の単一 cron（KEV〜DEPSOPSのみ）は、ネットワーク障害等で APScheduler が不発火だった

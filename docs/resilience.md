@@ -101,5 +101,5 @@ GitHub Actions（`resilience-drill-reminder.yml`）が、毎年 1 月・7 月の
 
 - 死活監視・Issue 起票: pi-watcher（そのリポジトリの `docs/claude-watch-spec.md` の対象表）
 - ロールバック・デプロイ: `docs/deployment.md`
-- 防御の対応状況（Neon のバックアップ）: `docs/security-hardening.md`
+- 防御の対応状況（DB のバックアップを含む）: `docs/security-hardening.md`
 - 攻撃試行の記録: Caddy のアクセスログ（`.claude/skills/deployment-ops/SKILL.md`、Issue #588）

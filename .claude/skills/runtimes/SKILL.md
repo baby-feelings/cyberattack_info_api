@@ -16,7 +16,7 @@ description: 言語・実行環境のバージョン監視（RUNTIME。Issue #37
 |---|---|
 | `detector.py` | ファイルのパスと内容 → 使っている言語・実行環境（純粋な変換。HTTP・DB に触れない） |
 | `eol_client.py` | 最新版・サポート期限の取得（endoflife.date と Flutter 公式の `releases_linux.json`） |
-| `enums.py` | 状態（`RuntimeState`。定義順が対応の急ぐ順＝一覧の並び順）と通知の種類（`RuntimeAlertKind`）。文字列を直書きしない |
+| `enums.py` | 言語・実行環境の識別子と表示名（`Runtime`）、状態（`RuntimeState`。定義順が対応の急ぐ順＝一覧の並び順）と通知の種類（`RuntimeAlertKind`）。文字列を直書きしない |
 | `status.py` | 使っている版の状態の判定（純粋。日付は引数） |
 | `repository.py` | 永続化（`runtime_releases` の upsert、`repo_runtimes` のリポジトリ単位の全置換） |
 | `crawler.py` | 毎日のジョブ（`CrawlJob`。種別 `RUNTIME`。成功を Slack へ流さず、変化があったときだけ`alerts`で通知） |
