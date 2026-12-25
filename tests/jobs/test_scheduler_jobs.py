@@ -5,10 +5,13 @@
 """
 from unittest.mock import MagicMock
 
+from pydantic import SecretStr
+
 from app.codescan.crawler import fetch_and_scan_code
 from app.core.config import Settings, settings
 from app.depscan.scan.crawler import fetch_and_scan_dependencies
 from app.depsops.runner import run_dependabot_ops
+from app.jobs.db_backup.job import run_db_backup
 from app.jobs.repo_cleanup import run_repo_cleanup
 from app.jobs.scheduler_jobs import ScheduledJob, build_scheduled_jobs, register_jobs
 from app.jobs.secret_expiry import run_secret_expiry_notice
@@ -95,6 +98,20 @@ class TestBuildScheduledJobs:
         assert days.pop("sla_digest") == settings.SLA_DIGEST_DAY_OF_WEEK
         assert all(day is None for day in days.values())
 
+    def test_db_backup_is_not_registered_without_upload_url(self, monkeypatch):
+        monkeypatch.setattr(settings, "DB_BACKUP_UPLOAD_URL", SecretStr(""))
+
+        assert "db_backup" not in {j.job_id for j in build_scheduled_jobs()}
+
+    def test_db_backup_is_registered_with_upload_url(self, monkeypatch):
+        monkeypatch.setattr(
+            settings, "DB_BACKUP_UPLOAD_URL", SecretStr("https://h.example.com/o/"))
+
+        jobs = {j.job_id: j for j in build_scheduled_jobs()}
+
+        assert (jobs["db_backup"].func, jobs["db_backup"].force) == (run_db_backup, True)
+        assert _default_utc("DB_BACKUP_") == (16, 35)
+
     def test_job_ids_are_unique(self):
         ids = [j.job_id for j in build_scheduled_jobs()]
         assert len(ids) == len(set(ids))
@@ -131,7 +148,7 @@ class TestDefaultSchedule:
         # 毎日のジョブはすべて UTC 15:00〜17:59（JST 0:00〜2:59）に収まる。週次の SLA は除く
         prefixes = [
             "", "OSV_", "DEPSCAN_", "CODESCAN_", "RUNTIME_", "DEPSOPS_", "REPO_CLEANUP_",
-            "USER_CRAWL_", "MCP_EXPIRY_NOTICE_", "OAUTH_CLEANUP_", "GHALERT_", "PROJSYNC_",
+            "DB_BACKUP_", "USER_CRAWL_", "MCP_EXPIRY_NOTICE_", "OAUTH_CLEANUP_", "GHALERT_", "PROJSYNC_",
             "REPOAUDIT_", "SECRET_EXPIRY_", "COMMITWATCH_", "EXTMON_", "EXCEPTION_",
         ]
         for prefix in prefixes:

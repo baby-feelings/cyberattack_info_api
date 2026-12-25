@@ -20,6 +20,7 @@ from app.core.config import settings
 from app.core.types import CrawlerType
 from app.depscan.scan.crawler import fetch_and_scan_dependencies
 from app.depsops.runner import run_dependabot_ops
+from app.jobs.db_backup.job import run_db_backup
 from app.jobs.repo_cleanup import run_repo_cleanup
 from app.jobs.secret_expiry import run_secret_expiry_notice
 from app.jobs.user_crawl_runner import run_user_crawls_for_all_accounts
@@ -192,10 +193,24 @@ def _housekeeping_jobs() -> list[ScheduledJob]:
     ]
 
 
+def _backup_jobs() -> list[ScheduledJob]:
+    """DB のバックアップ。送信先が未設定の環境（開発など）では、登録しない（Issue #787）。"""
+    if not settings.DB_BACKUP_UPLOAD_URL.get_secret_value():
+        logger.info("DB backup is disabled (DB_BACKUP_UPLOAD_URL is not set)")
+        return []
+    return [
+        ScheduledJob(
+            "db_backup", CrawlerType.DBBACKUP, run_db_backup,
+            settings.DB_BACKUP_CRON_HOUR_UTC, settings.DB_BACKUP_CRON_MINUTE_UTC,
+            force=True,
+        ),
+    ]
+
+
 def build_scheduled_jobs() -> list[ScheduledJob]:
     """登録するジョブの一覧（実行順の目安: KEV/OSV → DEPSCAN → CODESCAN → DEPSOPS →
     削除済みリポジトリの掃除 → 登録ユーザー向け）。"""
-    return [*_collection_jobs(), *_posture_jobs(), *_housekeeping_jobs()]
+    return [*_collection_jobs(), *_posture_jobs(), *_housekeeping_jobs(), *_backup_jobs()]
 
 
 def register_jobs(job_scheduler: BackgroundScheduler, jobs: list[ScheduledJob]) -> None:
