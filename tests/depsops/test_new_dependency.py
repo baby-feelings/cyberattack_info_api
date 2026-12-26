@@ -114,3 +114,12 @@ def test_reason_fails_closed_on_unparsed_lockfile():
     assert "解析できない" in reason
     assert "yarn.lock" in reason
     fetch.assert_not_called()
+
+
+def test_find_added_packages_reads_pip_compile_output_with_a_free_name():
+    """DEPSCAN が読む pip-compile の出力は、自動マージの判定でも読む。"""
+    files = {("tool-cli.txt", "BASE"): "a==1\n", ("tool-cli.txt", "HEAD"): "a==2\nevil==0.1\n"}
+    with patch("app.depsops.new_dependency.file_text_at", side_effect=_fake_file_text(files)), \
+         patch.object(GitHubRepo, "tree", return_value=["tool-cli.in", "tool-cli.txt"]):
+        result = find_added_packages(GitHubRepo("u", "r", "t"), ["tool-cli.txt"], _DETAIL)
+    assert result == ["PyPI/evil"]

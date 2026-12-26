@@ -20,6 +20,7 @@ from sqlalchemy.orm import Session
 from app.auth.account_store import get_webhook_for_user
 from app.core.database import SessionLocal
 from app.core.db_utils import as_utc, now_utc
+from app.core.runner.crawler_runner import CrawlCounters
 from app.core.runner.user_scan import UserScanJob
 from app.core.types import CrawlerType
 from app.depscan.inventory import RepoDependencyRepository
@@ -143,9 +144,12 @@ class DepscanUserScan(UserScanJob):
             with self.guard("file GitHub issues"):
                 file_github_issues(new_snapshots, self.token)
 
+        # 読めなかったリポジトリがあれば、完了とはしない（次のログインで再実行する）
+        counters = CrawlCounters(skipped=collected.failed_repos)
+        incomplete = counters.incomplete_message()
         _set_user_scan_status(
-            db, self.username, ScanStatus.DONE,
-            started_at=self.started_at, repos_scanned=repos_scanned,
+            db, self.username, ScanStatus.ERROR if incomplete else ScanStatus.DONE,
+            started_at=self.started_at, repos_scanned=repos_scanned, error_message=incomplete,
         )
         logger.info(
             "=== %s completed: repos=%d, new=%d ===", self.tag, repos_scanned, new_count,

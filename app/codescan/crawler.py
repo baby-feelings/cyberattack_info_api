@@ -127,7 +127,9 @@ def _run_codescan_body(
 
         failed_tools = failed_tools_of(records)
         result = repository.sync(full_name, records, failed_tools)
-        if not failed_tools:
+        if failed_tools:
+            counters.skipped.add(full_name)
+        else:
             fully_scanned.add(full_name)
         counters.inserted += result.inserted
         counters.deleted += result.resolved

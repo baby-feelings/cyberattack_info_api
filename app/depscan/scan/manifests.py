@@ -34,7 +34,7 @@ class CollectedDependencies:
 
 def discover_manifests(repo: GitHubRepo, default_branch: str) -> dict[str, str]:
     """リポジトリ内の対応ロックファイル（サブディレクトリ含む）を `{パス: 形式}` で返す。"""
-    return find_manifests(repo.tree(default_branch))
+    return find_manifests(repo.tree(default_branch, require_complete=True))
 
 
 def _read_repo(repo: GitHubRepo, default_branch: str) -> list[tuple[DepKey, str]]:
