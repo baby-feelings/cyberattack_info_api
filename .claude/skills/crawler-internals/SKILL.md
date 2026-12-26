@@ -97,6 +97,9 @@ crawler_typeに関わらず常に管理者（`GITHUB_USERNAME`）自身の登録
 2 つのルーター（`kev/router.py` / `osv/router.py`）から共通利用する。
 
 ## クローラー実行の共通オーケストレーション（crawler_runner.py）
+調べられなかったリポジトリは、本体処理が `counters.skipped` に足す（DEPSCAN・CODESCAN・RUNTIME）。
+1件でもあれば、実行は `error` として記録・通知し、成功の通知は出さない（`after_success` は呼ぶ。
+保存できた分の通知・起票は行う）。次の補完の起動は、重複とみなさず再実行する。
 KEV/OSV/DEPSCAN/CODESCAN/DEPSOPS の各エントリポイントが個別に持っていた「重複実行スキップ →
 started_at計測 → DBセッション生成 → 本体処理 → crawler_logs記録 → Slack通知 → DBセッション
 クローズ」という定型処理を、`app.core.runner.crawler_runner.CrawlJob`（Template Method の抽象クラス）に

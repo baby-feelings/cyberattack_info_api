@@ -10,6 +10,7 @@ os.environ.setdefault("ENVIRONMENT", "development")
 from app.core.database import SessionLocal  # noqa: E402
 from app.depscan.issues.issue_management import close_resolved_repo_issues  # noqa: E402
 from app.depscan.models import DependencyFinding  # noqa: E402
+from app.depscan.scan.manifests import CollectedDependencies  # noqa: E402
 from app.posture.finding_exceptions.issue_sync import (  # noqa: E402
     is_admin_repo,
     refile_issues,
@@ -294,7 +295,7 @@ class TestCrawlersSkipExceptedNewFindings:
         job = DepscanCrawlJob()
         counters = MagicMock()
         with patch("app.depscan.scan.crawler.collect_dependencies",
-                   return_value=({}, 1, {"u/app": "private"})), \
+                   return_value=CollectedDependencies({}, {"u/app": "private"})), \
              patch("app.depscan.scan.crawler.RepoDependencyRepository"), \
              patch("app.depscan.scan.crawler.build_findings", return_value=records), \
              patch("app.depscan.scan.crawler.apply_reachability"), \

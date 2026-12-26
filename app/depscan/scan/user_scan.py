@@ -123,12 +123,16 @@ class DepscanUserScan(UserScanJob):
     def execute(self, db: Session) -> None:
         _set_user_scan_status(db, self.username, ScanStatus.RUNNING, started_at=self.started_at)
 
-        dep_to_repos, repos_scanned, repo_visibility = collect_dependencies(self.token)
+        collected = collect_dependencies(self.token)
+        dep_to_repos, repo_visibility = collected.dependencies, collected.visibility
+        repos_scanned = len(collected.scanned_repos)
         # 依存の全量（SBOM・横断検索用）の保存失敗はスキャン全体を失敗させない
         with self.guard("save dependency inventory"):
-            RepoDependencyRepository(db).replace(dep_to_repos, repo_visibility)
+            RepoDependencyRepository(db).replace(dep_to_repos, collected.scanned_repos)
         records = build_findings(dep_to_repos, repo_visibility)
-        result = DependencyFindingRepository(db).sync(records, repo_owner_prefix=self.username)
+        result = DependencyFindingRepository(db).sync(
+            records, repo_owner_prefix=self.username, keep_repos=collected.failed_repos,
+        )
         new_count, new_snapshots = result.inserted, result.new_snapshots
 
         # Slack通知・GitHub Issue起票は、本人が通知を有効にして登録している場合のみ

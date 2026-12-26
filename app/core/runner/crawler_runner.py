@@ -17,7 +17,7 @@ Slack 通知 → DB セッションクローズ」という定型処理を `Craw
 import logging
 from abc import ABC, abstractmethod
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import timedelta
 
 from sqlalchemy.orm import Session
@@ -80,6 +80,15 @@ class CrawlCounters:
     inserted: int = 0
     updated: int = 0
     deleted: int = 0
+    # 調べられなかったリポジトリ。あれば、その実行は失敗として記録・通知する
+    skipped: set[str] = field(default_factory=set)
+
+    def incomplete_message(self) -> str | None:
+        """一部を調べられなかったときの説明（すべて調べられたら None）。"""
+        if not self.skipped:
+            return None
+        names = ", ".join(sorted(self.skipped))
+        return f"調べられなかったリポジトリがあります（前回の結果を残しています）: {names}"
 
     def as_tuple(self) -> tuple[int, int, int]:
         return self.inserted, self.updated, self.deleted
@@ -104,6 +113,9 @@ class CrawlJob(ABC):
 
     def after_success(self, counters: CrawlCounters) -> None:
         """成功後の通知。既定は KEV/OSV 共通の Slack 成功通知。"""
+        # 調べられなかったものがある実行は、エラーで知らせ済み。成功とは知らせない
+        if counters.skipped:
+            return
         notify_success(self.crawler_type, counters.inserted, counters.updated, counters.deleted)
 
     def result(self, counters: CrawlCounters) -> tuple[int, ...]:
@@ -142,15 +154,19 @@ class CrawlJob(ABC):
                 "%s crawler completed: inserted=%d, updated=%d, deleted=%d",
                 crawler_type, counters.inserted, counters.updated, counters.deleted,
             )
+            incomplete = counters.incomplete_message()
             write_crawler_log(
                 crawler_type=crawler_type,
-                status=CrawlStatus.SUCCESS,
+                status=CrawlStatus.ERROR if incomplete else CrawlStatus.SUCCESS,
                 started_at=started_at,
                 finished_at=now_utc(),
                 inserted=counters.inserted,
                 updated=counters.updated,
                 deleted=counters.deleted,
+                error_message=incomplete,
             )
+            if incomplete:
+                notify_error(crawler_type, incomplete)
         except Exception as exc:
             logger.error("%s crawler failed: %s", crawler_type, exc, exc_info=True)
             write_crawler_log(

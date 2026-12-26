@@ -15,6 +15,7 @@ _NOW = datetime.now(UTC)
 _REPO = "app.core.github.repo.GitHubRepo"
 
 from app.depscan.scan.crawler import fetch_and_scan_dependencies  # noqa: E402
+from app.depscan.scan.manifests import CollectedDependencies  # noqa: E402
 
 
 class TestFetchAndScanDependenciesDeduplication:
@@ -51,7 +52,7 @@ class TestFetchAndScanDependenciesDeduplication:
         db_session.commit()
 
         with patch(
-            "app.depscan.scan.crawler.collect_dependencies", return_value=({}, 0, {}),
+            "app.depscan.scan.crawler.collect_dependencies", return_value=CollectedDependencies(),
         ), patch(
             "app.depscan.scan.crawler.build_findings", return_value=[],
         ), patch("app.core.runner.crawler_runner.SessionLocal", return_value=db_session), \
@@ -68,8 +69,9 @@ class TestFetchAndScanDependencies:
     def test_success_path(self, db_session):
         with patch(
             "app.depscan.scan.crawler.collect_dependencies",
-            return_value=(
-                {("PyPI", "pkg", "1.0.0"): [("u/r", "requirements.txt")]}, 1, {"u/r": "public"},
+            return_value=CollectedDependencies(
+                {("PyPI", "pkg", "1.0.0"): [("u/r", "requirements.txt")]},
+                {"u/r": "public"},
             ),
         ), patch(
             "app.depscan.scan.crawler.build_findings",
@@ -94,7 +96,7 @@ class TestFetchAndScanDependencies:
     def test_delete_failure_does_not_fail_crawler(self, db_session):
         """保持期間超過の削除（delete_old_resolved）が失敗してもクローラー全体はエラーにならないこと。"""
         with patch(
-            "app.depscan.scan.crawler.collect_dependencies", return_value=({}, 0, {}),
+            "app.depscan.scan.crawler.collect_dependencies", return_value=CollectedDependencies(),
         ), patch(
             "app.depscan.scan.crawler.build_findings", return_value=[],
         ), patch("app.core.runner.crawler_runner.SessionLocal", return_value=db_session), \
@@ -125,7 +127,10 @@ class TestFetchAndScanDependencies:
 class TestInventorySaved:
     """依存の全量（SBOM用）がスキャンごとに保存されること。"""
 
-    _DEPS = ({("PyPI", "pkg", "1.0.0"): [("u/r", "requirements.txt")]}, 1, {"u/r": "public"})
+    _DEPS = CollectedDependencies(
+        {("PyPI", "pkg", "1.0.0"): [("u/r", "requirements.txt")]},
+        {"u/r": "public"},
+    )
 
     def _run(self, db_session):
         with patch("app.depscan.scan.crawler.collect_dependencies", return_value=self._DEPS), \
@@ -178,7 +183,10 @@ class TestInventorySaved:
 class TestUnmatchedKevCandidates:
     """Issue #695: OSV が依存に紐付けない KEV 勧告の候補を、スキャンごとに管理者へ知らせる。"""
 
-    _DEPS = ({("npm", "vite", "8.3.4"): [("u/r", "package-lock.json")]}, 1, {"u/r": "public"})
+    _DEPS = CollectedDependencies(
+        {("npm", "vite", "8.3.4"): [("u/r", "package-lock.json")]},
+        {"u/r": "public"},
+    )
     _RECORD = {
         "repo_full_name": "u/r", "ecosystem": "npm", "package_name": "vite",
         "installed_version": "8.3.4", "osv_id": "GHSA-001", "severity": "HIGH",

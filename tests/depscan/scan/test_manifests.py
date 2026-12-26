@@ -8,6 +8,7 @@ os.environ.setdefault("API_KEY", "test-api-key-for-pytest")
 os.environ.setdefault("ENVIRONMENT", "development")
 
 import httpx  # noqa: E402
+import pytest  # noqa: E402
 
 from app.core.github.repo import GitHubRepo  # noqa: E402
 
@@ -26,14 +27,15 @@ class TestDiscoverManifests:
             return_value=["requirements.txt", "app/main.py", "dashboard/package-lock.json"],
         ):
             manifests = discover_manifests(GitHubRepo("owner", "repo", "token"), "main")
-        assert manifests == ["requirements.txt", "dashboard/package-lock.json"]
+        assert list(manifests) == ["requirements.txt", "dashboard/package-lock.json"]
 
-    def test_http_error_returns_empty(self):
+    def test_http_error_is_raised(self):
+        """読めなかったことを、依存が無いことと区別する。"""
         with patch(
             f"{_REPO}.tree",
             side_effect=httpx.HTTPStatusError("500", request=MagicMock(), response=MagicMock()),
-        ):
-            assert discover_manifests(GitHubRepo("owner", "repo", "token"), "main") == []
+        ), pytest.raises(httpx.HTTPStatusError):
+            discover_manifests(GitHubRepo("owner", "repo", "token"), "main")
 
 
 class TestCollectDependencies:
@@ -41,20 +43,24 @@ class TestCollectDependencies:
         repos = [{"full_name": "u/repo1", "default_branch": "main"}]
         with patch("app.depscan.scan.manifests.list_target_repos", return_value=repos), \
              patch(
-                 "app.depscan.scan.manifests.discover_manifests", return_value=["requirements.txt"],
+                 "app.depscan.scan.manifests.discover_manifests",
+                 return_value={"requirements.txt": "requirements.txt"},
              ), \
              patch(f"{_REPO}.file_content", return_value="fastapi==0.115.6\n"):
-            dep_to_repos, repos_scanned, repo_visibility = collect_dependencies("token")
+            result = collect_dependencies("token")
 
-        assert repos_scanned == 1
-        assert dep_to_repos[("PyPI", "fastapi", "0.115.6")] == [("u/repo1", "requirements.txt")]
-        assert repo_visibility == {"u/repo1": "public"}
+        assert result.scanned_repos == {"u/repo1"}
+        assert result.dependencies[("PyPI", "fastapi", "0.115.6")] == [
+            ("u/repo1", "requirements.txt"),
+        ]
+        assert result.visibility == {"u/repo1": "public"}
 
-    def test_fetch_failure_skips_file(self):
+    def test_fetch_failure_marks_the_repo_as_failed(self):
         repos = [{"full_name": "u/repo1", "default_branch": "main"}]
         with patch("app.depscan.scan.manifests.list_target_repos", return_value=repos), \
              patch(
-                 "app.depscan.scan.manifests.discover_manifests", return_value=["requirements.txt"],
+                 "app.depscan.scan.manifests.discover_manifests",
+                 return_value={"requirements.txt": "requirements.txt"},
              ), \
              patch(
                  f"{_REPO}.file_content",
@@ -62,9 +68,9 @@ class TestCollectDependencies:
                      "404", request=MagicMock(), response=MagicMock()
                  ),
              ):
-            dep_to_repos, repos_scanned, repo_visibility = collect_dependencies("token")
-        assert dep_to_repos == {}
-        assert repos_scanned == 1
+            result = collect_dependencies("token")
+        assert result.dependencies == {}
+        assert result.failed_repos == {"u/repo1"}
 
     def test_repo_visibility_derived_from_private_field(self):
         """Issue #131: GitHub APIの"private"フィールドからrepo_visibilityを導出すること。"""
@@ -73,6 +79,6 @@ class TestCollectDependencies:
             {"full_name": "u/private-repo", "default_branch": "main", "private": True},
         ]
         with patch("app.depscan.scan.manifests.list_target_repos", return_value=repos), \
-             patch("app.depscan.scan.manifests.discover_manifests", return_value=[]):
-            _, _, repo_visibility = collect_dependencies("token")
+             patch("app.depscan.scan.manifests.discover_manifests", return_value={}):
+            repo_visibility = collect_dependencies("token").visibility
         assert repo_visibility == {"u/public-repo": "public", "u/private-repo": "private"}

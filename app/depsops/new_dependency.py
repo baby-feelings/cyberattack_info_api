@@ -7,7 +7,7 @@
 from typing import Any
 
 from app.core.github.repo import GitHubRepo
-from app.core.manifest_parsers import LOCKFILE_FILENAMES, parse_manifest
+from app.core.manifest_parsers import manifest_kind, parse_manifest
 from app.depsops.github_client import file_text_at, list_pull_request_files
 
 
@@ -45,7 +45,7 @@ def find_added_packages(repo: GitHubRepo, paths: list[str], detail: dict[str, An
     added: set[str] = set()
     for path in paths:
         filename = path.rsplit("/", 1)[-1]
-        if filename not in LOCKFILE_FILENAMES:
+        if manifest_kind(filename) is None:
             continue
         added.update(added_packages(
             filename,
