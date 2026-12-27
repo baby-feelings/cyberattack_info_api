@@ -97,7 +97,8 @@ def _register_alert_tools(mcp: FastMCP) -> None:
         """GitHub のセキュリティアラート（secret scanning・Dependabot alerts・code scanning）。
 
         secret は、履歴に残ったシークレットと有効性（値そのものは含まれない）。取得できない項目
-        （機能が無効・権限不足）は unavailable に示す。resolved=True で、解決済みも。
+        （機能が無効・権限不足）は unavailable に示す（not_applicable=true は、非公開の有料機能を
+        使っていないだけで、不具合ではない）。resolved=True で、解決済みも。
         MCP トークンが必要。
         """
         return await RestGateway(ctx).get("/api/github-alerts", {

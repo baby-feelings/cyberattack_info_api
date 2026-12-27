@@ -374,7 +374,7 @@
     }
   },
   "list_github_alerts": {
-    "description": "GitHub のセキュリティアラート（secret scanning・Dependabot alerts・code scanning）。\n\nsecret は、履歴に残ったシークレットと有効性（値そのものは含まれない）。取得できない項目\n（機能が無効・権限不足）は unavailable に示す。resolved=True で、解決済みも。\nMCP トークンが必要。\n",
+    "description": "GitHub のセキュリティアラート（secret scanning・Dependabot alerts・code scanning）。\n\nsecret は、履歴に残ったシークレットと有効性（値そのものは含まれない）。取得できない項目\n（機能が無効・権限不足）は unavailable に示す（not_applicable=true は、非公開の有料機能を\n使っていないだけで、不具合ではない）。resolved=True で、解決済みも。\nMCP トークンが必要。\n",
     "inputSchema": {
       "properties": {
         "kind": {

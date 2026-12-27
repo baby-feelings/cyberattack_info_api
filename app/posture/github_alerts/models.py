@@ -16,6 +16,11 @@ KINDS = (KIND_SECRET, KIND_DEPENDABOT, KIND_CODE)
 # 取得の状態
 SOURCE_AVAILABLE = "available"      # 取得できた
 SOURCE_UNAVAILABLE = "unavailable"  # 取得できない（機能が無効・権限不足）
+# 非公開リポジトリでは有料の機能で、使っていない（取得できないのが、想定どおり）
+SOURCE_NOT_APPLICABLE = "not_applicable"
+SOURCES_NOT_FETCHED = (SOURCE_UNAVAILABLE, SOURCE_NOT_APPLICABLE)
+# GitHub が非公開リポジトリでは有料にしている種類（Dependabot alerts は、非公開でも無料）
+PAID_ON_PRIVATE_KINDS = frozenset({KIND_SECRET, KIND_CODE})
 
 
 class GithubAlert(Base):

@@ -16,6 +16,7 @@ from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.core.github.accounts import list_target_repos
 from app.core.github.repo import GitHubRepo
+from app.core.github.visibility import RepoVisibility
 from app.core.runner.crawler_runner import CrawlCounters, CrawlJob
 from app.core.types import CrawlerType
 from app.posture.finding_exceptions.matching import snapshot_of
@@ -55,7 +56,11 @@ class _GithubAlertJob(CrawlJob):
                     counters.updated += 1
                     continue
                 if alerts is None:
-                    repository.record_unavailable(kind, repo.full_name, reason or "")
+                    repository.record_unavailable(
+                        kind, repo.full_name, reason or "",
+                        expected=bool(reason and reason.is_expected_for(
+                            kind, RepoVisibility.of(repo_info))),
+                    )
                     counters.updated += 1
                     continue
                 before = db.query(GithubAlert).filter(

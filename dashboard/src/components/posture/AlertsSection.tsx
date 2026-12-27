@@ -40,6 +40,8 @@ function AlertsView({ list }: { list: AlertList }) {
   const kinds = Object.keys(list.countsByKind())
   // シークレットの漏えいが 1 件でも出ているときは、失効の手順書へ辿れるようにする
   const hasSecret = kinds.includes('secret')
+  const failures = list.failures()
+  const skipped = list.notApplicableByRepo()
 
   return (
     <div className="flex flex-col gap-3">
@@ -116,17 +118,31 @@ function AlertsView({ list }: { list: AlertList }) {
         </p>
       )}
 
-      {list.unavailable.length > 0 && (
+      {failures.length > 0 && (
         <div role="region" aria-label={POSTURE_TEXT.alerts.unavailableTitle} className="rounded-ui border border-line bg-line/40 p-3 text-xs text-ink-muted">
           <p className="font-medium text-ink mb-1">{POSTURE_TEXT.alerts.unavailableTitle}</p>
           <ul className="flex flex-col gap-0.5">
-            {list.unavailable.map((u) => (
+            {failures.map((u) => (
               <li key={`${u.kind}-${u.repo_full_name}`}>
                 {u.repo_full_name} — {AlertKind.of(u.kind).label()}: {u.reason ?? POSTURE_TEXT.alerts.unknownReason}
               </li>
             ))}
           </ul>
         </div>
+      )}
+
+      {skipped.length > 0 && (
+        <details aria-label={POSTURE_TEXT.alerts.notApplicableTitle} className="rounded-ui border border-line p-3 text-xs text-ink-muted">
+          <summary className="cursor-pointer">
+            {POSTURE_TEXT.alerts.notApplicableTitle}: {POSTURE_TEXT.alerts.notApplicableCount(skipped.length)}
+          </summary>
+          <p className="mt-2">{POSTURE_TEXT.alerts.notApplicableHint}</p>
+          <ul className="mt-1 flex flex-col gap-0.5">
+            {skipped.map(({ repo, kinds: skippedKinds }) => (
+              <li key={repo}>{repo}（{skippedKinds.map((k) => AlertKind.of(k).label()).join('・')}）</li>
+            ))}
+          </ul>
+        </details>
       )}
     </div>
   )

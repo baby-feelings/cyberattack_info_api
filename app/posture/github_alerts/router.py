@@ -21,7 +21,12 @@ from app.core.findings.operating_status import OperatingQuery, apply_operating_s
 from app.core.findings.owner_scope import owner_prefix
 from app.core.types import CrawlerType
 from app.posture.github_alerts.crawler import fetch_and_store_github_alerts
-from app.posture.github_alerts.models import SOURCE_UNAVAILABLE, GithubAlert, GithubAlertSource
+from app.posture.github_alerts.models import (
+    SOURCE_NOT_APPLICABLE,
+    SOURCES_NOT_FETCHED,
+    GithubAlert,
+    GithubAlertSource,
+)
 from app.posture.github_alerts.repository import dependabot_vs_depscan
 
 router = APIRouter(prefix="/api/github-alerts", tags=["github-alerts"])
@@ -50,6 +55,8 @@ class UnavailableSource(BaseModel):
     kind: str
     repo_full_name: str
     reason: str | None
+    # 非公開リポジトリの有料機能を使っていないだけなら、True（不具合ではない）
+    not_applicable: bool = False
 
 
 class GithubAlertListResponse(BaseModel):
@@ -89,7 +96,7 @@ def list_github_alerts(
     query = db.query(GithubAlert).filter(_owned(forced_owner, GithubAlert.repo_full_name))
     sources = db.query(GithubAlertSource).filter(
         _owned(forced_owner, GithubAlertSource.repo_full_name),
-        GithubAlertSource.status == SOURCE_UNAVAILABLE,
+        GithubAlertSource.status.in_(SOURCES_NOT_FETCHED),
     )
     # 運用状態（取得不可の項目にも同じ絞り込みを適用する）
     query = apply_operating_status(query, GithubAlert.repo_full_name, operating)
@@ -114,7 +121,10 @@ def list_github_alerts(
             ) for r in rows
         ],
         unavailable=[
-            UnavailableSource(kind=s.kind, repo_full_name=s.repo_full_name, reason=s.reason)
+            UnavailableSource(
+                kind=s.kind, repo_full_name=s.repo_full_name, reason=s.reason,
+                not_applicable=s.status == SOURCE_NOT_APPLICABLE,
+            )
             for s in sources.order_by(GithubAlertSource.repo_full_name, GithubAlertSource.kind)
         ],
     )
