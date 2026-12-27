@@ -32,7 +32,7 @@ jobs:
     # 使い捨ての DB（このジョブの間だけ存在する）。パスワードは CI 内だけの値
     services:
       postgres:
-        image: postgres:16
+        image: postgres:18
         env:
           POSTGRES_PASSWORD: ci-only-password
           POSTGRES_DB: migration_check

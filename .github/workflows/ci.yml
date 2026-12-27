@@ -76,7 +76,7 @@ jobs:
     # SQLite は文字数の上限・タイムゾーン等を検査しないため、本番でだけ起きる不具合を見逃す
     services:
       postgres:
-        image: postgres:16
+        image: postgres:18
         env:
           POSTGRES_PASSWORD: ci-only-password
           POSTGRES_DB: pytest_db

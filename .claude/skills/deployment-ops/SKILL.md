@@ -21,7 +21,7 @@ Vercelのプレビューは`dashboard/vercel.json`の`ignoreCommand`でダッシ
 **`test`（バックエンド、Python 3.13 のみ。本番Dockerfile・`.python-version`と同じ。3.10・3.11は廃止）**
 1. `ruff check app/ tests/` — Linting（`S`=flake8-bandit相当を含む。testsは`S`除外）
 2. `mypy app/ --ignore-missing-imports` — 型チェック
-3. `pytest --cov=app --cov-fail-under=90` — テスト（カバレッジ 90% 未満で失敗）。**PostgreSQL 16**（サービスコンテナ。本番は 18。SQLite は文字数の上限・タイムゾーンを検査しないため）
+3. `pytest --cov=app --cov-fail-under=90` — テスト（カバレッジ 90% 未満で失敗）。**本番と同じ PostgreSQL 18**（サービスコンテナ。SQLite は文字数の上限・タイムゾーンを検査しないため）
 4. `htmlcov/` を Artifact として 30 日間保持
 
 **`dashboard-test`（ダッシュボードのユニットテスト・ビルド）**
@@ -42,7 +42,7 @@ Vercelのプレビューは`dashboard/vercel.json`の`ignoreCommand`でダッシ
 `semgrep-cli.txt`からインストール）を`--error`で実行。導入時の検出は0件で、検出があればPRを失敗にする
 （誤検知は理由付きの`# nosemgrep`）。
 
-**`migration-check.yml`**: `alembic/`・`models.py`等の変更時、使い捨てのPostgreSQL 16で`upgrade head`→
+**`migration-check.yml`**: `alembic/`・`models.py`等の変更時、使い捨てのPostgreSQL 18で`upgrade head`→
 `alembic check`（モデルとのずれ）→`downgrade -1`→再`upgrade head`を実行。テーブル・列を足すPRの不備を
 本番デプロイ前に止める（ローカルでalembicを流せない場合の確認手段にもなる）。
 
