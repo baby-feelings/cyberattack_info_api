@@ -1,7 +1,7 @@
-import type { SlaReport } from '../../api/client'
+import type { SlaReport } from '../../../api/client'
 import { SLA_TEXT, SLA_TH as TH } from './slaConfig'
-import { PromptHeading } from '../shared/PromptHeading'
-import { TONE_CLS } from '../shared/tones'
+import { PromptHeading } from '../../shared/PromptHeading'
+import { TONE_CLS } from '../../shared/tones'
 
 // 影響判断の期限（CRITICAL・KEV）を超えて、解決も例外の登録も無い検知。判断の記録が要るもの
 export function SlaTriageSection({ report }: { report: SlaReport }) {

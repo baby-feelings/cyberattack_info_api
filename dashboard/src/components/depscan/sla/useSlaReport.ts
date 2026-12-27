@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react'
-import { fetchSlaReport, type OperatingStatus } from '../../api/client'
-import { useFetched } from '../../hooks/useFetched'
-import { useReloadKey } from '../../hooks/useReloadKey'
+import { fetchSlaReport, type OperatingStatus } from '../../../api/client'
+import { useFetched } from '../../../hooks/useFetched'
+import { useReloadKey } from '../../../hooks/useReloadKey'
 
 // 対応状況（SLA）の取得と、運用状態の切り替え。画面（SlaPanel）は、結果を描くだけにする
 export function useSlaReport(authToken?: string) {

@@ -2,21 +2,21 @@ import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { RuntimesPanel } from './RuntimesPanel'
-import { fetchCrawlerLogs } from '../../api/crawlerLogs'
+import { fetchCrawlerLogs } from '../../../api/crawlerLogs'
 import {
   fetchRuntimes, fetchRuntimeRepos, fetchRuntimeReleases,
   type RepoRuntimeOut, type RepoRuntimeRepoStat, type RuntimeReleaseOut,
-} from '../../api/client'
+} from '../../../api/client'
 
-vi.mock('../../api/client', async () => {
-  const actual = await vi.importActual<typeof import('../../api/client')>('../../api/client')
+vi.mock('../../../api/client', async () => {
+  const actual = await vi.importActual<typeof import('../../../api/client')>('../../../api/client')
   return {
     ...actual,
     fetchRuntimes: vi.fn(), fetchRuntimeRepos: vi.fn(), fetchRuntimeReleases: vi.fn(),
   }
 })
 // 「最終取得」の実行履歴の取得（LastFetched が直接読み込む）
-vi.mock('../../api/crawlerLogs', () => ({ fetchCrawlerLogs: vi.fn().mockResolvedValue([]) }))
+vi.mock('../../../api/crawlerLogs', () => ({ fetchCrawlerLogs: vi.fn().mockResolvedValue([]) }))
 
 const mockedLogs = vi.mocked(fetchCrawlerLogs)
 const mockedList = vi.mocked(fetchRuntimes)

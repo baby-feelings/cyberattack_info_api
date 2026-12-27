@@ -1,11 +1,11 @@
 import { useCallback, useState } from 'react'
 import {
   fetchRuntimes, fetchRuntimeRepos, fetchRuntimeReleases, type OperatingStatus,
-} from '../../api/client'
-import { useFetched } from '../../hooks/useFetched'
-import { useReloadKey } from '../../hooks/useReloadKey'
+} from '../../../api/client'
+import { useFetched } from '../../../hooks/useFetched'
+import { useReloadKey } from '../../../hooks/useReloadKey'
 import { INITIAL_FILTERS, type Filters } from './runtimesConfig'
-import { useOperatingRepos } from './useOperatingRepos'
+import { useOperatingRepos } from '../useOperatingRepos'
 
 // 言語・実行環境の取得と、絞り込みの状態（画面は、これを読んで描くだけ）
 export function useRuntimes(authToken?: string) {

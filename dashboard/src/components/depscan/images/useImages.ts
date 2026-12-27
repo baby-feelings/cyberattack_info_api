@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useState } from 'react'
-import { fetchImages, type OperatingStatus, type RepoImageOut } from '../../api/client'
-import { useFetched } from '../../hooks/useFetched'
-import { useReloadKey } from '../../hooks/useReloadKey'
+import { fetchImages, type OperatingStatus, type RepoImageOut } from '../../../api/client'
+import { useFetched } from '../../../hooks/useFetched'
+import { useReloadKey } from '../../../hooks/useReloadKey'
 import { TrackedImage } from './TrackedImage'
 
 export interface ImageRepoStat {

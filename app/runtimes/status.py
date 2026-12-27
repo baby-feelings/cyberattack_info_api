@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from datetime import date
 
 from app.core.config import settings
-from app.runtimes.enums import Runtime, RuntimeState
+from app.runtimes.enums import LTS_ONLY_RUNTIMES, Runtime, RuntimeState
 from app.runtimes.models import RuntimeRelease
 
 # サポート終了まで、この日数以内になったら「期限間近」とする
@@ -25,10 +25,6 @@ NEEDS_ACTION_STATES = frozenset(
         RuntimeState.UPDATE_AVAILABLE,
     },
 )
-
-# 公開の直後の系列などを除き、長期サポート（LTS）の系列だけを推奨するもの
-_LTS_ONLY_RUNTIMES = frozenset({Runtime.NODEJS, Runtime.JAVA})
-
 
 @dataclass(frozen=True)
 class RuntimeStatus:
@@ -59,7 +55,7 @@ def recommended_release(
     """
     candidates = [
         r for r in releases
-        if r.runtime == runtime and not r.is_eol and (r.is_lts or runtime not in _LTS_ONLY_RUNTIMES)
+        if r.runtime == runtime and not r.is_eol and (r.is_lts or runtime not in LTS_ONLY_RUNTIMES)
     ]
     settled = [
         r for r in candidates
@@ -68,52 +64,77 @@ def recommended_release(
     return max(settled or candidates, key=lambda r: cycle_key(r.cycle), default=None)
 
 
-def _evaluate_target_sdk(cycle: str, *, pinned: bool) -> RuntimeStatus:
-    """targetSdk は、サポート期限ではなく、公開の要件（最低の API レベル）で判定する。"""
-    required = settings.ANDROID_MIN_TARGET_SDK
-    if not pinned:
-        state = RuntimeState.REFERENCE
-    elif cycle_key(cycle) < (required,):
-        state = RuntimeState.BELOW_REQUIREMENT
-    else:
-        state = RuntimeState.LATEST
-    return RuntimeStatus(
-        state=state, latest_version=None, recommended_cycle=str(required),
-        recommended_version=None, eol_date=None, days_to_eol=None,
-    )
+class PublishRequirementRule:
+    """公開の要件（最低の API レベル）で判定する（targetSdk。サポート期限はない）。"""
+
+    def evaluate(
+        self, runtime: str, cycle: str, *, pinned: bool, releases: list[RuntimeRelease],
+        today: date,
+    ) -> RuntimeStatus:
+        required = settings.ANDROID_MIN_TARGET_SDK
+        if not pinned:
+            state = RuntimeState.REFERENCE
+        elif cycle_key(cycle) < (required,):
+            state = RuntimeState.BELOW_REQUIREMENT
+        else:
+            state = RuntimeState.LATEST
+        return RuntimeStatus(
+            state=state, latest_version=None, recommended_cycle=str(required),
+            recommended_version=None, eol_date=None, days_to_eol=None,
+        )
+
+
+class SupportPeriodRule:
+    """リリース情報のサポート期限と、推奨の系列で判定する。"""
+
+    def evaluate(
+        self, runtime: str, cycle: str, *, pinned: bool, releases: list[RuntimeRelease],
+        today: date,
+    ) -> RuntimeStatus:
+        own = [r for r in releases if r.runtime == runtime]
+        used = next((r for r in own if r.cycle == cycle), None)
+        recommended = recommended_release(runtime, own, today)
+
+        eol_date = used.eol_date if used else None
+        days_to_eol = (eol_date - today).days if eol_date else None
+
+        return RuntimeStatus(
+            state=self._state(cycle, pinned, used, recommended, days_to_eol),
+            latest_version=used.latest_version if used else None,
+            recommended_cycle=recommended.cycle if recommended else None,
+            recommended_version=recommended.latest_version if recommended else None,
+            eol_date=eol_date,
+            days_to_eol=days_to_eol,
+        )
+
+    @staticmethod
+    def _state(
+        cycle: str, pinned: bool, used: RuntimeRelease | None,
+        recommended: RuntimeRelease | None, days_to_eol: int | None,
+    ) -> RuntimeState:
+        if not pinned:
+            return RuntimeState.REFERENCE
+        if used is None:
+            return RuntimeState.UNKNOWN
+        if used.is_eol or (days_to_eol is not None and days_to_eol < 0):
+            return RuntimeState.EOL
+        if days_to_eol is not None and days_to_eol <= EOL_SOON_DAYS:
+            return RuntimeState.EOL_SOON
+        if recommended is not None and cycle_key(recommended.cycle) > cycle_key(cycle):
+            return RuntimeState.UPDATE_AVAILABLE
+        return RuntimeState.LATEST
+
+
+_SUPPORT_PERIOD_RULE = SupportPeriodRule()
+# サポート期限で判定しないもの（ここに無い種類は、サポート期限で判定する）
+_OTHER_RULES: dict[str, PublishRequirementRule] = {
+    Runtime.ANDROID_TARGET_SDK: PublishRequirementRule(),
+}
 
 
 def evaluate(
     runtime: str, cycle: str, *, pinned: bool, releases: list[RuntimeRelease], today: date,
 ) -> RuntimeStatus:
     """使っている版（系列）の状態を判定する。"""
-    if runtime == Runtime.ANDROID_TARGET_SDK:
-        return _evaluate_target_sdk(cycle, pinned=pinned)
-    own = [r for r in releases if r.runtime == runtime]
-    used = next((r for r in own if r.cycle == cycle), None)
-    recommended = recommended_release(runtime, own, today)
-
-    eol_date = used.eol_date if used else None
-    days_to_eol = (eol_date - today).days if eol_date else None
-
-    if not pinned:
-        state = RuntimeState.REFERENCE
-    elif used is None:
-        state = RuntimeState.UNKNOWN
-    elif used.is_eol or (days_to_eol is not None and days_to_eol < 0):
-        state = RuntimeState.EOL
-    elif days_to_eol is not None and days_to_eol <= EOL_SOON_DAYS:
-        state = RuntimeState.EOL_SOON
-    elif recommended is not None and cycle_key(recommended.cycle) > cycle_key(cycle):
-        state = RuntimeState.UPDATE_AVAILABLE
-    else:
-        state = RuntimeState.LATEST
-
-    return RuntimeStatus(
-        state=state,
-        latest_version=used.latest_version if used else None,
-        recommended_cycle=recommended.cycle if recommended else None,
-        recommended_version=recommended.latest_version if recommended else None,
-        eol_date=eol_date,
-        days_to_eol=days_to_eol,
-    )
+    rule = _OTHER_RULES.get(runtime) or _SUPPORT_PERIOD_RULE
+    return rule.evaluate(runtime, cycle, pinned=pinned, releases=releases, today=today)

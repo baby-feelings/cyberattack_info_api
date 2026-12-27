@@ -1,4 +1,5 @@
 """言語・実行環境の監視（RUNTIME）の値の一覧（値は、DB・API に使う文字列）。"""
+from dataclasses import dataclass
 from enum import StrEnum
 
 
@@ -17,28 +18,46 @@ class Runtime(StrEnum):
     POSTGRESQL = "postgresql"  # 本番の DB
 
     @property
+    def spec(self) -> "RuntimeSpec":
+        """この種類の性質（表示名・版の区切り方・推奨の条件・取得元）。"""
+        return _RUNTIME_SPECS[self]
+
+    @property
     def label(self) -> str:
         """画面・通知に出す名前。"""
-        return _RUNTIME_LABELS[self]
+        return self.spec.label
 
 
-_RUNTIME_LABELS = {
-    Runtime.PYTHON: "Python",
-    Runtime.NODEJS: "Node.js",
-    Runtime.FLUTTER: "Flutter",
-    Runtime.DART: "Dart",
-    Runtime.ANDROID_TARGET_SDK: "Android targetSdk",
-    Runtime.GRADLE: "Gradle",
-    Runtime.AGP: "Android Gradle Plugin",
-    Runtime.KOTLIN: "Kotlin",
-    Runtime.JAVA: "Java",
-    Runtime.POSTGRESQL: "PostgreSQL",
+@dataclass(frozen=True)
+class RuntimeSpec:
+    """言語・実行環境 1 種類の性質。種類を足すときは、`Runtime` とここだけを直す
+    （画面の絞り込みの表示名は `runtimesConfig.ts`。一致はテストで確かめる）。
+    """
+
+    label: str
+    major_only: bool = False  # 系列をメジャーの番号だけで区切る（ほかは、メジャー.マイナー）
+    lts_only: bool = False  # 推奨は、長期サポート（LTS）の系列だけ
+    endoflife_product: str | None = None  # endoflife.date の製品名（取得元が別なら None）
+
+
+_RUNTIME_SPECS = {
+    Runtime.PYTHON: RuntimeSpec("Python", endoflife_product="python"),
+    Runtime.NODEJS: RuntimeSpec(
+        "Node.js", major_only=True, lts_only=True, endoflife_product="nodejs"),
+    Runtime.FLUTTER: RuntimeSpec("Flutter"),
+    Runtime.DART: RuntimeSpec("Dart"),
+    Runtime.ANDROID_TARGET_SDK: RuntimeSpec("Android targetSdk", major_only=True),
+    Runtime.GRADLE: RuntimeSpec("Gradle", major_only=True, endoflife_product="gradle"),
+    Runtime.AGP: RuntimeSpec("Android Gradle Plugin"),
+    Runtime.KOTLIN: RuntimeSpec("Kotlin", endoflife_product="kotlin"),
+    Runtime.JAVA: RuntimeSpec(
+        "Java", major_only=True, lts_only=True, endoflife_product="eclipse-temurin"),
+    Runtime.POSTGRESQL: RuntimeSpec(
+        "PostgreSQL", major_only=True, endoflife_product="postgresql"),
 }
 
-# 系列を、メジャーの番号だけで区切るもの（ほかは、メジャー.マイナー）
-MAJOR_ONLY_RUNTIMES = frozenset({
-    Runtime.NODEJS, Runtime.GRADLE, Runtime.JAVA, Runtime.ANDROID_TARGET_SDK, Runtime.POSTGRESQL,
-})
+MAJOR_ONLY_RUNTIMES = frozenset(r for r in Runtime if r.spec.major_only)
+LTS_ONLY_RUNTIMES = frozenset(r for r in Runtime if r.spec.lts_only)
 
 
 def runtime_label(value: str) -> str:

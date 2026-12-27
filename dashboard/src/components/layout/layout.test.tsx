@@ -18,11 +18,11 @@ vi.mock('../shared/GithubLoginGate', () => ({
   ),
 }))
 vi.mock('../DepscanScanView', () => ({ DepscanScanView: () => <div>depscan-scan-view</div> }))
-vi.mock('../depscan/SlaPanel', () => ({ SlaPanel: ({ authToken }: { authToken: string }) => <div>sla-panel {authToken}</div> }))
+vi.mock('../depscan/sla/SlaPanel', () => ({ SlaPanel: ({ authToken }: { authToken: string }) => <div>sla-panel {authToken}</div> }))
 vi.mock('../depscan/DependabotOpsPanel', () => ({ DependabotOpsPanel: () => <div>depsops-panel</div> }))
 vi.mock('../depscan/DependenciesPanel', () => ({ DependenciesPanel: () => <div>deps-panel</div> }))
-vi.mock('../depscan/ImagesPanel', () => ({ ImagesPanel: () => <div>images-panel</div> }))
-vi.mock('../depscan/RuntimesPanel', () => ({ RuntimesPanel: () => <div>runtimes-panel</div> }))
+vi.mock('../depscan/images/ImagesPanel', () => ({ ImagesPanel: () => <div>images-panel</div> }))
+vi.mock('../depscan/runtimes/RuntimesPanel', () => ({ RuntimesPanel: () => <div>runtimes-panel</div> }))
 vi.mock('../posture/AlertsTab', () => ({
   AlertsTab: ({ kinds }: { kinds: string[] }) => <div>alerts-tab {kinds.join(',')}</div>,
 }))

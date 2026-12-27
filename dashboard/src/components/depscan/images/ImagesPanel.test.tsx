@@ -3,13 +3,13 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { ImagesPanel } from './ImagesPanel'
 import { IMAGES_TEXT, IMAGE_STATE_BADGE, RUNNING_STATE_BADGE } from './imagesConfig'
-import { fetchImages, type RepoImageOut } from '../../api/client'
+import { fetchImages, type RepoImageOut } from '../../../api/client'
 
-vi.mock('../../api/client', async () => ({
-  ...await vi.importActual<typeof import('../../api/client')>('../../api/client'),
+vi.mock('../../../api/client', async () => ({
+  ...await vi.importActual<typeof import('../../../api/client')>('../../../api/client'),
   fetchImages: vi.fn(),
 }))
-vi.mock('../../api/crawlerLogs', () => ({ fetchCrawlerLogs: vi.fn().mockResolvedValue([]) }))
+vi.mock('../../../api/crawlerLogs', () => ({ fetchCrawlerLogs: vi.fn().mockResolvedValue([]) }))
 
 const mocked = vi.mocked(fetchImages)
 

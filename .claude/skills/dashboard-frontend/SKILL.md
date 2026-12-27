@@ -93,7 +93,9 @@ jsdom 上でホバーをシミュレートしてもテストから呼び出さ�
 
 `DepscanPanel`/`OsvPanel`は、データ取得・ポーリング・フィルタ状態管理のロジックをそれぞれ
 `components/depscan/useDepscanData.ts`・`components/osv/useOsvData.ts`（カスタムフック）に
-抽出済み。Panel本体はUIレンダリングに専念する。
+抽出済み。Panel本体はUIレンダリングに専念する。ページ番号は`shared/usePaging.ts`（条件を変える関数を
+`resettingPage`で包むと、1ページ目に戻る）。`components/depscan/`の Docker イメージ・言語・対応状況は、
+`images/`・`runtimes/`・`sla/`に分けている。
 新しいクロールの完了の確認は`hooks/useNewCrawlNotice.ts`、`DepscanGroupRow`のバッジは`DepscanBadges.tsx`、
 開いたときのCVEの一覧は`DepscanGroupDetail.tsx`にある。
 

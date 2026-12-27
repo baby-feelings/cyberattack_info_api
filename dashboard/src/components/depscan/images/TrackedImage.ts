@@ -1,4 +1,4 @@
-import type { RepoImageOut } from '../../api/client'
+import type { RepoImageOut } from '../../../api/client'
 import { IMAGE_STATE_BADGE, RUNNING_STATE_BADGE } from './imagesConfig'
 
 // 監視している Docker イメージ 1 件。対応が要るかを自分で答える。不変。

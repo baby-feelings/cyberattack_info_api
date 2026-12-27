@@ -1,9 +1,9 @@
 import { Timer } from 'lucide-react'
-import type { SlaReport } from '../../api/client'
-import { EmptyState } from '../shared/VulnPanelParts'
+import type { SlaReport } from '../../../api/client'
+import { EmptyState } from '../../shared/VulnPanelParts'
 import { SLA_TEXT, SLA_TH as TH, mttrText } from './slaConfig'
 import { OverdueBadge } from './SlaParts'
-import { TONE_CLS } from '../shared/tones'
+import { TONE_CLS } from '../../shared/tones'
 
 // 対応状況（SLA）の表（期限超過・重大度別・リポジトリ別）
 export function SlaOverdueTable({ report }: { report: SlaReport }) {

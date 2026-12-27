@@ -26,7 +26,7 @@ const NO_FINDINGS: DependencyFindingOut[] = []
 export function useDepscanData(authToken?: string) {
   // 絞り込み条件とページは、CODESCAN と共通の部品
   const {
-    severity, showExcepted, operating, selectedRepo, page, setPage,
+    severity, showExcepted, operating, selectedRepo, page, setPage, resetPage,
     handleSev, handleOperating, handleRepo, toggleShowExcepted,
   } = useFindingFilters()
   const [owner, setOwner] = useState<string | null>(null)
@@ -94,17 +94,17 @@ export function useDepscanData(authToken?: string) {
 
   function handleOwner(o: string) {
     setOwner(o === 'ALL' ? null : o)
-    setPage(1)
+    resetPage()
   }
 
   function handleSort(sort: DepscanSort) {
     setSortBy(sort)
-    setPage(1)
+    resetPage()
   }
 
   function toggleShowResolved() {
     setShowResolved(v => !v)
-    setPage(1)
+    resetPage()
   }
 
   const totalPages = Math.ceil(groups.length / PER_PAGE)
