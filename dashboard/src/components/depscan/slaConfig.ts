@@ -4,8 +4,8 @@ import { LOAD_FAILED } from '../shared/messages'
 export const SLA_TEXT = {
   label: '対応状況',
   description:
-    '検知から解決までの日数と、重要度ごとの対応期限（SLA）を超えている検知です。'
-    + 'LOW・重要度不明は期限がありません。CISA KEV に掲載された検知は、重要度によらず期限が短くなります。',
+    '解決までの日数と、対応期限（SLA）の超過です。'
+    + 'LOW・不明は期限なし。CISA KEV 掲載は短い期限になります。',
   loadFailed: LOAD_FAILED,
   summaryLabel: '対応状況の概要',
   noMttr: '—',

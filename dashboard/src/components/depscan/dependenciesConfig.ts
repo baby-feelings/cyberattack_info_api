@@ -32,8 +32,7 @@ export const INITIAL_FILTERS: Filters = {
 export const DEPENDENCIES_TEXT = {
   label: '依存パッケージ',
   intro:
-    '各アプリが使っている依存パッケージの一覧です。左でアプリを選ぶと、そのアプリが使っている依存を見られます。 '
-    + '新しい脆弱性が公表されたときは、パッケージ名で検索して、影響を受けるアプリと版を確認できます。',
+    '各アプリの依存パッケージです。パッケージ名で検索すると、使っているアプリと版が分かります。',
   packageName: 'パッケージ名（部分一致）',
   packagePlaceholder: '例: undici',
   version: 'バージョン（完全一致）',

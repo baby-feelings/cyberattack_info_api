@@ -19,13 +19,13 @@ export const TAB_TEXT = {
   },
   dependencies: {
     label: '依存ライブラリ',
-    title: '依存ライブラリ — 脆弱性・対応状況・言語のサポート期限',
-    subtitle: 'GitHub上の自作リポジトリの依存関係を OSV と照合し、悪意あるパッケージ・言語のサポート期限・対応状況・Dependabot も監視',
+    title: '依存ライブラリ — 脆弱性と版の監視',
+    subtitle: '自作リポジトリの依存ライブラリ・言語・Docker イメージを監視',
     login: 'ログインすると、あなた自身が所有する GitHub リポジトリの依存ライブラリ脆弱性を表示します',
     scan: {
       label: '検知',
       title: 'DEPSCAN — 自作アプリの依存ライブラリ脆弱性',
-      subtitle: 'GitHub上の自作リポジトリの依存関係を OSV と照合し、悪意あるパッケージ・言語のサポート期限・対応状況も監視',
+      subtitle: '依存ライブラリを OSV と照合（悪意あるパッケージを含む）',
     },
     sla: { label: '対応状況' },
     depsops: { label: 'Dependabot運用' },
@@ -35,28 +35,28 @@ export const TAB_TEXT = {
     alerts: {
       label: 'アラート',
       title: '依存ライブラリのアラート — Dependabot',
-      subtitle: 'GitHub が検知した、依存ライブラリのセキュリティアラート',
+      subtitle: 'GitHub が検知した依存ライブラリのアラート',
     },
   },
   code: {
     label: 'コードと設定',
-    title: 'コードと設定 — コードの診断・GitHub のアラート・リポジトリ設定の監査',
-    subtitle: 'GitHub上の自作リポジトリのソースコード・設定を診断し、GitHub のセキュリティアラートとリポジトリ設定の監査も確認',
+    title: 'コードと設定 — 診断と監査',
+    subtitle: '自作リポジトリのコード診断・GitHub のアラート・設定の監査',
     login: 'ログインすると、自アプリのコード・設定の診断結果と、GitHub のアラート・リポジトリ設定の監査を閲覧できます',
     scan: {
       label: '検知',
       title: 'CODESCAN — 自アプリのコード脆弱性診断',
-      subtitle: 'GitHub上の自作リポジトリのソースコードを静的解析し、GitHub Actions・Firebase・Dockerの設定も診断',
+      subtitle: 'コードと、GitHub Actions・Firebase・Docker の設定を診断',
     },
     alerts: {
       label: 'アラート',
       title: 'コードのアラート — コードスキャン・シークレット',
-      subtitle: 'GitHub が検知した、コードの脆弱性と、漏えいしたシークレットのアラート',
+      subtitle: 'GitHub が検知した脆弱性と、漏えいしたシークレット',
     },
     audit: {
       label: '設定の監査',
       title: 'リポジトリ設定の監査',
-      subtitle: 'リポジトリ × 点検項目。項目を押すと、詳細と直し方が出ます',
+      subtitle: '自作リポジトリの GitHub の設定を点検',
     },
   },
   ops: {
@@ -67,7 +67,7 @@ export const TAB_TEXT = {
     sites: {
       label: '外形監視',
       title: '運用 — 公開サイトの外形監視',
-      subtitle: '公開サイトの TLS 証明書の期限・セキュリティヘッダー・露出ファイルなどを監視（本人所有のリポジトリ）',
+      subtitle: '証明書の期限・セキュリティヘッダー・露出ファイルなどを監視',
     },
     probes: {
       label: '攻撃試行',

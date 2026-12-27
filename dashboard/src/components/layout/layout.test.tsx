@@ -123,7 +123,7 @@ describe('TabPanel', () => {
     expect(panel).toHaveAttribute('id', 'tabpanel-dependencies')
     expect(panel).toHaveAttribute('aria-labelledby', 'tab-dependencies')
     expect(screen.getByRole('heading', { name: /DEPSCAN/ })).toBeInTheDocument()
-    expect(screen.getByText(/OSV と照合し、悪意あるパッケージ/)).toBeInTheDocument()
+    expect(screen.getByText(/OSV と照合（悪意あるパッケージ/)).toBeInTheDocument()
     expect(screen.getByText('depscan-scan-view')).toBeInTheDocument()
   })
 

@@ -2,10 +2,10 @@
 
 export const PROBES_TEXT = {
   title: '攻撃試行（探りアクセス）',
-  description: 'Caddy のアクセスログから、無差別 bot の探り（.env・wp-login など）を日別に集計（UTC。管理者のみ）',
+  description: 'bot の探り（.env・wp-login など）の日別集計（UTC・管理者のみ）',
   reload: '攻撃試行を再読み込み',
   adminOnly: 'この画面は、管理者だけが見られます',
-  empty: 'まだ集計がありません。ログがたまると、毎時、更新されます',
+  empty: 'まだ集計がありません（1 日 4 回集計します）',
   loadError: '攻撃試行の集計を取得できませんでした',
   okHitWarning: '探りに 200（成功）を返した日があります。そのパスのファイル・設定を確認してください',
   summary: { probes: '直近の探り（件）', total: '全アクセス（件）', okHits: '200 を返した探り（件）' },

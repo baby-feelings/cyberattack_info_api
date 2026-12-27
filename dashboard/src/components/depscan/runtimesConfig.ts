@@ -47,8 +47,7 @@ export const RECOMMEND_MIN_AGE_DAYS = 180
 export const RUNTIMES_TEXT = {
   label: '言語・実行環境',
   intro:
-    '各アプリが使っている Python・Node.js・Flutter・Dart の版と、サポート期限です。 '
-    + 'サポートが終わった版には、セキュリティ修正が提供されません。左でアプリを選ぶと、そのアプリの設定を見られます。',
+    'Python・Node.js・Flutter・Dart の版とサポート期限です。終了した版には、セキュリティ修正が出ません。',
   language: '言語',
   all: 'すべて',
   needsActionOnly: '更新が必要なものだけ',

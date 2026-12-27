@@ -27,10 +27,8 @@ export const RUNNING_STATE_BADGE: Record<RunningState, ImageBadge & { showsTag?:
 export const IMAGES_TEXT = {
   label: 'Docker イメージ',
   intro:
-    'アプリの compose ファイルと Dockerfile に書かれた Docker イメージの版と、セキュリティ修正を含む新しい版の有無です。 '
-    + 'ファイルに書かれた版で判定するため、デプロイ前でも「問題なし」になります。 '
-    + 'サーバーが報告するアプリは、稼働中の版との違いを「稼働中」の列に出します。 '
-    + 'Slack と Issue で知らせるのは、運用中のアプリだけです。',
+    '「状態」は compose・Dockerfile に書いた版の判定、「稼働中」はサーバーの実物との比較です。'
+    + '通知は運用中のアプリだけです。',
   needsActionOnly: '対応が必要なものだけ',
   failed: LOAD_FAILED,
   emptyNeedsAction: '対応が必要な Docker イメージはありません',

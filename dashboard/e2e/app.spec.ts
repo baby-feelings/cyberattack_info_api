@@ -7,7 +7,7 @@ scenario('APP-01', '初期表示でヘッダー・概要タブ・フッターが
   // 最初のタブは「概要」
   await expect(page.getByRole('tab', { name: '概要', exact: true })).toHaveAttribute('aria-selected', 'true')
   await expect(page.getByRole('heading', { name: /概要 — いま対応が必要なもの/ })).toBeVisible()
-  await expect(page.getByText('毎日 JST 00:00〜00:55 に自動更新')).toBeVisible()
+  await expect(page.getByText('毎日 JST 0〜2 時に自動更新')).toBeVisible()
 })
 
 scenario('APP-02', '5つのタブが切り替わり対応するタブパネルが表示される', async ({ page }) => {

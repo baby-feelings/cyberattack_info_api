@@ -16,7 +16,7 @@ export const OSV_TEXT = {
   empty: '該当する OSV 脆弱性はありません',
   tableLabel: 'OSV 脆弱性一覧',
   columns: {
-    severity: '深刻度', osvId: 'OSV ID', ecosystem: 'エコシステム', package: 'パッケージ',
+    severity: '重要度', osvId: 'OSV ID', ecosystem: 'エコシステム', package: 'パッケージ',
     summary: '概要', modified: '更新日',
   },
 } as const

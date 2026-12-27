@@ -41,7 +41,7 @@ scenario('SET-03', 'ログイン済みで既存の登録URLが読み込まれる
 
   const dialog = page.getByRole('dialog', { name: '設定' })
   await expect(dialog.getByLabel('Slack Incoming Webhook URL')).toHaveValue(WEBHOOK)
-  await expect(dialog.getByText(/octocat さん自身のGitHubリポジトリ/)).toBeVisible()
+  await expect(dialog.getByText(/octocat さんのリポジトリの検知結果/)).toBeVisible()
   await expect(dialog.getByRole('button', { name: '登録解除' })).toBeVisible()
   expect(api.requestsTo('/auth/notification-settings')[0].headers['authorization'])
     .toBe('Bearer test-session-token')

@@ -37,7 +37,7 @@ scenario('COD-02', 'ログイン済みで一覧・統計・注記が表示され
   await expect(page.getByText('件が対応必要（重大）')).toBeVisible()
   await expect(page.getByText(`未解決 ${open.length} 件のうち`)).toBeVisible()
   // CVSSがベストエフォート推定であることの注記
-  await expect(page.getByText(/ベストエフォート推定値/)).toBeVisible()
+  await expect(page.getByText(/重要度と CWE からの推定値/)).toBeVisible()
   // グラフは最初から表示されている
   await expect(page.getByText('リポジトリ別件数（未解決）')).toBeVisible()
   await expect(page.locator('.recharts-wrapper').first()).toBeVisible()
