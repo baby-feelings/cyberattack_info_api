@@ -1,11 +1,12 @@
 """言語・実行環境のバージョンの通知の判定と、送信済みの記録（RUNTIME）。
 
 毎日の実行（`crawler`）の終わりに呼ばれ、**変化があったときだけ**、管理者の Slack に知らせる。
-毎日同じ内容を送ると、見なくなるため。通知は、言語・系列ごとの、次の3種類。
+毎日同じ内容を送ると、見なくなるため。通知は、言語・系列ごとの、次の種類。
 
 - `new_release`: 新しい系列が公開された（公開から `NEW_RELEASE_WINDOW_DAYS` 日以内）
 - `eol_soon`: 使っている系列のサポート終了が、`EOL_SOON_DAYS` 日以内になった
 - `eol`: 使っている系列のサポートが終了した
+- `below_requirement`: targetSdk が、公開の要件に満たない
 
 `eol_soon`・`eol` は、運用中のアプリが、版を固定して使っているものだけが対象（下限の指定は、
 実際に動いている版とは限らないため）。`new_release` は、その言語を使うアプリがあるときだけ。
@@ -21,10 +22,11 @@ from typing import Any
 
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
 from app.core.database import SessionLocal
 from app.core.db_utils import now_utc
 from app.runtimes.browse import list_runtimes
-from app.runtimes.enums import RuntimeAlertKind, RuntimeState, runtime_label
+from app.runtimes.enums import Runtime, RuntimeAlertKind, RuntimeState, runtime_label
 from app.runtimes.filters import RuntimeFilter
 from app.runtimes.models import RuntimeAlert, RuntimeRelease
 from app.runtimes.notifier import notify_runtime_alerts
@@ -66,8 +68,14 @@ class RuntimeAlertItem:
 
     @property
     def key(self) -> str:
-        """送信済みかを見分けるキー（例: `eol_soon:python:3.11`）。"""
-        return f"{self.kind}:{self.runtime}:{self.cycle}"
+        """送信済みかを見分けるキー（例: `eol_soon:python:3.11`）。
+
+        要件に満たない通知は、必要な値も含める（要件が上がったら、もう一度知らせる）。
+        """
+        key = f"{self.kind}:{self.runtime}:{self.cycle}"
+        if self.kind == RuntimeAlertKind.BELOW_REQUIREMENT:
+            key = f"{key}:{self.recommended_cycle}"
+        return key
 
     def as_dict(self) -> dict[str, Any]:
         """通知の本文を作る側（`core.notifications`）へ渡す辞書。core は、この型を知らない。"""
@@ -121,6 +129,20 @@ def _support_alerts(usage: _Usage, releases: Releases, today: date) -> list[Runt
     return alerts
 
 
+def _requirement_alerts(usage: _Usage) -> list[RuntimeAlertItem]:
+    """targetSdk が、公開の要件に満たない。"""
+    return [
+        RuntimeAlertItem(
+            kind=RuntimeAlertKind.BELOW_REQUIREMENT, runtime=runtime, cycle=cycle,
+            latest_version="", eol_date=None, days_to_eol=None, repos=tuple(sorted(repos)),
+            recommended_cycle=str(settings.ANDROID_MIN_TARGET_SDK),
+        )
+        for (runtime, cycle), repos in usage.pinned_repos.items()
+        if runtime == Runtime.ANDROID_TARGET_SDK
+        and usage.states[(runtime, cycle)] == RuntimeState.BELOW_REQUIREMENT
+    ]
+
+
 def _new_release_alerts(
     usage: _Usage, releases: Releases, today: date,
 ) -> list[RuntimeAlertItem]:
@@ -151,7 +173,9 @@ def find_alerts(db: Session, today: date) -> list[RuntimeAlertItem]:
     releases = {(r.runtime, r.cycle): r for r in db.query(RuntimeRelease).all()}
     usage = _Usage.load(db, today)
     alerts = [
-        *_support_alerts(usage, releases, today), *_new_release_alerts(usage, releases, today),
+        *_requirement_alerts(usage),
+        *_support_alerts(usage, releases, today),
+        *_new_release_alerts(usage, releases, today),
     ]
     return sorted(alerts, key=lambda a: (a.kind, a.runtime, a.cycle))
 

@@ -54,6 +54,10 @@ class PostureSettings(BaseSettings):
     # これより古い報告は、当てにしない（報告は 1 日 1 回）
     RUNNING_IMAGE_REPORT_MAX_AGE_HOURS: int = 36
 
+    # Google Play が、公開と更新に要求する最低の targetSdk。引き上げの案内が出たら、手で上げる
+    # （https://developer.android.com/google/play/requirements/target-sdk）
+    ANDROID_MIN_TARGET_SDK: int = 36
+
     @field_validator("RUNNING_IMAGE_REPORT_TOKENS")
     @classmethod
     def _validate_report_tokens(cls, value: SecretStr) -> SecretStr:

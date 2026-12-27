@@ -7,6 +7,7 @@
 from dataclasses import dataclass
 from datetime import date
 
+from app.core.config import settings
 from app.runtimes.enums import Runtime, RuntimeState
 from app.runtimes.models import RuntimeRelease
 
@@ -19,8 +20,14 @@ RECOMMEND_MIN_AGE_DAYS = 180
 
 # 対応が必要な状態（ダッシュボードの「更新が必要なものだけ」・通知の対象）
 NEEDS_ACTION_STATES = frozenset(
-    {RuntimeState.EOL, RuntimeState.EOL_SOON, RuntimeState.UPDATE_AVAILABLE},
+    {
+        RuntimeState.BELOW_REQUIREMENT, RuntimeState.EOL, RuntimeState.EOL_SOON,
+        RuntimeState.UPDATE_AVAILABLE,
+    },
 )
+
+# 公開の直後の系列などを除き、長期サポート（LTS）の系列だけを推奨するもの
+_LTS_ONLY_RUNTIMES = frozenset({Runtime.NODEJS, Runtime.JAVA})
 
 
 @dataclass(frozen=True)
@@ -48,11 +55,11 @@ def recommended_release(
 ) -> RuntimeRelease | None:
     """推奨の系列を返す。サポート中で、公開から十分に経った系列のうち最新のもの。
 
-    Node.js は LTS のみ。公開から十分に経った系列が無いときは、サポート中の最新を返す。
+    Node.js・Java は LTS のみ。公開から十分に経った系列が無いときは、サポート中の最新を返す。
     """
     candidates = [
         r for r in releases
-        if r.runtime == runtime and not r.is_eol and (r.is_lts or runtime != Runtime.NODEJS)
+        if r.runtime == runtime and not r.is_eol and (r.is_lts or runtime not in _LTS_ONLY_RUNTIMES)
     ]
     settled = [
         r for r in candidates
@@ -61,10 +68,27 @@ def recommended_release(
     return max(settled or candidates, key=lambda r: cycle_key(r.cycle), default=None)
 
 
+def _evaluate_target_sdk(cycle: str, *, pinned: bool) -> RuntimeStatus:
+    """targetSdk は、サポート期限ではなく、公開の要件（最低の API レベル）で判定する。"""
+    required = settings.ANDROID_MIN_TARGET_SDK
+    if not pinned:
+        state = RuntimeState.REFERENCE
+    elif cycle_key(cycle) < (required,):
+        state = RuntimeState.BELOW_REQUIREMENT
+    else:
+        state = RuntimeState.LATEST
+    return RuntimeStatus(
+        state=state, latest_version=None, recommended_cycle=str(required),
+        recommended_version=None, eol_date=None, days_to_eol=None,
+    )
+
+
 def evaluate(
     runtime: str, cycle: str, *, pinned: bool, releases: list[RuntimeRelease], today: date,
 ) -> RuntimeStatus:
     """使っている版（系列）の状態を判定する。"""
+    if runtime == Runtime.ANDROID_TARGET_SDK:
+        return _evaluate_target_sdk(cycle, pinned=pinned)
     own = [r for r in releases if r.runtime == runtime]
     used = next((r for r in own if r.cycle == cycle), None)
     recommended = recommended_release(runtime, own, today)
