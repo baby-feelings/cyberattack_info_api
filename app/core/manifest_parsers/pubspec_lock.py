@@ -2,17 +2,17 @@
 import yaml
 
 from app.core.ecosystem import Ecosystem
-from app.core.manifest_parsers.base import DependencyRef
+from app.core.manifest_parsers.base import DependencyRef, ManifestParseError
 
 
 def parse_pubspec_lock(content: str) -> list[DependencyRef]:
     try:
         data = yaml.safe_load(content)
-    except yaml.YAMLError:
-        return []
+    except yaml.YAMLError as exc:
+        raise ManifestParseError(f"parse error: {exc}") from exc
 
     if not isinstance(data, dict):
-        return []
+        raise ManifestParseError("the top level is not a mapping")
 
     packages = data.get("packages")
     if not isinstance(packages, dict):

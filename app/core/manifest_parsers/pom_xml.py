@@ -7,7 +7,7 @@ Maven はロックファイルを持たないため pom.xml を直接パース�
 from defusedxml import ElementTree as ET
 
 from app.core.ecosystem import Ecosystem
-from app.core.manifest_parsers.base import DependencyRef
+from app.core.manifest_parsers.base import DependencyRef, ManifestParseError
 
 
 def _local_tag(elem: object) -> str:
@@ -39,8 +39,8 @@ def _dependency_ref(dependency: object) -> DependencyRef | None:
 def parse_pom_xml(content: str) -> list[DependencyRef]:
     try:
         root = ET.fromstring(content)
-    except ET.ParseError:
-        return []
+    except ET.ParseError as exc:
+        raise ManifestParseError(f"parse error: {exc}") from exc
 
     refs = (_dependency_ref(e) for e in root.iter() if _local_tag(e) == "dependency")
     return [ref for ref in refs if ref is not None]

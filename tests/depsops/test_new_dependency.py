@@ -123,3 +123,18 @@ def test_find_added_packages_reads_pip_compile_output_with_a_free_name():
          patch.object(GitHubRepo, "tree", return_value=["tool-cli.in", "tool-cli.txt"]):
         result = find_added_packages(GitHubRepo("u", "r", "t"), ["tool-cli.txt"], _DETAIL)
     assert result == ["PyPI/evil"]
+
+
+def test_a_broken_lockfile_needs_review():
+    """壊れたロックファイルは、新規パッケージなしと扱わない。"""
+    files = {("package-lock.json", "BASE"): "{}", ("package-lock.json", "HEAD"): "<<<<<<< x"}
+    with patch("app.depsops.new_dependency.list_pull_request_files",
+               return_value=["package-lock.json"]), \
+         patch("app.depsops.new_dependency.file_text_at", side_effect=_fake_file_text(files)):
+        reason = new_dependency_reason(GitHubRepo("u", "r", "t"), 5, _DETAIL)
+    assert "package-lock.json" in reason
+
+
+def test_a_newly_added_json_lockfile_is_not_broken():
+    """前のコミットに無いファイル（空文字）は、壊れているのではなく、依存なし。"""
+    assert added_packages("package-lock.json", "", '{"packages": {}}') == []

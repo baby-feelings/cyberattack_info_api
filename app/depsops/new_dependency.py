@@ -7,12 +7,20 @@
 from typing import Any
 
 from app.core.github.repo import GitHubRepo
-from app.core.manifest_parsers import find_manifests, manifest_kind, parse_manifest
+from app.core.manifest_parsers import (
+    ManifestParseError,
+    find_manifests,
+    manifest_kind,
+    parse_manifest,
+)
 from app.depsops.github_client import file_text_at, list_pull_request_files
 
 
 def _package_keys(filename: str, content: str) -> set[str]:
     """ロックファイルのパッケージ名の集合（`エコシステム/名前`。版は含めない）。"""
+    # そのコミットにファイルが無い場合は空文字列になる（壊れているのではない）
+    if not content:
+        return set()
     return {f"{dep.ecosystem}/{dep.name}" for dep in parse_manifest(filename, content)}
 
 
@@ -57,11 +65,12 @@ def find_added_packages(repo: GitHubRepo, paths: list[str], detail: dict[str, An
     head_sha = detail["head"]["sha"]
     added: set[str] = set()
     for path, kind in _changed_manifests(repo, paths, head_sha).items():
-        added.update(added_packages(
-            kind,
-            file_text_at(repo, path, base_sha),
-            file_text_at(repo, path, head_sha),
-        ))
+        before = file_text_at(repo, path, base_sha)
+        after = file_text_at(repo, path, head_sha)
+        try:
+            added.update(added_packages(kind, before, after))
+        except ManifestParseError as exc:
+            raise ManifestParseError(f"{path}: {exc}") from exc
     return sorted(added)
 
 
@@ -83,7 +92,11 @@ def new_dependency_reason(repo: GitHubRepo, number: int, detail: dict[str, Any])
         reasons.append(
             f"解析できないロックファイルの変更を含む（手動レビュー）: {_format_list(unparsed)}",
         )
-    added = find_added_packages(repo, paths, detail)
-    if added:
-        reasons.append(f"新規パッケージの追加を含む（手動レビュー）: {_format_list(added)}")
+    try:
+        added = find_added_packages(repo, paths, detail)
+    except ManifestParseError as exc:
+        reasons.append(f"ロックファイルを解析できない（手動レビュー）: {exc}")
+    else:
+        if added:
+            reasons.append(f"新規パッケージの追加を含む（手動レビュー）: {_format_list(added)}")
     return " / ".join(reasons) or None

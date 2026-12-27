@@ -7,7 +7,7 @@ import httpx
 from app.core.github.accounts import list_target_repos
 from app.core.github.repo import GitHubRepo
 from app.core.github.visibility import RepoVisibility
-from app.core.manifest_parsers import find_manifests, parse_manifest
+from app.core.manifest_parsers import ManifestParseError, find_manifests, parse_manifest
 
 logger = logging.getLogger(__name__)
 
@@ -45,11 +45,15 @@ def _read_repo(repo: GitHubRepo, default_branch: str) -> list[tuple[DepKey, str]
             "DEPSCAN: %s: %d manifest(s) found: %s",
             repo.full_name, len(manifests), list(manifests),
         )
-    return [
-        ((ref.ecosystem, ref.name, ref.version), path)
-        for path, kind in manifests.items()
-        for ref in parse_manifest(kind, repo.file_content(path))
-    ]
+    found: list[tuple[DepKey, str]] = []
+    for path, kind in manifests.items():
+        content = repo.file_content(path)
+        try:
+            refs = parse_manifest(kind, content)
+        except ManifestParseError as exc:
+            raise ManifestParseError(f"{path}: {exc}") from exc
+        found.extend(((ref.ecosystem, ref.name, ref.version), path) for ref in refs)
+    return found
 
 
 def collect_dependencies(token: str) -> CollectedDependencies:

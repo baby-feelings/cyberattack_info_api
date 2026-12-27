@@ -49,6 +49,8 @@ Contents: Read-only + **Issues: Write** 推奨）を使用する。
 読むファイルは `app.core.manifest_parsers.find_manifests` が選ぶ。10エコシステムのロックファイル名
 （`PARSERS` のキー）に加え、`requirements-*.txt`（`-dev` など）と、同じ名前の `.in` が隣にある `.txt`
 （pip-compile の出力。`semgrep-cli.txt` など）を requirements として読む。版を `==` で固定した行だけが対象。
+壊れていて解析できないファイルは `ManifestParseError`（`ValueError` の派生）になり、「依存なし」とは
+扱わない（DEPSCAN は読めなかったリポジトリ、DEPSOPS の自動マージの判定は要確認にする）。
 
 ## OSVに`fixed`が無く`last_affected`だけの脆弱性は、レジストリの最新版で修正版を補う
 OSVは影響範囲の上限（`last_affected`）しか載せない脆弱性があり（例: accelerateの

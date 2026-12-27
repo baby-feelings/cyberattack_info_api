@@ -98,3 +98,11 @@ class TestUserScanIncomplete:
         scan = db_session.query(UserScan).filter_by(username="u").one()
         assert scan.status == "error"
         assert "u/broken" in scan.error_message
+
+
+class TestBrokenLockfile:
+    def test_a_broken_lockfile_marks_the_repo_as_failed(self):
+        with patch(f"{_MANIFESTS}.list_target_repos", return_value=[{"full_name": "u/bad"}]), \
+             patch(f"{_REPO}.tree", return_value=["package-lock.json"]), \
+             patch(f"{_REPO}.file_content", return_value="{"):
+            assert collect_dependencies("token").failed_repos == {"u/bad"}

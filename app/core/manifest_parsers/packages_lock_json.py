@@ -3,17 +3,12 @@
 `dotnet restore --use-lock-file` で生成される形式。
 ターゲットフレームワークごとにネストした "dependencies" から解決済みバージョンを抽出する。
 """
-import json
-
 from app.core.ecosystem import Ecosystem
-from app.core.manifest_parsers.base import DependencyRef
+from app.core.manifest_parsers.base import DependencyRef, load_json_object
 
 
 def parse_packages_lock_json(content: str) -> list[DependencyRef]:
-    try:
-        data = json.loads(content)
-    except json.JSONDecodeError:
-        return []
+    data = load_json_object(content)
 
     dependencies = data.get("dependencies")
     if not isinstance(dependencies, dict):

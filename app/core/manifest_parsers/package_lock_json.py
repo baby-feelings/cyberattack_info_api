@@ -2,17 +2,12 @@
 
 npm v7+ の lockfileVersion 2/3 形式（"packages" オブジェクト）に対応する。
 """
-import json
-
 from app.core.ecosystem import Ecosystem
-from app.core.manifest_parsers.base import DependencyRef
+from app.core.manifest_parsers.base import DependencyRef, load_json_object
 
 
 def parse_package_lock_json(content: str) -> list[DependencyRef]:
-    try:
-        data = json.loads(content)
-    except json.JSONDecodeError:
-        return []
+    data = load_json_object(content)
 
     refs: list[DependencyRef] = []
     packages = data.get("packages")
