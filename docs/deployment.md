@@ -9,7 +9,7 @@ Infrastructure（OCI）のCompute VM（Always Free、Ampere A1）上でDocker Co
 ## Step 1: Neon で PostgreSQL を作成
 
 1. [Neon](https://neon.tech) でアカウント作成・プロジェクト作成
-2. **Project name:** `cyberattack-info-api`、**Postgres version:** `16`、**Region:** `Singapore`
+2. **Project name:** `cyberattack-info-api`、**Postgres version:** `18`（`Dockerfile` の `PG_CLIENT_MAJOR` と合わせる）、**Region:** `Singapore`
 3. 接続文字列（`postgresql://...`）をコピー
 
 ## Step 2: OCI で Compute インスタンスを作成
@@ -97,11 +97,20 @@ IMAGEWATCH は、設定ファイルの宣言に加えて、サーバーが報告
 挙動が変わる変更をデプロイする前に、稼働中のイメージへタグを付けて残しておく（2026-10-26、Python 3.13 化で実施）:
 
 ```bash
-ssh -i <鍵> <ユーザー>@<OCIのIP> "docker tag $(docker inspect cyberattack-api-prod --format '{{.Image}}') cyberattack-api-prod:rollback-<メモ>"
+ssh -i <鍵> <ユーザー>@<OCIのIP> 'docker tag $(docker inspect cyberattack-api-prod --format "{{.Image}}") cyberattack-api-prod:rollback-<メモ>'
 ```
 
-戻すときは、`deploy/docker-compose.yml` の `api-prod` の `build:` を `image: cyberattack-api-prod:rollback-<メモ>` に置き換えて
-`docker compose up -d api-prod`。安定稼働を確認できたら `docker rmi cyberattack-api-prod:rollback-<メモ>` で消す。
+戻すときは、`docker-compose.yml` は書き換えず、サーバーの `deploy/` で `image:` だけを上書きするファイルを足して起動する
+（2026-12-27 の演習で確認。切り替え・戻しとも、`/health` が 200 になるまで約 20 秒）:
+
+```bash
+printf 'services:\n  api-prod:\n    image: cyberattack-api-prod:rollback-<メモ>\n' > /tmp/rollback.yml
+docker compose -f docker-compose.yml -f /tmp/rollback.yml up -d --no-deps --no-build api-prod
+# 通常の構成（最新のイメージ）へ戻す
+docker compose up -d --no-deps --no-build api-prod
+```
+
+安定稼働を確認できたら `docker rmi cyberattack-api-prod:rollback-<メモ>` で消す。
 デプロイ後は、Python のバージョン（`docker exec cyberattack-api-prod python --version`）、`semgrep --version`・`gitleaks version`、
 DEPSCAN・CODESCAN の手動実行（`?force=true`）で、起動とクローラーの動作を確認する。
 
