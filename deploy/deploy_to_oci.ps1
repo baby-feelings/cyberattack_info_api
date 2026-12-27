@@ -80,7 +80,7 @@ Invoke-Checked "$ScpCmd ../alembic.ini ${OciUser}@${OciHost}:${RemoteDir}/"
 Invoke-Checked "$ScpCmd -r ../alembic/* ${OciUser}@${OciHost}:${RemoteDir}/alembic/"
 
 # -- デプロイ設定ファイル (docker-compose.yml, Caddyfile) --
-Invoke-Checked "$ScpCmd ./docker-compose.yml ./Caddyfile ${OciUser}@${OciHost}:${RemoteDir}/deploy/"
+Invoke-Checked "$ScpCmd ./docker-compose.yml ./Caddyfile ./verify_running_images.sh ${OciUser}@${OciHost}:${RemoteDir}/deploy/"
 
 # -- 運用監視: Grafanaのプロビジョニング設定・ダッシュボード定義
 #    (機密情報を含まないためgit管理対象、別の自作アプリと同じ方針) --
@@ -113,6 +113,10 @@ Write-Host "🔄 3. OCI上でコンテナを再ビルドし、最新状態で起
 # Caddy が Let's Encrypt で HTTPS 化する (Vercel からの API 呼び出し・Grafanaアクセスに必須)
 # DB は Neon（マネージドPostgreSQL）を継続利用するため、Postgresコンテナは無い
 Invoke-Checked "$SshCmd ${OciUser}@${OciHost} 'cd $RemoteDir/deploy && docker compose up -d --build api-prod caddy prometheus grafana node-exporter'"
+
+# 宣言したイメージで動いているかを確かめる（版を直しても、作り直されなければ古い版が動き続ける）
+Write-Host "🔎 稼働中のイメージを確認しています..." -ForegroundColor Cyan
+Invoke-Checked "$SshCmd ${OciUser}@${OciHost} 'cd $RemoteDir/deploy && bash verify_running_images.sh'"
 
 Write-Host "🧹 4. 不要になったDockerイメージ・ビルドキャッシュを削除しています..." -ForegroundColor Cyan
 # デプロイ（docker compose build）のたびにビルドキャッシュ・タグなしイメージが蓄積し、

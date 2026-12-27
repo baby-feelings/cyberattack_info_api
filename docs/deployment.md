@@ -69,6 +69,17 @@ API（非 root）が読めるよう、既存のファイルが `600` なら `chm
 `https://<BACKEND_DOMAIN>/health` を最大約1分待って確認し、応答しなければ失敗で終了する
 （以前は docker compose が失敗しても「デプロイ完了」と表示していた）。
 
+### イメージの版を更新するときの完了条件（Issue #793）
+
+`docker-compose.yml` の版を直しただけでは完了にしない。**稼働中の実物を確認して、完了とする。**
+IMAGEWATCH が見るのは設定ファイルの宣言までで、稼働中のコンテナと作り直しの有無は対象外。
+
+- デプロイのスクリプトは、起動の後に `deploy/verify_running_images.sh` を実行し、宣言と違うイメージが
+  動いていれば（または動いていなければ）失敗する
+- デプロイせずに確かめるときは、サーバーの `deploy/` で `bash verify_running_images.sh`
+- `NG` が出たら `docker compose up -d <サービス名>` で作り直し、もう一度確認する
+- 確認した日と結果を、更新の Issue か PR に残す
+
 ### 挙動が変わるデプロイの前に: ロールバック用のタグ
 
 スクリプトは最後に `docker image prune -f` で古いイメージを消すため、Python のバージョン更新など、
