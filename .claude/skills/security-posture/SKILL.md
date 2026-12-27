@@ -277,11 +277,12 @@ Docker イメージの脆弱性は GitHub のアラートに出ないため、�
   （手で閉じた Issue を毎日作り直さない）。Issue は該当するリポジトリに起票し、要更新が0件になると閉じる
 - 空のリポジトリ（コミットが無い。GitHub は 409 を返す）は、失敗ではなく「ファイル0件」として扱う（`GitHubRepo.tree`。ほかの 409 は失敗のまま）
 - 一部の取得に失敗しても、残りは保存・通知し、最後にジョブを失敗にする。取得できなかった製品の行は、前回の判定を残す
-- **限界**: 設定ファイルの版で判断するため、マージ済みで未デプロイの状態は検知できない（稼働中の版の確認は範囲外。デプロイのスクリプトが
-  `deploy/verify_running_images.sh` で確かめる。完了条件は`docs/deployment.md`）。
 - **稼働中の版**: サーバーが `POST /api/images/running` で報告し（鍵が対象の compose を決める）、毎日の
   ジョブが `running.py`（`RunningComparison`）で宣言と比べて `repo_images.running_state` に保存する。
   通知は内容が変わったときだけ（`RunningImageNotifier`）。Issue は作らない。
+  対象は報告するサーバーの compose のイメージだけで、サーバーでビルドするアプリのイメージは比べない。
+  デプロイの直後は`deploy/verify_running_images.sh`でも照合する（完了条件は`docs/deployment.md`）。
+- **限界**: 版の新旧は設定ファイルとリリース情報で判断する。
   リリースノートに書かれない修正と、イメージの中の OS パッケージの脆弱性は対象外
 - **Dependabot との分担**: 更新の PR は Dependabot、公開の翌日までに知らせる安全網は IMAGEWATCH。Dependabot の PR が開いていても起票する
   （週次 + 7日の cooldown で PR が遅れるため。更新をマージすると、次の実行で Issue を閉じる）
