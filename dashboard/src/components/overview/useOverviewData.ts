@@ -4,6 +4,7 @@ import {
   fetchSiteMonitor, fetchSlaReport,
 } from '../../api/client'
 import { ALERT_KIND_GROUPS } from '../posture/postureConfig'
+import { TrackedImage } from '../depscan/TrackedImage'
 import { OverviewMetric } from './OverviewMetric'
 import { OVERVIEW_EOL_STATES, OVERVIEW_METRICS, OVERVIEW_OPERATING, SHARED_METRIC_IDS } from './overviewConfig'
 
@@ -19,9 +20,11 @@ const LOADERS: Record<string, Loader> = {
   'dep-overdue': async (t) => (await fetchSlaReport(t, operating)).summary.overdue,
   'dep-eol': async (t) =>
     (await fetchRuntimes({ operating, authToken: t })).data.filter((r) => OVERVIEW_EOL_STATES.includes(r.state)).length,
-  // 要更新が 0 件でも、確認できていないイメージがある・まだ1件も調べていないときは「正常」とせず、不明にする
+  // 対応が必要なものが 0 件でも、確認できていないイメージがある・まだ1件も調べていないときは「正常」とせず、不明にする
   'dep-images': async (t) => {
-    const { needs_action: needsAction, data } = await fetchImages({ operating, authToken: t })
+    const { data } = await fetchImages({ operating, authToken: t })
+    // 宣言の版が古いものに加えて、稼働中が宣言と違うものも数える
+    const needsAction = TrackedImage.countNeedingAction(data)
     const unchecked = data.length === 0 || data.some((i) => i.state === 'unknown')
     return needsAction === 0 && unchecked ? null : needsAction
   },

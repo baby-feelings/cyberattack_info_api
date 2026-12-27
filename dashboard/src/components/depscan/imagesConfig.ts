@@ -5,20 +5,23 @@ import { LOAD_FAILED } from '../shared/messages'
 
 // Docker イメージの画面の、文言・色（画面は、これを読んで描くだけ）
 
+// 状態の表示。`needsAction` は、件数と「対応が必要なものだけ」の対象にするか
+type ImageBadge = BadgeStyle & { needsAction: boolean }
+
 // 状態の表示（文言と色）。「確認できていない」を「問題なし」と見間違えないよう、別の文言・色にする
-export const IMAGE_STATE_BADGE: Record<ImageState, BadgeStyle> = {
-  outdated: { label: '要更新', cls: TONE_CLS.high },
-  unknown: { label: '確認できていない', cls: TONE_CLS.notice },
-  unmonitored: { label: '監視できない', cls: TONE_CLS.muted },
-  ok: { label: '問題なし', cls: TONE_CLS.accent },
+export const IMAGE_STATE_BADGE: Record<ImageState, ImageBadge> = {
+  outdated: { label: '要更新', cls: TONE_CLS.high, needsAction: true },
+  unknown: { label: '確認できていない', cls: TONE_CLS.notice, needsAction: false },
+  unmonitored: { label: '監視できない', cls: TONE_CLS.muted, needsAction: false },
+  ok: { label: '問題なし', cls: TONE_CLS.accent, needsAction: false },
 }
 
 // 稼働中の状態の表示。`showsTag` は、動いているタグも添えるか（宣言と違うときだけ）
-export const RUNNING_STATE_BADGE: Record<RunningState, BadgeStyle & { showsTag?: boolean }> = {
-  match: { label: '一致', cls: TONE_CLS.accent },
-  mismatch: { label: '版が違う', cls: TONE_CLS.high, showsTag: true },
-  not_running: { label: '動いていない', cls: TONE_CLS.high },
-  stale: { label: '報告なし', cls: TONE_CLS.notice },
+export const RUNNING_STATE_BADGE: Record<RunningState, ImageBadge & { showsTag?: boolean }> = {
+  match: { label: '一致', cls: TONE_CLS.accent, needsAction: false },
+  mismatch: { label: '版が違う', cls: TONE_CLS.high, needsAction: true, showsTag: true },
+  not_running: { label: '動いていない', cls: TONE_CLS.high, needsAction: true },
+  stale: { label: '報告なし', cls: TONE_CLS.notice, needsAction: true },
 }
 
 export const IMAGES_TEXT = {
@@ -28,14 +31,14 @@ export const IMAGES_TEXT = {
     + 'ファイルに書かれた版で判定するため、デプロイ前でも「問題なし」になります。 '
     + 'サーバーが報告するアプリは、稼働中の版との違いを「稼働中」の列に出します。 '
     + 'Slack と Issue で知らせるのは、運用中のアプリだけです。',
-  needsActionOnly: '更新が必要なものだけ',
+  needsActionOnly: '対応が必要なものだけ',
   failed: LOAD_FAILED,
-  emptyNeedsAction: '更新が必要な Docker イメージはありません',
+  emptyNeedsAction: '対応が必要な Docker イメージはありません',
   empty: '確認済みの Docker イメージはありません',
   tableLabel: 'Docker イメージ一覧',
   none: '—',
   cveCount: (count: number) => `${count} 件`,
-  badgeNeedsAction: '更新が必要なイメージの数',
+  badgeNeedsAction: '対応が必要なイメージの数',
   badgeTotal: '使っているイメージの数',
   columns: {
     app: 'アプリ', image: 'イメージ', tag: '使っている版', state: '状態',

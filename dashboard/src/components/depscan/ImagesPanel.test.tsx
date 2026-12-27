@@ -94,6 +94,20 @@ describe('ImagesPanel', () => {
     expect(mocked).toHaveBeenCalledTimes(1)
   })
 
+  it('keeps an image whose running version differs under needs-action', async () => {
+    const user = userEvent.setup()
+    respond([image({ running_state: 'mismatch', running_tag: '2.10.0' }), image({ image: 'redis', tag: '7' })])
+    render(<ImagesPanel />)
+    await table()
+
+    await user.click(screen.getByRole('button', { name: IMAGES_TEXT.needsActionOnly }))
+
+    const rows = within(await table()).getAllByRole('row')
+    expect(rows).toHaveLength(2)
+    expect(rows[1]).toHaveTextContent(RUNNING_STATE_BADGE.mismatch.label)
+    expect(screen.getByTitle(IMAGES_TEXT.badgeNeedsAction)).toHaveTextContent('1')
+  })
+
   it('switches to the apps out of operation and clears the selected app', async () => {
     const user = userEvent.setup()
     render(<ImagesPanel authToken="tok" />)

@@ -2,6 +2,7 @@ import { useCallback, useMemo, useState } from 'react'
 import { fetchImages, type OperatingStatus, type RepoImageOut } from '../../api/client'
 import { useFetched } from '../../hooks/useFetched'
 import { useReloadKey } from '../../hooks/useReloadKey'
+import { TrackedImage } from './TrackedImage'
 
 export interface ImageRepoStat {
   repo: string
@@ -9,15 +10,13 @@ export interface ImageRepoStat {
   needsAction: number
 }
 
-const isOutdated = (item: RepoImageOut) => item.state === 'outdated'
-
 // アプリごとの件数。対応が必要な数が多いアプリを先頭に、同数ならアプリ名順
 function summarize(items: RepoImageOut[]): ImageRepoStat[] {
   const stats = new Map<string, ImageRepoStat>()
   for (const item of items) {
     const stat = stats.get(item.repo_full_name) ?? { repo: item.repo_full_name, total: 0, needsAction: 0 }
     stat.total += 1
-    if (isOutdated(item)) stat.needsAction += 1
+    if (new TrackedImage(item).needsAction) stat.needsAction += 1
     stats.set(item.repo_full_name, stat)
   }
   return [...stats.values()].sort((a, b) => b.needsAction - a.needsAction || a.repo.localeCompare(b.repo))
@@ -36,7 +35,7 @@ export function useImages(authToken?: string) {
   const all = useMemo(() => (error === undefined && data?.data) || [], [data, error])
   const repos = useMemo(() => summarize(all), [all])
   const items = all.filter((item) =>
-    (repo === null || item.repo_full_name === repo) && (!needsActionOnly || isOutdated(item)))
+    (repo === null || item.repo_full_name === repo) && (!needsActionOnly || new TrackedImage(item).needsAction))
 
   function handleOperating(next: OperatingStatus) {
     // 切り替え先に無いアプリを選んだままにしないよう、アプリの選択は外す
