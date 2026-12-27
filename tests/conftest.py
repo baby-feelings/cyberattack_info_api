@@ -69,6 +69,7 @@ def clean_db():
         conn.execute(text("DELETE FROM repo_runtimes"))
         conn.execute(text("DELETE FROM runtime_releases"))
         conn.execute(text("DELETE FROM repo_images"))
+        conn.execute(text("DELETE FROM running_image_reports"))
         conn.execute(text("DELETE FROM runtime_alerts"))
         conn.execute(text("DELETE FROM repo_asset_contexts"))
         conn.execute(text("DELETE FROM depscan_user_scans"))

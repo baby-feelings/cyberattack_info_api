@@ -148,3 +148,30 @@ def test_list_api_returns_the_running_state(client, db_session):
     data = client.get("/api/images", headers=headers).json()["data"]
 
     assert (data[0]["running_state"], data[0]["running_tag"]) == ("mismatch", "1.0")
+
+
+@pytest.mark.parametrize("image", [
+    "caddy:<!channel>", "caddy:1\n2", "caddy:" + "1" * 129, "<https://evil|click>", "caddy :1",
+])
+def test_report_with_a_value_that_is_not_an_image_name_is_rejected(client, db_session, image):
+    response = client.post("/api/images/running", json=_body(image), headers=AUTH)
+
+    assert response.status_code == 422
+    assert db_session.query(RunningImageReport).count() == 0
+
+
+@pytest.mark.parametrize("image", [
+    "caddy:2.11.9-alpine", "ghcr.io/o/app:v1", "localhost:5000/app", "deploy-api",
+    "caddy@sha256:" + "a" * 64, "sha256:" + "b" * 64,
+])
+def test_report_accepts_real_image_names(client, image):
+    assert client.post("/api/images/running", json=_body(image), headers=AUTH).status_code == 204
+
+
+def test_the_notice_escapes_slack_markup():
+    row = _row("caddy", "2.0")
+    row.running_state, row.running_tag = "mismatch", "<!channel>"
+
+    message = RunningImageNotifier([row], []).build_message()
+
+    assert "<!channel>" not in message and "&lt;!channel&gt;" in message

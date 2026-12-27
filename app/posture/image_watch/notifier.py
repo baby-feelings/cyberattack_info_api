@@ -9,7 +9,7 @@ from app.core.notifications.base import (
     overflow_lines,
 )
 from app.core.notifications.dashboard_links import DEPS_IMAGES
-from app.core.notifications.slack import truncate_for_slack
+from app.core.notifications.slack import escape_mrkdwn, truncate_for_slack
 from app.core.types import CrawlerType
 from app.posture.image_watch.models import RepoImage, RunningState
 
@@ -78,9 +78,10 @@ _RUNNING_LABELS = {
 
 
 def _running_line(row: RepoImage) -> str:
-    running = f" → 稼働中 {row.running_tag}" if row.running_tag else ""
+    running = f" → 稼働中 {escape_mrkdwn(row.running_tag)}" if row.running_tag else ""
     label = _RUNNING_LABELS[RunningState(row.running_state or "")]
-    return f"• `{row.repo_full_name}` {row.image}:{row.tag}{running}（{label}）"
+    declared = escape_mrkdwn(f"{row.image}:{row.tag}")
+    return f"• `{row.repo_full_name}` {declared}{running}（{label}）"
 
 
 class RunningImageNotifier(Notifier):

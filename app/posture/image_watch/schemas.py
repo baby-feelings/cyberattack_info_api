@@ -44,14 +44,21 @@ class RepoImageListResponse(BaseModel):
 # 1 回の報告で受け付ける上限（サービスの数と、名前の長さ）
 MAX_REPORTED_SERVICES = 50
 MAX_REPORTED_NAME_LENGTH = 200
+# 受け付ける名前の文字（Docker の参照の書式）。外から来た値を、そのまま保存・通知しないため
+_SERVICE_NAME_PATTERN = r"^[A-Za-z0-9._-]+$"
+_IMAGE_REFERENCE_PATTERN = (
+    r"^(?:[A-Za-z0-9.-]+(?::[0-9]+)?/)?[a-z0-9._/-]+"
+    r"(?::[A-Za-z0-9_][A-Za-z0-9_.-]{0,127})?(?:@sha256:[0-9a-f]{64})?$"
+)
 
 
 class RunningServiceIn(BaseModel):
     """稼働中のサービス 1 つ。"""
 
-    service: str = Field(min_length=1, max_length=MAX_REPORTED_NAME_LENGTH)
+    service: str = Field(max_length=MAX_REPORTED_NAME_LENGTH, pattern=_SERVICE_NAME_PATTERN)
     image: str = Field(
-        min_length=1, max_length=MAX_REPORTED_NAME_LENGTH, description="コンテナのイメージ名",
+        max_length=MAX_REPORTED_NAME_LENGTH, pattern=_IMAGE_REFERENCE_PATTERN,
+        description="コンテナのイメージ名",
     )
 
 

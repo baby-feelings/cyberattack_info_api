@@ -7,6 +7,7 @@
 import logging
 from typing import Any
 
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
@@ -56,7 +57,13 @@ class ImageWatchJob(CrawlJob):
         rows = repository.all()
         counters.inserted = len(rows)
         counters.updated = sum(row.is_outdated for row in rows)
-        self._compare_running(db, repository)
+        try:
+            self._compare_running(db, repository)
+        except (SQLAlchemyError, ValueError) as exc:
+            # 稼働中の照合に失敗しても、ほかの起票・通知は行う
+            db.rollback()
+            logger.exception("IMAGEWATCH: failed to compare running images")
+            failures.append(f"稼働中の照合: {type(exc).__name__}")
         self._report(db, repository, with_issue)
 
         failures.extend(assessor.failures)
