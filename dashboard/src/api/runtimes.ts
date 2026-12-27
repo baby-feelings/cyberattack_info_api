@@ -1,12 +1,12 @@
-// 言語・実行環境のバージョン監視（RUNTIME。Python・Node.js・Flutter・Dart）関連の API クライアント。
+// 言語・実行環境のバージョン監視（RUNTIME。言語・ビルド環境・DB の版）関連の API クライアント。
 // 各アプリが使っている版と、最新版・サポート期限から判定した状態を取得する（バックエンドの /api/runtimes）。
 
 import { apiFetch, type OperatingStatus } from './shared'
 
-// 使っている版の状態。eol=サポート終了 / eol_soon=期限間近 / update_available=新しい系列あり /
+// 使っている版の状態。below_requirement=公開の要件に満たない / eol=サポート終了 / eol_soon=期限間近 / update_available=新しい系列あり /
 // latest=推奨の系列 / reference=下限の指定のため参考 / unknown=リリース情報なし
 export type RuntimeState =
-  | 'eol' | 'eol_soon' | 'update_available' | 'latest' | 'reference' | 'unknown'
+  | 'below_requirement' | 'eol' | 'eol_soon' | 'update_available' | 'latest' | 'reference' | 'unknown'
 
 export interface RepoRuntimeOut {
   repo_full_name: string

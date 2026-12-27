@@ -423,7 +423,7 @@
     }
   },
   "list_runtimes": {
-    "description": "自分のリポジトリが使っている言語・実行環境（Python・Node.js・Flutter・Dart）の版と、状態を返す。\n\n状態は、サポート終了（eol）・期限間近（eol_soon）・新しい系列あり（update_available）など。\nneeds_action=True で、対応が必要なものだけ。repo は \"owner/repo\"。MCP トークンが必要。\n",
+    "description": "自分のリポジトリが使っている言語・ビルド環境・DB の版と、状態を返す。\n\n状態は、サポート終了（eol）・期限間近（eol_soon）・新しい系列あり（update_available）など。\nneeds_action=True で、対応が必要なものだけ。repo は \"owner/repo\"。MCP トークンが必要。\n",
     "inputSchema": {
       "properties": {
         "needs_action": {

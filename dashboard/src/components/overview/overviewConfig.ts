@@ -24,7 +24,7 @@ export interface MetricDefinition {
 export const OVERVIEW_METRICS: MetricDefinition[] = [
   { id: 'dep-open', label: '未解決の脆弱性', group: 'dependency', unit: 'count', target: { tab: 'dependencies', subTab: 'scan' } },
   { id: 'dep-overdue', label: '対応期限を超過', group: 'dependency', unit: 'count', target: { tab: 'dependencies', subTab: 'sla' } },
-  { id: 'dep-eol', label: '言語のサポート期限が間近・終了', group: 'dependency', unit: 'count', target: { tab: 'dependencies', subTab: 'runtimes' } },
+  { id: 'dep-eol', label: '言語の期限切れ間近・要件未満', group: 'dependency', unit: 'count', target: { tab: 'dependencies', subTab: 'runtimes' } },
   { id: 'dep-images', label: '対応が必要な Docker イメージ', group: 'dependency', unit: 'count', target: { tab: 'dependencies', subTab: 'images' } },
   { id: 'dep-alerts', label: 'Dependabot のアラート', group: 'dependency', unit: 'count', target: { tab: 'dependencies', subTab: 'alerts' } },
   { id: 'code-open', label: '未解決の指摘', group: 'code', unit: 'count', target: { tab: 'code', subTab: 'scan' } },
@@ -45,8 +45,8 @@ export const PERCENT_OK_AT = 100
 // 概要の対象。運用停止中のアプリは数えない
 export const OVERVIEW_OPERATING = 'active' as const
 
-// 「サポート期限が間近・終了」として数える、言語の状態
-export const OVERVIEW_EOL_STATES: readonly string[] = ['eol', 'eol_soon']
+// 「サポート期限・公開の要件で対応が必要」として数える状態
+export const OVERVIEW_EOL_STATES: readonly string[] = ['below_requirement', 'eol', 'eol_soon']
 
 export type MetricState = 'ok' | 'warn' | 'unknown'
 

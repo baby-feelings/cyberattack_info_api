@@ -1,12 +1,12 @@
 ---
 name: runtimes
-description: 言語・実行環境のバージョン監視（RUNTIME。Issue #373）の内部設計。設定ファイルからの使用版の検出（Dockerfile・CI・firebase.json 等）・最新版とサポート期限の取得元（endoflife.date・Flutter公式）・状態の判定（eol/eol_soon/update_available）・閲覧API・毎日の実行を扱う。app/runtimes/配下の変更、検出する設定ファイルや言語の追加時に読む。
+description: 言語・実行環境のバージョン監視（RUNTIME。Issue #373）の内部設計。設定ファイルからの使用版の検出（Dockerfile・CI・firebase.json・Gradle 等）と本番 DB の版・最新版とサポート期限の取得元（endoflife.date・Flutter公式）・状態の判定（eol/eol_soon/update_available）・閲覧API・毎日の実行を扱う。app/runtimes/配下の変更、検出する設定ファイルや言語の追加時に読む。
 ---
 
 # RUNTIME 内部実装リファレンス
 
 ## 何をするか
-各リポジトリが使っている言語・実行環境（Python / Node.js / Flutter / Dart）の版を、設定ファイルから
+各リポジトリが使っている言語・実行環境（Python / Node.js / Flutter / Dart / Android のビルド環境 / PostgreSQL）の版を
 検出し、最新版・サポート期限（EOL）と突き合わせる。サポートが切れた版や、新しい版が出たことに早く
 気づくため（Issue #373）。DEPSCAN と同じく、`GITHUB_USERNAME` 配下の全対象リポジトリ
 （`list_target_repos`。fork・archived・`SCAN_EXCLUDE_REPOS` は除外）を、毎日スキャンする。
@@ -14,6 +14,7 @@ description: 言語・実行環境のバージョン監視（RUNTIME。Issue #37
 ## 構成（`app/runtimes/`）
 | ファイル | 役割 |
 |---|---|
+| `database_version.py` | 本番 DB（PostgreSQL）の版の問い合わせ（このプロジェクトのリポジトリの行にする） |
 | `detector.py` | ファイルのパスと内容 → 使っている言語・実行環境（純粋な変換。HTTP・DB に触れない） |
 | `eol_client.py` | 最新版・サポート期限の取得（endoflife.date と Flutter 公式の `releases_linux.json`） |
 | `enums.py` | 言語・実行環境の識別子と表示名（`Runtime`）、状態（`RuntimeState`。定義順が対応の急ぐ順＝一覧の並び順）と通知の種類（`RuntimeAlertKind`）。文字列を直書きしない |
@@ -38,11 +39,16 @@ description: 言語・実行環境のバージョン監視（RUNTIME。Issue #37
 | `package.json` の `engines.node` | Node.js | False（下限） |
 | `pubspec.yaml` の `environment.sdk` / `flutter` | Dart・Flutter | False（下限） |
 | `pyproject.toml` の `requires-python` | Python | False（下限） |
+| `build.gradle(.kts)` の数字の `targetSdk` | Android targetSdk | True |
+| `build.gradle(.kts)` `settings.gradle(.kts)` のプラグインの版 | AGP・Kotlin | True |
+| `gradle-wrapper.properties` の `distributionUrl` | Gradle | True |
+| `.github/workflows/*.yml` の `java-version` | Java | True |
+| 本番 DB の `SHOW server_version` | PostgreSQL | True |
 
 - **`pinned=False`（下限の指定）は、状態を `reference` にして、警告・通知の対象にしない**。`>=22` は
   実際に動いている版ではないため、期限切れ・更新ありと判定すると誤警告になる
-- 版は「系列」にそろえる（`to_cycle`）。Node.js はメジャーのみ（`24`）、Python・Flutter・Dart は
-  メジャー.マイナー（`3.13`）。マイナーが分からないもの（`python:3-slim`、`3.x`）・
+- 版は「系列」にそろえる（`to_cycle`）。`MAJOR_ONLY_RUNTIMES`（Node.js・Gradle・Java・targetSdk・
+  PostgreSQL）はメジャーのみ（`24`）、ほかはメジャー.マイナー（`3.13`）。マイナーが分からないもの（`python:3-slim`、`3.x`）・
   `${{ matrix.x }}`・`lts/*` は読み取れないため検出しない
 - 外部のリポジトリのファイルを読むため、**正規表現は入れ子の量指定子を避け、1行ずつ・長さを切って
   処理する**（ReDoS 対策。`tests/runtimes/test_detector.py::TestRobustness` が検査）
@@ -53,6 +59,10 @@ description: 言語・実行環境のバージョン監視（RUNTIME。Issue #37
 ## 最新版・サポート期限の取得元（`eol_client.py`）
 - **Python・Node.js**: `https://endoflife.date/api/v1/products/{python,nodejs}/`
   （`name`=系列、`latest.name`、`eolFrom`、`isEol`、`isLts`）
+- **Gradle・Kotlin・Java・PostgreSQL**: 同じく endoflife.date（Java は `eclipse-temurin`）
+- **Android Gradle Plugin**: Google Maven の `maven-metadata.xml`（安定版のみ、7 系以降。期限なし）
+- **targetSdk**: 取得元はなく、`ANDROID_MIN_TARGET_SDK`（既定 36）。Google Play の引き上げの
+  案内が出たら、手で上げる
 - **Flutter・Dart**: endoflife.date に載っていないため、Flutter 公式の
   `releases_linux.json`（stable のみ）から系列ごとの最新版を求める。Dart の版は、各 Flutter リリースに
   同梱の `dart_sdk_version`。サポート期限は定められていない（`eol_date=NULL`）。1.x・2.x は保存しない
@@ -63,6 +73,7 @@ description: 言語・実行環境のバージョン監視（RUNTIME。Issue #37
 ## 状態の判定（`status.py`）
 | 状態 | 条件 |
 |---|---|
+| `below_requirement` | targetSdk が `ANDROID_MIN_TARGET_SDK` 未満（画面は「要件未満」） |
 | `eol` | サポート終了（`is_eol`、または `eol_date` が過去） |
 | `eol_soon` | サポート終了まで `EOL_SOON_DAYS`（180）日以内 |
 | `update_available` | 推奨の系列が、使っている系列より新しい |
@@ -73,24 +84,25 @@ description: 言語・実行環境のバージョン監視（RUNTIME。Issue #37
 - **推奨の系列**: サポート中で、**公開から 180 日（`RECOMMEND_MIN_AGE_DAYS`）以上経った**最新。
   公開直後の系列は、ライブラリの対応が追いつかず、使っているリポジトリが全て「更新あり」に
   なって警告が多くなるため。経った系列が無ければ、サポート中の最新。公開日が不明（NULL）なものは
-  経ったものとして扱う。**Node.js は LTS のみ**（偶数の系列。奇数の系列は短命のため）
+  経ったものとして扱う。**Node.js・Java は LTS のみ**（ほかは短命のため）
 - **Slack の「新しい版が公開されました」と、ダッシュボードの「推奨の版」は、別の概念**（Issue #503）。前者は公開から90日以内の新しい系列（例: Flutter 3.50）、後者は公開から180日以上経った系列（例: 3.41）。取り違えないよう、通知に「いまの推奨は X」（`recommended_cycle`）を併記し、モーダルは推奨の欄とは別の行（`NewerSeriesNote`）に、推奨より新しい系列を出す
 - Flutter・Dart の公開日は、系列の**最初**のリリースの日（最新のパッチの日にすると、パッチが
   出るたびに「公開直後」に戻ってしまう）
-- `eol`・`eol_soon`・`update_available` が「対応が必要」（`NEEDS_ACTION_STATES`）。`needs_action=true` の
+- `below_requirement`・`eol`・`eol_soon`・`update_available` が「対応が必要」（`NEEDS_ACTION_STATES`）。`needs_action=true` の
   絞り込みと、リポジトリ別の件数（`/repos`）の対象
 - 状態は DB に保存しない（期限が日々近づくため、保存すると古くなる）。件数が少ない（リポジトリ数×数件）
   ため、条件に合う行を全て取って Python で判定し、絞り込む（DB のページネーションは使わない）
 
 ## Slack 通知（`alerts.py`・`runtimes/notifier.py`）
 毎日の実行の成功後に、**変化があったときだけ**、管理者（`GITHUB_USERNAME`）の Slack に送る。毎日同じ内容を
-送ると見なくなるため。3種類（言語・系列ごと。キーは`<種類>:<言語>:<系列>`、例`eol_soon:python:3.11`）:
+送ると見なくなるため。次の4種類（言語・系列ごと。キーは`<種類>:<言語>:<系列>`、例`eol_soon:python:3.11`）:
 
 | 種類 | 条件 |
 |---|---|
 | `new_release` | 新しい系列が公開された（公開から`NEW_RELEASE_WINDOW_DAYS`=90日以内。その言語を使う運用中のアプリがあるときだけ） |
 | `eol_soon` | 使っている系列のサポート終了が`EOL_SOON_DAYS`=180日以内（運用中のアプリが**版を固定**して使うものだけ） |
 | `eol` | 使っている系列のサポートが終了した（同上） |
+| `below_requirement` | targetSdk が要件未満（キーに必要な値も含め、要件が上がれば再び通知） |
 
 - **送った通知は`runtime_alerts`に記録**し、同じキーは二度と送らない。**送信に失敗したものは記録せず**、
   翌日の実行でもう一度送る
