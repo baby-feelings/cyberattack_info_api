@@ -1,15 +1,10 @@
 """composer.lock（PHP / Packagist）パーサー。"""
-import json
-
 from app.core.ecosystem import Ecosystem
-from app.core.manifest_parsers.base import DependencyRef
+from app.core.manifest_parsers.base import DependencyRef, load_json_object
 
 
 def parse_composer_lock(content: str) -> list[DependencyRef]:
-    try:
-        data = json.loads(content)
-    except json.JSONDecodeError:
-        return []
+    data = load_json_object(content)
 
     refs: list[DependencyRef] = []
     for key in ("packages", "packages-dev"):

@@ -6,7 +6,7 @@
 import re
 from collections.abc import Callable, Iterable
 
-from app.core.manifest_parsers.base import DependencyRef
+from app.core.manifest_parsers.base import DependencyRef, ManifestParseError
 from app.core.manifest_parsers.cargo_lock import parse_cargo_lock
 from app.core.manifest_parsers.composer_lock import parse_composer_lock
 from app.core.manifest_parsers.gemfile_lock import parse_gemfile_lock
@@ -80,14 +80,18 @@ def parse_manifest(filename: str, content: str) -> list[DependencyRef]:
 
     Returns:
         DependencyRef のリスト（未対応ファイルの場合は空リスト）
+
+    Raises:
+        ManifestParseError: ファイルが壊れていて解析できない
     """
     kind = manifest_kind(filename)
     if kind is None:
         return []
-    return PARSERS[kind](content)
+    # 先頭の BOM は、壊れているのではないので取り除く
+    return PARSERS[kind](content.removeprefix("\ufeff"))
 
 
 __all__ = [
-    "DependencyRef", "PARSERS", "LOCKFILE_FILENAMES",
+    "DependencyRef", "ManifestParseError", "PARSERS", "LOCKFILE_FILENAMES",
     "find_manifests", "manifest_kind", "parse_manifest",
 ]

@@ -1,5 +1,12 @@
 """依存ライブラリロックファイルパーサーのユニットテスト（DEPSCAN 機能）。"""
-from app.core.manifest_parsers import PARSERS, DependencyRef, parse_manifest
+import pytest
+
+from app.core.manifest_parsers import (
+    PARSERS,
+    DependencyRef,
+    ManifestParseError,
+    parse_manifest,
+)
 from app.core.manifest_parsers.cargo_lock import parse_cargo_lock
 from app.core.manifest_parsers.composer_lock import parse_composer_lock
 from app.core.manifest_parsers.gemfile_lock import parse_gemfile_lock
@@ -52,7 +59,8 @@ class TestPackageLockJson:
         assert len(refs) == 2
 
     def test_invalid_json_returns_empty(self):
-        assert parse_package_lock_json("not json") == []
+        with pytest.raises(ManifestParseError):
+            parse_package_lock_json("not json")
 
     def test_skips_packages_without_version(self):
         content = """
@@ -93,10 +101,12 @@ packages:
         assert DependencyRef("Pub", "http", "1.2.0") in refs
 
     def test_invalid_yaml_returns_empty(self):
-        assert parse_pubspec_lock("packages: [unclosed") == []
+        with pytest.raises(ManifestParseError):
+            parse_pubspec_lock("packages: [unclosed")
 
     def test_non_mapping_yaml_returns_empty(self):
-        assert parse_pubspec_lock("- just\n- a\n- list\n") == []
+        with pytest.raises(ManifestParseError):
+            parse_pubspec_lock("- just\n- a\n- list\n")
 
     def test_missing_packages_key_returns_empty(self):
         assert parse_pubspec_lock("name: my_app\n") == []
@@ -138,7 +148,8 @@ class TestPomXml:
         assert refs == [DependencyRef("Maven", "org.springframework:spring-core", "5.3.20")]
 
     def test_invalid_xml_returns_empty(self):
-        assert parse_pom_xml("<not-closed>") == []
+        with pytest.raises(ManifestParseError):
+            parse_pom_xml("<not-closed>")
 
 
 class TestGemfileLock:
@@ -196,7 +207,8 @@ class TestPackagesLockJson:
         assert refs == [DependencyRef("NuGet", "Newtonsoft.Json", "13.0.1")]
 
     def test_invalid_json_returns_empty(self):
-        assert parse_packages_lock_json("not json") == []
+        with pytest.raises(ManifestParseError):
+            parse_packages_lock_json("not json")
 
     def test_missing_dependencies_key_returns_empty(self):
         assert parse_packages_lock_json('{"version": 1}') == []
@@ -238,7 +250,8 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
         assert refs == [DependencyRef("crates.io", "serde", "1.0.130")]
 
     def test_invalid_toml_returns_empty(self):
-        assert parse_cargo_lock("not = [valid") == []
+        with pytest.raises(ManifestParseError):
+            parse_cargo_lock("not = [valid")
 
 
 class TestComposerLock:
@@ -254,7 +267,8 @@ class TestComposerLock:
         assert DependencyRef("Packagist", "phpunit/phpunit", "9.5.0") in refs
 
     def test_invalid_json_returns_empty(self):
-        assert parse_composer_lock("not json") == []
+        with pytest.raises(ManifestParseError):
+            parse_composer_lock("not json")
 
 
 class TestMixLock:
@@ -281,3 +295,16 @@ class TestParseManifest:
     def test_all_parsers_registered(self):
         # 10 エコシステム分のパーサーが揃っていることを確認
         assert len(PARSERS) == 10
+
+
+@pytest.mark.parametrize("filename", [
+    "package-lock.json", "packages.lock.json", "composer.lock", "pubspec.lock",
+])
+def test_a_top_level_that_is_not_a_mapping_is_broken(filename):
+    with pytest.raises(ManifestParseError):
+        parse_manifest(filename, "[1, 2]")
+
+
+def test_byte_order_mark_is_not_broken():
+    content = '\ufeff{"packages": {"node_modules/a": {"version": "1.0.0"}}}'
+    assert [r.name for r in parse_manifest("package-lock.json", content)] == ["a"]
