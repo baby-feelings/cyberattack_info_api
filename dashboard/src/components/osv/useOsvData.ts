@@ -7,6 +7,7 @@ import { useFetched } from '../../hooks/useFetched'
 import { useWatchKeywords } from '../../hooks/useWatchKeywords'
 import { countBySeverity } from '../shared/countBySeverity'
 import { useKeywordCounts } from '../shared/useKeywordCounts'
+import { usePaging } from '../shared/usePaging'
 
 const PER_PAGE = 30
 // 月別トレンドは、選んだ期間に関わらず、常にこの日数（6ヶ月）で集計する（期間を絞ると月が2つしか出ないため）
@@ -29,7 +30,7 @@ export function useOsvData() {
   const [search, setSearch] = useState('')
   const [sortBy, setSortBy] = useState<'modified' | 'cvss'>('modified')
   const [period, setPeriod] = useState(30)
-  const [page, setPage] = useState(1)
+  const { page, setPage, resettingPage } = usePaging()
   // 再読み込みのボタンを押すたびに増やし、一覧と統計を取り直す
   const [attempt, setAttempt] = useState(0)
   const { keywords, add, remove } = useWatchKeywords()
@@ -59,35 +60,12 @@ export function useOsvData() {
   )
   const keywordCounts = useKeywordCounts(keywords, countFor)
 
-  function handlePeriod(next: number) {
-    setPeriod(next)
-    setPage(1)
-  }
-
-  function handleEco(eco: string) {
-    setEcosystem(eco === 'ALL' ? null : eco)
-    setPage(1)
-  }
-
-  function handleSev(sev: string) {
-    setSeverity(sev === 'ALL' ? null : sev)
-    setPage(1)
-  }
-
-  function handleSearch(v: string) {
-    setSearch(v)
-    setPage(1)
-  }
-
-  function clearSearch() {
-    setSearch('')
-    setPage(1)
-  }
-
-  function handleSortBy(sort: 'modified' | 'cvss') {
-    setSortBy(sort)
-    setPage(1)
-  }
+  const handlePeriod = resettingPage(setPeriod)
+  const handleEco = resettingPage((eco: string) => setEcosystem(eco === 'ALL' ? null : eco))
+  const handleSev = resettingPage((sev: string) => setSeverity(sev === 'ALL' ? null : sev))
+  const handleSearch = resettingPage(setSearch)
+  const clearSearch = resettingPage(() => setSearch(''))
+  const handleSortBy = resettingPage(setSortBy)
 
   const totalPages = result ? Math.ceil(result.total / PER_PAGE) : 0
 

@@ -16,7 +16,7 @@ const PER_PAGE = 30
 export function useCodescanData(authToken?: string) {
   // 絞り込み条件とページは、DEPSCAN と共通の部品。運用状態を切り替えたら、選んでいたアプリを戻す
   const {
-    severity, showExcepted, operating, selectedRepo, page, setPage,
+    severity, showExcepted, operating, selectedRepo, page, setPage, resetPage,
     handleSev, handleOperating, handleRepo, toggleShowExcepted,
   } = useFindingFilters({ resetRepoOnOperating: true })
   const [resolved, setResolved] = useState<boolean | null>(false)
@@ -44,13 +44,13 @@ export function useCodescanData(authToken?: string) {
 
   function handleResolvedToggle(value: boolean | null) {
     setResolved(value)
-    setPage(1)
+    resetPage()
   }
 
   // 種類を切り替える。選んでいるアプリは保ち、ページだけ 1 に戻す（帯は全種類を見せるので、統計は取り直さない）
   function handleTool(name: string | null) {
     setTool(name)
-    setPage(1)
+    resetPage()
   }
 
   const totalPages = result ? Math.ceil(result.total / PER_PAGE) : 0

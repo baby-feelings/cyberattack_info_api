@@ -29,16 +29,6 @@ _FLUTTER_RELEASES_URL = (
     "https://storage.googleapis.com/flutter_infra_release/releases/releases_linux.json"
 )
 
-# 識別子 → endoflife.date の製品名
-_ENDOFLIFE_PRODUCTS = {
-    Runtime.PYTHON: "python",
-    Runtime.NODEJS: "nodejs",
-    Runtime.GRADLE: "gradle",
-    Runtime.KOTLIN: "kotlin",
-    Runtime.JAVA: "eclipse-temurin",
-    Runtime.POSTGRESQL: "postgresql",
-}
-
 _AGP_METADATA_URL = (
     "https://dl.google.com/dl/android/maven2/com/android/application/"
     "com.android.application.gradle.plugin/maven-metadata.xml"
@@ -82,7 +72,7 @@ def parse_iso_date(value: object) -> date | None:
 
 def fetch_endoflife(runtime: Runtime, client: httpx.Client) -> list[ReleaseInfo]:
     """endoflife.date から、系列ごとの最新版・サポート期限を取得する。"""
-    product = _ENDOFLIFE_PRODUCTS[runtime]
+    product = Runtime(runtime).spec.endoflife_product
     resp = client.get(ENDOFLIFE_URL.format(product=product))
     resp.raise_for_status()
     releases = resp.json().get("result", {}).get("releases", [])
@@ -176,7 +166,8 @@ def fetch_all_releases() -> list[ReleaseInfo]:
                 f"endoflife.date {product}",
                 partial(fetch_endoflife, runtime, client),
             )
-            for runtime, product in _ENDOFLIFE_PRODUCTS.items()
+            for runtime in Runtime
+            if (product := runtime.spec.endoflife_product)
         ]
         sources.append(("Flutter releases", partial(fetch_flutter_and_dart, client)))
         sources.append(("Google Maven AGP", partial(fetch_agp, client)))

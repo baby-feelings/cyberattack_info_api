@@ -1,9 +1,9 @@
 import { ExternalLink } from 'lucide-react'
-import type { RepoImageOut } from '../../api/client'
-import { safeHttpUrl } from '../shared/safeUrl'
-import { StatusBadge } from '../shared/StatusBadge'
+import type { RepoImageOut } from '../../../api/client'
+import { safeHttpUrl } from '../../shared/safeUrl'
+import { StatusBadge } from '../../shared/StatusBadge'
 import { IMAGES_TEXT as T, IMAGE_STATE_BADGE, RUNNING_STATE_BADGE } from './imagesConfig'
-import { TH } from './runtimesConfig'
+import { TH } from '../runtimes/runtimesConfig'
 import type { ImageRepoStat } from './useImages'
 
 // 左のアプリ一覧に出すバッジ。対応が必要な数を目立たせ、無いアプリは使っている数を薄く出す

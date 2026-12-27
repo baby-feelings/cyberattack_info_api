@@ -4,7 +4,7 @@ import {
   fetchSiteMonitor, fetchSlaReport,
 } from '../../api/client'
 import { ALERT_KIND_GROUPS } from '../posture/postureConfig'
-import { TrackedImage } from '../depscan/TrackedImage'
+import { TrackedImage } from '../depscan/images/TrackedImage'
 import { OverviewMetric } from './OverviewMetric'
 import { OVERVIEW_EOL_STATES, OVERVIEW_METRICS, OVERVIEW_OPERATING, SHARED_METRIC_IDS } from './overviewConfig'
 

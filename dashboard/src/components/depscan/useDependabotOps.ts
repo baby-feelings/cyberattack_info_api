@@ -4,6 +4,7 @@ import {
   type DepsOpsRepoStat, type DepsOpsStatsResponse, type OperatingStatus,
 } from '../../api/client'
 import { useFetched } from '../../hooks/useFetched'
+import { usePaging } from '../shared/usePaging'
 import { DEFAULT_ACTION, PER_PAGE, type ActionFilter } from './dependabotOpsConfig'
 
 // 取得前の既定値（毎回、新しい配列にして、再描画のたびに別物と見なされないようにする）
@@ -16,7 +17,7 @@ export function useDependabotOps(authToken?: string) {
   const [action, setAction] = useState<ActionFilter>(DEFAULT_ACTION)
   // 初期表示は運用中のみ（運用停止中のアプリのPRに埋もれず、運用中のものを見やすくするため）
   const [operating, setOperating] = useState<OperatingStatus>('active')
-  const [page, setPage] = useState(1)
+  const { page, setPage, resettingPage } = usePaging()
   // 再読み込みのボタンを押すたびに増やし、表とアプリ別の件数を取り直す
   const [attempt, setAttempt] = useState(0)
 
@@ -37,15 +38,8 @@ export function useDependabotOps(authToken?: string) {
   // 現在の条件のまま、表と、アプリ別の件数を取り直す（再読み込みのボタン）
   const reload = useCallback(() => setAttempt(n => n + 1), [])
 
-  function handleOperating(op: OperatingStatus) {
-    setOperating(op)
-    setPage(1)
-  }
-
-  function handleAction(act: ActionFilter) {
-    setAction(act)
-    setPage(1)
-  }
+  const handleOperating = resettingPage(setOperating)
+  const handleAction = resettingPage(setAction)
 
   return {
     action, operating, page, setPage, total, items, loading, repoStats, statsLoading,

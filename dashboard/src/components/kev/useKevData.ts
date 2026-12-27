@@ -6,6 +6,7 @@ import {
 import { useFetched } from '../../hooks/useFetched'
 import { useWatchKeywords } from '../../hooks/useWatchKeywords'
 import { useKeywordCounts } from '../shared/useKeywordCounts'
+import { usePaging } from '../shared/usePaging'
 
 const PER_PAGE = 30
 // 悪用されやすいとみなす EPSS の下限（10%）。帯の「悪用されやすい」件数の基準
@@ -32,7 +33,7 @@ function matchesKeyword(item: VulnerabilityOut, keyword: string): boolean {
 export function useKevData() {
   const [search, setSearch] = useState('')
   const [period, setPeriod] = useState<number | null>(30)
-  const [page, setPage] = useState(1)
+  const { page, setPage, resettingPage } = usePaging()
   // 再読み込みのボタンを押すたびに増やし、一覧と統計を取り直す
   const [attempt, setAttempt] = useState(0)
   const { keywords, add, remove } = useWatchKeywords()
@@ -65,15 +66,8 @@ export function useKevData() {
   // 現在の条件のまま、一覧と統計を取り直す（再読み込みのボタン。取得済みの期間でも取り直す）
   const reload = useCallback(() => setAttempt(n => n + 1), [])
 
-  function handleSearch(v: string) {
-    setSearch(v)
-    setPage(1)
-  }
-
-  function handlePeriod(next: number | null) {
-    setPeriod(next)
-    setPage(1)
-  }
+  const handleSearch = resettingPage(setSearch)
+  const handlePeriod = resettingPage(setPeriod)
 
   // 一覧に出す行・総数。期間を絞るときは取得済みの期間内の全件を、検索語で絞ってページ分割する
   const filtered = useMemo(

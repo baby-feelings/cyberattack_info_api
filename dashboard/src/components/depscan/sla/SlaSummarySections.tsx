@@ -1,4 +1,4 @@
-import type { SlaReport } from '../../api/client'
+import type { SlaReport } from '../../../api/client'
 import { SLA_TEXT, mttrText } from './slaConfig'
 import { Tile } from './SlaParts'
 

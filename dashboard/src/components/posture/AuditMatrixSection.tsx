@@ -1,12 +1,12 @@
-import { Fragment, useId, useState } from 'react'
+import { Fragment } from 'react'
 import { SCREEN_FETCH_SOURCE } from '../freshness/freshnessConfig'
 import type { AuditMatrix } from './model/AuditMatrix'
-import { AUDIT_STATUS_VIEW, POSTURE_TEXT } from './postureConfig'
+import { AuditCheckCell } from './AuditCheckCell'
+import { AuditCheckDetail } from './AuditCheckDetail'
+import { POSTURE_TEXT } from './postureConfig'
 import { PostureSection } from './PostureSection'
+import { useAuditMatrixView } from './useAuditMatrixView'
 import type { Source } from './usePostureData'
-
-// 押して開いているセル（リポジトリ × 点検項目）
-interface SelectedCell { repo: string; key: string }
 
 // 「リポジトリ × 点検項目」の表。設定の抜けを、リポジトリをまたいで見つけるための、この画面の見せ場。
 export function AuditMatrixSection({ source, onRetry }: { source: Source<AuditMatrix>; onRetry: () => void }) {
@@ -23,11 +23,9 @@ export function AuditMatrixSection({ source, onRetry }: { source: Source<AuditMa
 }
 
 function AuditMatrixView({ matrix }: { matrix: AuditMatrix }) {
-  const detailId = useId()
-  // 初期は、改善が必要なものだけ（運用中のアプリで、直すべきところを先に見せる）
-  const [onlyIssues, setOnlyIssues] = useState(true)
-  const [query, setQuery] = useState('')
-  const [selected, setSelected] = useState<SelectedCell | null>(null)
+  const {
+    detailId, onlyIssues, setOnlyIssues, query, setQuery, selected, selectedCheck, isOpen, toggle, close,
+  } = useAuditMatrixView(matrix)
 
   // 点検の結果が、1件もないときは、表も絞り込みも出さない
   if (matrix.rows().length === 0) {
@@ -36,9 +34,6 @@ function AuditMatrixView({ matrix }: { matrix: AuditMatrix }) {
 
   const columns = matrix.columns()
   const rows = matrix.rows({ onlyIssues, query })
-  const selectedCheck = selected
-    ? matrix.rows({ query: selected.repo }).find((audit) => audit.repo === selected.repo)?.checkOf(selected.key)
-    : undefined
 
   return (
     <div className="flex flex-col gap-3">
@@ -91,62 +86,23 @@ function AuditMatrixView({ matrix }: { matrix: AuditMatrix }) {
                     <span className="sm:hidden" aria-hidden="true">{audit.repo.split('/')[1] ?? audit.repo}</span>
                     <span className="hidden sm:inline" aria-hidden="true">{audit.repo}</span>
                   </th>
-                  {columns.map((column) => {
-                    const check = audit.checkOf(column.key)
-                    // この項目が点検されていないリポジトリは「取得不可」（押せない）
-                    const view = AUDIT_STATUS_VIEW[check?.status.kind ?? 'unavailable']
-                    const cls = `inline-flex items-center gap-1 rounded-ui border px-2 py-0.5 text-xs font-medium whitespace-nowrap ${view.cls}`
-                    const isOpen = selected?.repo === audit.repo && selected.key === column.key
-                    return (
-                      <td key={column.key} className="px-3 py-2 border-b border-line">
-                        {check ? (
-                          <button
-                            type="button"
-                            aria-label={`${audit.repo} ${check.label} ${view.label}`}
-                            aria-expanded={isOpen}
-                            aria-controls={isOpen ? detailId : undefined}
-                            onClick={() => setSelected(isOpen ? null : { repo: audit.repo, key: column.key })}
-                            className={`${cls} hover:brightness-125 focus-visible:outline focus-visible:outline-2 focus-visible:outline-sev-info`}
-                          >
-                            <span aria-hidden="true">{view.glyph}</span>
-                            <span>{view.label}</span>
-                          </button>
-                        ) : (
-                          <span role="img" aria-label={`${audit.repo} ${column.label} ${view.label}`} className={cls}>
-                            <span aria-hidden="true">{view.glyph}</span>
-                            <span aria-hidden="true">{view.label}</span>
-                          </span>
-                        )}
-                      </td>
-                    )
-                  })}
+                  {columns.map((column) => (
+                    <AuditCheckCell
+                      key={column.key}
+                      audit={audit}
+                      column={column}
+                      isOpen={isOpen(audit.repo, column.key)}
+                      detailId={detailId}
+                      onToggle={() => toggle(audit.repo, column.key)}
+                    />
+                  ))}
                 </tr>
                 {/* 押した項目の詳細と直し方は、その行のすぐ下に出す（表の下まで目を動かさなくてよい） */}
                 {selected?.repo === audit.repo && selectedCheck && (
                   <tr>
                     <td colSpan={columns.length + 1} className="p-0 border-b border-line">
                       {/* 横にスクロールしても、詳細は見えている範囲に固定する */}
-                      <div
-                        id={detailId}
-                        role="region"
-                        aria-label={`${selected.repo} ${selectedCheck.label}`}
-                        className="sticky left-0 w-[calc(100vw-3rem)] max-w-3xl m-2 rounded-ui border border-line bg-line/60 p-3 text-sm text-ink flex flex-col gap-1"
-                      >
-                        <div className="flex items-start justify-between gap-3">
-                          <p className="font-medium text-ink">
-                            {selectedCheck.label}: {AUDIT_STATUS_VIEW[selectedCheck.status.kind].label}
-                          </p>
-                          <button
-                            type="button"
-                            onClick={() => setSelected(null)}
-                            className="text-xs text-ink-muted hover:text-ink shrink-0"
-                          >
-                            {POSTURE_TEXT.audit.close}
-                          </button>
-                        </div>
-                        {selectedCheck.detail && <p><span className="text-ink-muted">{POSTURE_TEXT.audit.detail}: </span>{selectedCheck.detail}</p>}
-                        {selectedCheck.fix && <p><span className="text-ink-muted">{POSTURE_TEXT.audit.fix}: </span>{selectedCheck.fix}</p>}
-                      </div>
+                      <AuditCheckDetail id={detailId} repo={audit.repo} check={selectedCheck} onClose={close} />
                     </td>
                   </tr>
                 )}

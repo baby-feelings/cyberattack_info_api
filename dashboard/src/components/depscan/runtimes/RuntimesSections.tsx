@@ -1,4 +1,4 @@
-import type { RepoRuntimeOut, RepoRuntimeRepoStat, RuntimeReleaseOut } from '../../api/client'
+import type { RepoRuntimeOut, RepoRuntimeRepoStat, RuntimeReleaseOut } from '../../../api/client'
 import { RECOMMEND_MIN_AGE_DAYS } from './runtimesConfig'
 import { isNewerCycle } from './runtimeCycles'
 

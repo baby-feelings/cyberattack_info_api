@@ -1,7 +1,7 @@
-import type { ImageState, RunningState } from '../../api/client'
-import type { BadgeStyle } from '../shared/StatusBadge'
-import { TONE_CLS } from '../shared/tones'
-import { LOAD_FAILED } from '../shared/messages'
+import type { ImageState, RunningState } from '../../../api/client'
+import type { BadgeStyle } from '../../shared/StatusBadge'
+import { TONE_CLS } from '../../shared/tones'
+import { LOAD_FAILED } from '../../shared/messages'
 
 // Docker イメージの画面の、文言・色（画面は、これを読んで描くだけ）
 

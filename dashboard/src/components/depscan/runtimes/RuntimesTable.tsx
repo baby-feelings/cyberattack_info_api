@@ -1,5 +1,5 @@
-import type { RepoRuntimeOut } from '../../api/client'
-import { StatusBadge } from '../shared/StatusBadge'
+import type { RepoRuntimeOut } from '../../../api/client'
+import { StatusBadge } from '../../shared/StatusBadge'
 import { RUNTIMES_TEXT as T, STATE_BADGE, TH } from './runtimesConfig'
 import { EolCell } from './RuntimesSections'
 

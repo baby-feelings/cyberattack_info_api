@@ -1,5 +1,5 @@
 // 対応状況（SLA）画面の文言・表の見出し・しきい値。画面（SlaPanel・SlaSummarySections・SlaTables など）には、文言を直書きしない。
-import { LOAD_FAILED } from '../shared/messages'
+import { LOAD_FAILED } from '../../shared/messages'
 
 export const SLA_TEXT = {
   label: '対応状況',

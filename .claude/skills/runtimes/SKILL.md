@@ -15,10 +15,10 @@ description: 言語・実行環境のバージョン監視（RUNTIME。Issue #37
 | ファイル | 役割 |
 |---|---|
 | `database_version.py` | 本番 DB（PostgreSQL）の版の問い合わせ（このプロジェクトのリポジトリの行にする） |
-| `detector.py` | ファイルのパスと内容 → 使っている言語・実行環境（純粋な変換。HTTP・DB に触れない） |
+| `detector/` | ファイルのパスと内容 → 使っている言語・実行環境（純粋な変換。HTTP・DB に触れない）。`__init__`（パスから検出関数を選ぶ）・`base`（共通）・`languages`（言語と CI の設定）・`android` |
 | `eol_client.py` | 最新版・サポート期限の取得（endoflife.date と Flutter 公式の `releases_linux.json`） |
-| `enums.py` | 言語・実行環境の識別子と表示名（`Runtime`）、状態（`RuntimeState`。定義順が対応の急ぐ順＝一覧の並び順）と通知の種類（`RuntimeAlertKind`）。文字列を直書きしない |
-| `status.py` | 使っている版の状態の判定（純粋。日付は引数） |
+| `enums.py` | 言語・実行環境の識別子（`Runtime`）と性質（`RuntimeSpec`: 表示名・版の区切り方・LTS のみか・取得元）、状態（`RuntimeState`。定義順が対応の急ぐ順＝一覧の並び順）と通知の種類（`RuntimeAlertKind`）。文字列を直書きしない |
+| `status.py` | 使っている版の状態の判定（純粋。日付は引数）。サポート期限の`SupportPeriodRule`と、公開の要件の`PublishRequirementRule`（targetSdk） |
 | `repository.py` | 永続化（`runtime_releases` の upsert、`repo_runtimes` のリポジトリ単位の全置換） |
 | `crawler.py` | 毎日のジョブ（`CrawlJob`。種別 `RUNTIME`。成功を Slack へ流さず、変化があったときだけ`alerts`で通知） |
 | `alerts.py` | 通知の判定（新しい系列の公開・サポート終了が近い・サポート終了）と、送信済みの記録（`runtime_alerts`） |
@@ -29,7 +29,7 @@ description: 言語・実行環境のバージョン監視（RUNTIME。Issue #37
 テーブルは2つ（Alembic `b8d4f2a61c93`）。`runtime_releases`（言語×系列ごとの最新版・EOL・LTS）と
 `repo_runtimes`（リポジトリが使っている版・由来のファイル・`pinned`）。
 
-## 検出する場所（`detector.py`）
+## 検出する場所（`detector/`）
 | ファイル | 検出 | `pinned` |
 |---|---|---|
 | `Dockerfile*` の `FROM python:3.13` / `node:24` | Python・Node.js | True |
@@ -128,6 +128,6 @@ DEPSCAN と同じく `X-API-KEY` または GitHub ログインのセッション
 `_purge_repo_data` に足すこと**（足し忘れると、削除済みリポジトリの行が残り続ける）。
 
 ## 言語・設定ファイルを足すとき
-1. `detector.py` に検出関数を足し、`_BY_BASENAME`（ファイル名）か `_detector_for`（Dockerfile・ワークフロー等の判定。`is_candidate` と `detect_runtimes` が共用）に登録する
-2. 新しい言語なら、`enums.py` の `Runtime`（表示名は `_RUNTIME_LABELS`）に足し、`eol_client.py` に取得元を足す
+1. `detector/languages.py` か `android.py` に検出関数を足し、`detector/__init__.py` の `_BY_BASENAME`（ファイル名）か `_detector_for`（Dockerfile・ワークフロー等の判定。`is_candidate` と `detect_runtimes` が共用）に登録する
+2. 新しい言語なら、`enums.py` の `Runtime` と `_RUNTIME_SPECS`、画面の `runtimesConfig.ts` の `RUNTIME_OPTIONS`（一致は `test_dashboard_labels.py`）に足す。取得元が endoflife.date 以外なら `eol_client.py` にも足す
 3. `tests/runtimes/` に、検出・読み取れない入力・長い入力（ReDoS）のテストを足す
