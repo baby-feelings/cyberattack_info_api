@@ -832,7 +832,7 @@ scenario('DEP-32', '対応状況の再読み込みボタンで、結果が取り
   await expect(page.getByRole('region', { name: '対応状況' }).getByLabel('対応状況の概要')).toBeVisible()
 })
 
-scenario('DEP-33', 'Docker イメージの画面で、要更新の版と確認できていないものを見分け、更新が必要なものだけに絞れる', async ({ page, api }) => {
+scenario('DEP-33', 'Docker イメージの画面で、要更新の版と確認できていないものを見分け、対応が必要なものだけに絞れる', async ({ page, api }) => {
   await openDepscan(page)
   await openDependencies(page, 'Docker イメージ')
 
@@ -850,7 +850,7 @@ scenario('DEP-33', 'Docker イメージの画面で、要更新の版と確認�
   // 確認できていないものは「問題なし」と区別される
   await expect(table.getByRole('row').nth(2)).toContainText('確認できていない')
 
-  await panel.getByRole('button', { name: '更新が必要なものだけ' }).click()
+  await panel.getByRole('button', { name: '対応が必要なものだけ' }).click()
   await expect(table.getByRole('row')).toHaveCount(2)
 })
 

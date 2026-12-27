@@ -62,6 +62,21 @@ describe('useOverviewData', () => {
     expect(mocked.fetchImages).toHaveBeenLastCalledWith({ operating: 'active', authToken: 'tok' })
   })
 
+  it('counts images whose running version differs, once per image', async () => {
+    const data = [
+      { state: 'outdated', running_state: 'mismatch' }, // 宣言も古く、版も違う（1 件と数える）
+      { state: 'ok', running_state: 'mismatch' },
+      { state: 'ok', running_state: 'not_running' },
+      { state: 'ok', running_state: 'stale' },
+      { state: 'ok', running_state: 'match' },
+      { state: 'ok', running_state: null },
+    ]
+    mocked.fetchImages.mockResolvedValue({ total: 6, needs_action: 1, data } as never)
+    const { result } = renderHook(() => useOverviewData('tok'))
+    await waitFor(() => expect(result.current.loading).toBe(false))
+    expect(valueOf(result.current.metrics, 'dep-images')).toBe(4)
+  })
+
   it('refetches every metric on reload, showing the loading state meanwhile', async () => {
     const { result } = renderHook(() => useOverviewData('tok'))
     await waitFor(() => expect(result.current.loading).toBe(false))
