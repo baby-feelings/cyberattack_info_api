@@ -118,12 +118,6 @@ Invoke-Checked "$SshCmd ${OciUser}@${OciHost} 'cd $RemoteDir/deploy && docker co
 Write-Host "🔎 稼働中のイメージを確認しています..." -ForegroundColor Cyan
 Invoke-Checked "$SshCmd ${OciUser}@${OciHost} 'cd $RemoteDir/deploy && bash verify_running_images.sh'"
 
-# 稼働中のイメージの報告（running-report.env があるときだけ、毎日の報告を登録して 1 回送る）
-if (Test-Path "./running-report.env") {
-    Invoke-Checked "$ScpCmd ./running-report.env ${OciUser}@${OciHost}:${RemoteDir}/deploy/"
-}
-Invoke-Checked "$SshCmd ${OciUser}@${OciHost} 'cd $RemoteDir/deploy && bash install_running_report.sh'"
-
 Write-Host "🧹 4. 不要になったDockerイメージ・ビルドキャッシュを削除しています..." -ForegroundColor Cyan
 # デプロイ（docker compose build）のたびにビルドキャッシュ・タグなしイメージが蓄積し、
 # 自動クリーンアップの仕組みが無いとディスクを逼迫させる（crontab/systemdタイマーは
@@ -149,6 +143,13 @@ foreach ($Attempt in 1..12) {
 if (-not $Healthy) {
     throw "ヘルスチェックに失敗しました（$HealthUrl）。OCI上で 'docker compose logs' を確認してください。"
 }
+
+# ヘルスチェックの後に送る（起動中の API に送ると、502 で失敗する）
+# 稼働中のイメージの報告（running-report.env があるときだけ、毎日の報告を登録して 1 回送る）
+if (Test-Path "./running-report.env") {
+    Invoke-Checked "$ScpCmd ./running-report.env ${OciUser}@${OciHost}:${RemoteDir}/deploy/"
+}
+Invoke-Checked "$SshCmd ${OciUser}@${OciHost} 'cd $RemoteDir/deploy && bash install_running_report.sh'"
 
 Write-Host "✅ デプロイ完了！バックエンドは最新のコードで稼働しています。" -ForegroundColor Green
 Write-Host "   ヘルスチェック: $HealthUrl" -ForegroundColor Green
