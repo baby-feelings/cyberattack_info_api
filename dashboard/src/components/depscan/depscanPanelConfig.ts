@@ -15,7 +15,7 @@ export const DEPSCAN_TEXT = {
   empty: '該当する依存ライブラリ脆弱性はありません',
   tableLabel: '依存ライブラリ脆弱性一覧',
   columns: {
-    severity: '深刻度', repo: 'リポジトリ', package: 'パッケージ', fixed: '修正版',
+    severity: '重要度', repo: 'リポジトリ', package: 'パッケージ', fixed: '修正版',
     reachability: '到達可能性', detected: '検知日',
   },
 } as const

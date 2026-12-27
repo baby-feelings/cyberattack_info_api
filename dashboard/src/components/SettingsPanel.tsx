@@ -147,9 +147,8 @@ function NotificationSettingsForm({ authToken, username }: { authToken: string; 
       <div>
         <h3 className="text-sm font-medium text-ink mb-1">Slack通知</h3>
         <p className="text-xs text-ink-muted leading-relaxed">
-          {username} さん自身のGitHubリポジトリに対するDEPSCAN・CODESCAN・DEPSOPSの
-          検知結果を、登録したSlack Webhookへ通知します（悪意あるパッケージは、
-          緊急の通知として先に届きます）。加えて、KEV・OSVの最新脅威情報も通知されます。
+          {username} さんのリポジトリの検知結果（悪意あるパッケージは先に緊急通知）と、
+          KEV・OSV の最新情報を通知します。
         </p>
       </div>
 

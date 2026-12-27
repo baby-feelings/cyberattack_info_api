@@ -56,9 +56,7 @@ export function OAuthConnectionsSection({ authToken }: { authToken: string }) {
       <div>
         <h3 className="text-sm font-medium text-ink mb-1">OAuth で接続（推奨）</h3>
         <p className="text-xs text-ink-muted leading-relaxed">
-          AIエージェント（Claude Code など）を、トークンの貼り付けなしで接続できます。
-          次のコマンドで登録し、初回の接続時にブラウザで許可してください。
-          アクセス権は自動で更新されます。
+          次のコマンドで登録し、初回にブラウザで許可します。トークンの貼り付けは要りません。
         </p>
       </div>
 
