@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 from app.core.db_utils import now_utc
 from app.core.findings.operating_status import OperatingStatus, apply_operating_status
 from app.core.findings.owner_scope import restrict_to_owner
-from app.posture.image_watch.models import RepoImage
+from app.posture.image_watch.models import RepoImage, RunningImageReport
 from app.posture.image_watch.releases import Assessment, ImageState
 from app.posture.image_watch.scanner import DetectedImage
 
@@ -58,6 +58,19 @@ class RepoImageRepository:
         return query.order_by(
             RepoImage.repo_full_name, RepoImage.image, RepoImage.source_path, RepoImage.tag,
         ).all()
+
+    def save_report(
+        self, repo_full_name: str, compose_path: str, services: list[dict[str, str]],
+    ) -> None:
+        """稼働中のイメージの報告を保存する（対象ごとに、最新の 1 件だけ）。"""
+        self.db.merge(RunningImageReport(
+            repo_full_name=repo_full_name, compose_path=compose_path,
+            services=services, received_at=now_utc(),
+        ))
+        self.db.commit()
+
+    def reports(self) -> list[RunningImageReport]:
+        return self.db.query(RunningImageReport).all()
 
     def repos_with_issue(self, operating: OperatingStatus = "all") -> set[str]:
         """Issue に書いた、要更新のイメージがあるリポジトリ。"""

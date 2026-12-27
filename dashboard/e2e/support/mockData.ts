@@ -170,6 +170,7 @@ export const repoDependencies = DEPENDENCY_SEEDS.map((s) => ({
 const imageDefaults = {
   source_path: 'docker-compose.yml', recommended_version: null, release_url: null,
   cve_ids: [] as string[], checked_at: '2026-10-27T00:20:00+00:00',
+  running_state: null as string | null, running_tag: null as string | null,
 }
 export const repoImages = [
   {

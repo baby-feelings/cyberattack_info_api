@@ -10,6 +10,7 @@ from typing import Any
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
+from app.core.db_utils import now_utc
 from app.core.github.accounts import list_target_repos
 from app.core.github.repo import GitHubRepo
 from app.core.github.repo_ref import RepoRef
@@ -18,8 +19,9 @@ from app.core.types import CrawlerType
 from app.posture.image_watch.assessor import ImageAssessor
 from app.posture.image_watch.catalog import IMAGE_CATALOG
 from app.posture.image_watch.issue_management import ImageIssueReporter
-from app.posture.image_watch.notifier import ImageWatchNotifier
+from app.posture.image_watch.notifier import ImageWatchNotifier, RunningImageNotifier
 from app.posture.image_watch.repository import RepoImageRepository
+from app.posture.image_watch.running import ReportTargets, RunningComparison
 from app.posture.image_watch.scanner import ImageScanError, RepoImageScanner
 
 logger = logging.getLogger(__name__)
@@ -54,6 +56,7 @@ class ImageWatchJob(CrawlJob):
         rows = repository.all()
         counters.inserted = len(rows)
         counters.updated = sum(row.is_outdated for row in rows)
+        self._compare_running(db, repository)
         self._report(db, repository, with_issue)
 
         failures.extend(assessor.failures)
@@ -70,6 +73,15 @@ class ImageWatchJob(CrawlJob):
         repository.replace(full_name, [(i, assessor.assess(i.reference)) for i in images])
 
     @staticmethod
+    def _compare_running(db: Session, repository: RepoImageRepository) -> None:
+        """サーバーが報告した稼働中のイメージと、読み直した宣言を比べて保存する。"""
+        comparison = RunningComparison(
+            ReportTargets.from_settings(), repository.reports(), now_utc(),
+        )
+        comparison.apply(repository.all())
+        db.commit()
+
+    @staticmethod
     def _report(db: Session, repository: RepoImageRepository, with_issue: set[str]) -> None:
         """起票・クローズ・通知。結果は、それぞれすぐに保存する（後の失敗で記録を失わないため）。
 
@@ -81,6 +93,7 @@ class ImageWatchJob(CrawlJob):
         db.commit()
         reporter.close_resolved(db, with_issue)
         ImageWatchNotifier(rows).send()
+        RunningImageNotifier(rows).send()
         db.commit()
 
     def after_success(self, counters: CrawlCounters) -> None:

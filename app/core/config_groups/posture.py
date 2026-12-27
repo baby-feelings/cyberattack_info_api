@@ -2,11 +2,18 @@
 
 `Settings`（`app.core.config`）が、ほかの部品と一緒に継承する。環境変数名は、分ける前と同じ。
 """
-from pydantic import field_validator
+import re
+
+from pydantic import SecretStr, field_validator
 from pydantic_settings import BaseSettings
 
 # 影響判断の期限（時間）の既定値。設定・方針・API のスキーマ・通知が、同じ値を参照する（Issue #708）
 DEFAULT_SLA_TRIAGE_HOURS = 72
+
+# 稼働中のイメージの報告の鍵 1 件分: `owner/name:compose のパス=鍵（32 文字以上）`
+_REPORT_ENTRY_RE = re.compile(
+    r"(?P<repo>[\w.-]+/[\w.-]+):(?P<path>[^=,:]+)=(?P<token>[\w-]{32,})"
+)
 
 
 class PostureSettings(BaseSettings):
@@ -41,6 +48,33 @@ class PostureSettings(BaseSettings):
     # ほかのジョブと続けて動かし、DB を起こす回数を増やさない）
     IMAGEWATCH_CRON_HOUR_UTC: int = 15
     IMAGEWATCH_CRON_MINUTE_UTC: int = 58
+    # 稼働中のイメージの報告（書き込み専用の鍵）。`owner/name:compose のパス=鍵` のカンマ区切り。
+    # パスワードと同じ扱い。空なら、報告を受け付けず、照合もしない
+    RUNNING_IMAGE_REPORT_TOKENS: SecretStr = SecretStr("")
+    # これより古い報告は、当てにしない（報告は 1 日 1 回）
+    RUNNING_IMAGE_REPORT_MAX_AGE_HOURS: int = 36
+
+    @field_validator("RUNNING_IMAGE_REPORT_TOKENS")
+    @classmethod
+    def _validate_report_tokens(cls, value: SecretStr) -> SecretStr:
+        """形式・鍵の長さ・鍵の重複を確かめる（エラー文に、値を含めない）。"""
+        entries = [part.strip() for part in value.get_secret_value().split(",") if part.strip()]
+        if not all(_REPORT_ENTRY_RE.fullmatch(entry) for entry in entries):
+            raise ValueError(
+                "RUNNING_IMAGE_REPORT_TOKENS は owner/name:パス=鍵（32 文字以上）で指定してください"
+            )
+        tokens = [entry.rpartition("=")[2] for entry in entries]
+        if len(set(tokens)) != len(tokens):
+            raise ValueError("RUNNING_IMAGE_REPORT_TOKENS の鍵は、対象ごとに別にしてください")
+        return value
+
+    def running_image_report_entries(self) -> list[tuple[str, str, str]]:
+        """（リポジトリ, compose のパス, 鍵）の一覧。"""
+        matches = (
+            _REPORT_ENTRY_RE.fullmatch(part.strip())
+            for part in self.RUNNING_IMAGE_REPORT_TOKENS.get_secret_value().split(",")
+        )
+        return [(m["repo"], m["path"], m["token"]) for m in matches if m]
 
     # リポジトリの設定の監査（Issue #398）: 毎日 UTC 15:50（言語監視の前）
     REPOAUDIT_CRON_HOUR_UTC: int = 15
