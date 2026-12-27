@@ -3,7 +3,8 @@
 言語・エコシステムごとのロックファイルをパースし、共通形式 `DependencyRef`
 （ecosystem, name, version）のリストへ正規化する。
 """
-from collections.abc import Callable
+import re
+from collections.abc import Callable, Iterable
 
 from app.core.manifest_parsers.base import DependencyRef
 from app.core.manifest_parsers.cargo_lock import parse_cargo_lock
@@ -37,6 +38,39 @@ PARSERS: dict[str, Callable[[str], list[DependencyRef]]] = {
 LOCKFILE_FILENAMES = frozenset(PARSERS.keys())
 
 
+# 名前を変えた requirements（requirements-dev.txt など）
+_REQUIREMENTS_VARIANT_RE = re.compile(r"^requirements(?:[-_.][A-Za-z0-9_.\-]+)?\.txt$")
+_REQUIREMENTS = "requirements.txt"
+
+
+def manifest_kind(filename: str) -> str | None:
+    """ファイル名（basename）が対応する形式の名前（`PARSERS` のキー）。対応していなければ None。"""
+    if filename in PARSERS:
+        return filename
+    return _REQUIREMENTS if _REQUIREMENTS_VARIANT_RE.match(filename) else None
+
+
+def find_manifests(paths: Iterable[str]) -> dict[str, str]:
+    """ファイルの一覧から、読むロックファイルを選ぶ。
+
+    `semgrep-cli.txt` のように名前が自由なものは、pip-compile の入力（同じ名前の `.in`）が
+    隣にあれば requirements として読む。
+
+    Returns:
+        `{パス: 形式の名前}`（一覧の順）
+    """
+    all_paths = list(paths)
+    existing = set(all_paths)
+    found: dict[str, str] = {}
+    for path in all_paths:
+        kind = manifest_kind(path.rsplit("/", 1)[-1])
+        if kind is None and path.endswith(".txt") and f"{path[:-4]}.in" in existing:
+            kind = _REQUIREMENTS
+        if kind is not None:
+            found[path] = kind
+    return found
+
+
 def parse_manifest(filename: str, content: str) -> list[DependencyRef]:
     """ファイル名から対応するパーサーを選び、内容をパースする。
 
@@ -47,10 +81,13 @@ def parse_manifest(filename: str, content: str) -> list[DependencyRef]:
     Returns:
         DependencyRef のリスト（未対応ファイルの場合は空リスト）
     """
-    parser = PARSERS.get(filename)
-    if parser is None:
+    kind = manifest_kind(filename)
+    if kind is None:
         return []
-    return parser(content)
+    return PARSERS[kind](content)
 
 
-__all__ = ["DependencyRef", "PARSERS", "LOCKFILE_FILENAMES", "parse_manifest"]
+__all__ = [
+    "DependencyRef", "PARSERS", "LOCKFILE_FILENAMES",
+    "find_manifests", "manifest_kind", "parse_manifest",
+]

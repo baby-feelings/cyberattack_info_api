@@ -11,6 +11,7 @@ import subprocess
 from unittest.mock import patch
 
 from app.codescan.crawler import (  # noqa: E402
+    ScanRecords,
     _run_codescan_body,
     fetch_and_scan_code,
     scan_repo,
@@ -133,6 +134,19 @@ class TestRunCodescanBody:
              patch("app.codescan.crawler.scan_repo", return_value=[]), \
              patch("app.codescan.crawler.file_github_issues", side_effect=RuntimeError("boom")):
             _run_codescan_body(db_session, counters)  # 例外を送出しないことを確認
+
+    def test_a_failed_tool_marks_the_repo_as_incomplete(self, db_session):
+        """一部のツールが失敗した検査を、成功として記録しない。"""
+        records = ScanRecords()
+        records.failed_tools = frozenset({"semgrep"})
+        counters = CrawlCounters()
+        repos = [{"full_name": "owner/repo", "default_branch": "main"}]
+        with patch("app.codescan.crawler.list_target_repos", return_value=repos), \
+             patch("app.codescan.crawler.scan_repo", return_value=records), \
+             patch("app.codescan.crawler.file_github_issues"):
+            _run_codescan_body(db_session, counters)
+
+        assert counters.skipped == {"owner/repo"}
 
 
 class TestFetchAndScanCode:

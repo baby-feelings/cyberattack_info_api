@@ -1,12 +1,13 @@
 """全対象リポジトリからのロックファイルの収集とパース（DEPSCAN）。"""
 import logging
+from dataclasses import dataclass, field
 
 import httpx
 
 from app.core.github.accounts import list_target_repos
 from app.core.github.repo import GitHubRepo
 from app.core.github.visibility import RepoVisibility
-from app.core.manifest_parsers import LOCKFILE_FILENAMES, parse_manifest
+from app.core.manifest_parsers import find_manifests, parse_manifest
 
 logger = logging.getLogger(__name__)
 
@@ -14,62 +15,65 @@ logger = logging.getLogger(__name__)
 DepKey = tuple[str, str, str]
 
 
-def discover_manifests(repo: GitHubRepo, default_branch: str) -> list[str]:
-    """リポジトリ内の対応ロックファイルのパス一覧を返す（サブディレクトリ含む）。"""
-    try:
-        paths = repo.tree(default_branch)
-    except httpx.HTTPError as exc:
-        logger.warning("Failed to get tree for %s: %s", repo.full_name, exc)
-        return []
-    return [p for p in paths if p.rsplit("/", 1)[-1] in LOCKFILE_FILENAMES]
+@dataclass
+class CollectedDependencies:
+    """全対象リポジトリから集めた依存の一覧。"""
+
+    # {(ecosystem, package_name, version): [(repo_full_name, manifest_path), ...]}
+    dependencies: dict[DepKey, list[tuple[str, str]]] = field(default_factory=dict)
+    # {repo_full_name: "public"/"private"}（Issue #131: 資産コンテキストの repo_visibility 用）
+    visibility: dict[str, str] = field(default_factory=dict)
+    # 読めなかったリポジトリ。前回の結果を残すため、今回の依存には含めない
+    failed_repos: set[str] = field(default_factory=set)
+
+    @property
+    def scanned_repos(self) -> set[str]:
+        """最後まで読めたリポジトリ。"""
+        return set(self.visibility) - self.failed_repos
 
 
-def collect_dependencies(
-    token: str,
-) -> tuple[dict[DepKey, list[tuple[str, str]]], int, dict[str, str]]:
-    """全対象リポジトリからロックファイルを収集・パースする。
+def discover_manifests(repo: GitHubRepo, default_branch: str) -> dict[str, str]:
+    """リポジトリ内の対応ロックファイル（サブディレクトリ含む）を `{パス: 形式}` で返す。"""
+    return find_manifests(repo.tree(default_branch, require_complete=True))
 
-    Returns:
-        (
-            {(ecosystem, package_name, version): [(repo_full_name, manifest_path), ...]},
-            スキャンしたリポジトリ数,
-            {repo_full_name: "public"/"private"}（Issue #131: 資産コンテキストのrepo_visibility用。
-            GitHub APIの"private"フィールドから導出する）,
+
+def _read_repo(repo: GitHubRepo, default_branch: str) -> list[tuple[DepKey, str]]:
+    """1 リポジトリの依存を `[(キー, ファイルのパス)]` で返す。1 つでも読めなければ例外。"""
+    manifests = discover_manifests(repo, default_branch)
+    if manifests:
+        logger.info(
+            "DEPSCAN: %s: %d manifest(s) found: %s",
+            repo.full_name, len(manifests), list(manifests),
         )
-    """
-    dep_to_repos: dict[DepKey, list[tuple[str, str]]] = {}
+    return [
+        ((ref.ecosystem, ref.name, ref.version), path)
+        for path, kind in manifests.items()
+        for ref in parse_manifest(kind, repo.file_content(path))
+    ]
+
+
+def collect_dependencies(token: str) -> CollectedDependencies:
+    """全対象リポジトリからロックファイルを収集・パースする。"""
+    collected = CollectedDependencies()
     repos = list_target_repos(token)
     logger.info("DEPSCAN: %d target repos to scan", len(repos))
 
-    repo_visibility: dict[str, str] = {
-        repo_info["full_name"]: RepoVisibility.of(repo_info)
-        for repo_info in repos
-    }
-
     for i, repo_info in enumerate(repos, start=1):
         full_name = repo_info["full_name"]
+        collected.visibility[full_name] = RepoVisibility.of(repo_info)
         repo = GitHubRepo.from_full_name(full_name, token)
-        default_branch = repo_info.get("default_branch") or "main"
         logger.info("DEPSCAN: [%d/%d] scanning %s", i, len(repos), full_name)
 
-        manifest_paths = discover_manifests(repo, default_branch)
-        if manifest_paths:
-            logger.info(
-                "DEPSCAN: [%d/%d] %s: %d manifest(s) found: %s",
-                i, len(repos), full_name, len(manifest_paths), manifest_paths,
-            )
+        try:
+            found = _read_repo(repo, repo_info.get("default_branch") or "main")
+        except (httpx.HTTPError, ValueError) as exc:
+            logger.warning("DEPSCAN: failed to read %s: %s", full_name, exc)
+            collected.failed_repos.add(full_name)
+            continue
+        for key, path in found:
+            collected.dependencies.setdefault(key, []).append((full_name, path))
 
-        for path in manifest_paths:
-            filename = path.rsplit("/", 1)[-1]
-            try:
-                content = repo.file_content(path)
-            except httpx.HTTPError as exc:
-                logger.warning("Failed to fetch %s in %s: %s", path, full_name, exc)
-                continue
-
-            for ref in parse_manifest(filename, content):
-                key = (ref.ecosystem, ref.name, ref.version)
-                dep_to_repos.setdefault(key, []).append((full_name, path))
-
-    logger.info("DEPSCAN: repo scan complete, %d unique dependencies found", len(dep_to_repos))
-    return dep_to_repos, len(repos), repo_visibility
+    logger.info(
+        "DEPSCAN: repo scan complete, %d unique dependencies found", len(collected.dependencies),
+    )
+    return collected

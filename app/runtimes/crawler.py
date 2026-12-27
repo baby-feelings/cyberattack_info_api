@@ -97,12 +97,14 @@ class _RuntimeJob(CrawlJob):
             repo = GitHubRepo.from_full_name(full_name, settings.GITHUB_TOKEN)
             detected = detect_repo_runtimes(repo, repo_info.get("default_branch") or "main")
             if detected is None:
+                counters.skipped.add(full_name)
                 continue
             # 1リポジトリの保存失敗で、他のリポジトリの検出を止めない
             try:
                 counters.inserted += repository.replace(full_name, detected)
             except Exception as exc:
                 logger.error("RUNTIME: failed to save %s: %s", full_name, exc, exc_info=True)
+                counters.skipped.add(full_name)
 
     def after_success(self, counters: CrawlCounters) -> None:
         # 毎日の成功を Slack へ流さない。変化があったとき（新しい系列の公開・サポート終了が近い・

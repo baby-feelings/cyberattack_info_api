@@ -122,11 +122,14 @@ def _run_codescan_body(
             records = scan_repo(full_name, default_branch, token)
         except SCAN_ERRORS as exc:
             logger.warning("CODESCAN: failed to scan %s, skipping: %s", full_name, exc)
+            counters.skipped.add(full_name)
             continue
 
         failed_tools = failed_tools_of(records)
         result = repository.sync(full_name, records, failed_tools)
-        if not failed_tools:
+        if failed_tools:
+            counters.skipped.add(full_name)
+        else:
             fully_scanned.add(full_name)
         counters.inserted += result.inserted
         counters.deleted += result.resolved

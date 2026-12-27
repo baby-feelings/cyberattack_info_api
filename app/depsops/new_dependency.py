@@ -7,7 +7,7 @@
 from typing import Any
 
 from app.core.github.repo import GitHubRepo
-from app.core.manifest_parsers import LOCKFILE_FILENAMES, parse_manifest
+from app.core.manifest_parsers import find_manifests, manifest_kind, parse_manifest
 from app.depsops.github_client import file_text_at, list_pull_request_files
 
 
@@ -34,6 +34,19 @@ def unparsed_lockfiles(paths: list[str]) -> list[str]:
     return sorted(p for p in paths if p.rsplit("/", 1)[-1] in _UNPARSED_LOCKFILES)
 
 
+def _changed_manifests(repo: GitHubRepo, paths: list[str], head_sha: str) -> dict[str, str]:
+    """変更されたファイルのうち、DEPSCAN が読むものを `{パス: 形式}` で返す。
+
+    名前だけで決まらない `.txt`（隣の `.in` で判断する pip-compile の出力）があるときだけ、
+    ファイルの一覧を取得する。
+    """
+    kinds = {path: manifest_kind(path.rsplit("/", 1)[-1]) for path in paths}
+    if any(kind is None and path.endswith(".txt") for path, kind in kinds.items()):
+        found = find_manifests(repo.tree(head_sha, require_complete=True))
+        kinds.update({path: found[path] for path in paths if path in found})
+    return {path: kind for path, kind in kinds.items() if kind is not None}
+
+
 def find_added_packages(repo: GitHubRepo, paths: list[str], detail: dict[str, Any]) -> list[str]:
     """PR が加えるパッケージ（`エコシステム/名前`）を、昇順で返す。なければ空リスト。
 
@@ -43,12 +56,9 @@ def find_added_packages(repo: GitHubRepo, paths: list[str], detail: dict[str, An
     base_sha = detail["base"]["sha"]
     head_sha = detail["head"]["sha"]
     added: set[str] = set()
-    for path in paths:
-        filename = path.rsplit("/", 1)[-1]
-        if filename not in LOCKFILE_FILENAMES:
-            continue
+    for path, kind in _changed_manifests(repo, paths, head_sha).items():
         added.update(added_packages(
-            filename,
+            kind,
             file_text_at(repo, path, base_sha),
             file_text_at(repo, path, head_sha),
         ))

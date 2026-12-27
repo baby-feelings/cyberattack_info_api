@@ -46,7 +46,9 @@ Contents: Read-only + **Issues: Write** 推奨）を使用する。
 
 ロックファイル検出は `GitHubRepo.tree`（`app.core.github.repo`）で `git/trees/{branch}?recursive=1`
 を使い、サブディレクトリ（monorepo）も含めて全ファイルパスを1回のAPI呼び出しで取得する。
-対応する10エコシステムのロックファイル名は `app.core.manifest_parsers.LOCKFILE_FILENAMES` で判定する。
+読むファイルは `app.core.manifest_parsers.find_manifests` が選ぶ。10エコシステムのロックファイル名
+（`PARSERS` のキー）に加え、`requirements-*.txt`（`-dev` など）と、同じ名前の `.in` が隣にある `.txt`
+（pip-compile の出力。`semgrep-cli.txt` など）を requirements として読む。版を `==` で固定した行だけが対象。
 
 ## OSVに`fixed`が無く`last_affected`だけの脆弱性は、レジストリの最新版で修正版を補う
 OSVは影響範囲の上限（`last_affected`）しか載せない脆弱性があり（例: accelerateの
@@ -203,8 +205,9 @@ OWASP Top 10:2025「ソフトウェアサプライチェーンの失敗」対策
   削除と挿入は同一トランザクションで、失敗時はロールバックして古い行を残す
 - **失敗してもスキャンは止めない**（try/exceptでログと、管理者のSlackへのエラー通知`notify_error("DEPSCAN", …)`。
   ログだけでは気づけないため。他の任意ステップと同じく、スキャンは成功扱いで続ける）
-- 一時的なGitHub APIの失敗でロックファイルを取得できなかったリポジトリは、その回だけ
-  依存が0件に見えて行が消える（次回のスキャンで復元される）
+- 一覧かファイルを 1 つでも読めなかったリポジトリ（`CollectedDependencies.failed_repos`）は、
+  前回の依存と未解決の検知をそのまま残す（解決済みにしない・Issue を閉じない）。そのリポジトリの
+  新しい検知は、次に読めた回に出る。実行はエラーとして記録し、Slack に知らせる
 - **public/privateの注意**: private リポジトリの依存一覧は機密のため、SBOMをファイルとして
   コミットしない（本リポジトリはpublic）。DBに保存し、既存の認証で守る
 - テストの後始末（`tests/conftest.py`の`clean_db`）に新テーブルの`DELETE`を足すこと

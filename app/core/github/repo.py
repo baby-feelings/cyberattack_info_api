@@ -39,6 +39,10 @@ def _is_empty_repository(response: httpx.Response) -> bool:
     )
 
 
+class TreeTruncatedError(httpx.HTTPError):
+    """ファイルの一覧を最後まで取得できなかった（通信の失敗と同じ扱いにする）。"""
+
+
 @dataclass(frozen=True)
 class GitHubRepo:
     """GitHub 上の1リポジトリと、アクセスに使うトークン。
@@ -97,10 +101,14 @@ class GitHubRepo:
             logger.warning("exists: failed to check %s: %s", self.full_name, exc)
             return None
 
-    def tree(self, branch: str) -> list[str]:
+    def tree(self, branch: str, *, require_complete: bool = False) -> list[str]:
         """全ファイルのパス一覧を取得する（サブディレクトリを含む再帰取得。ディレクトリは除外）。
 
         空のリポジトリは、取得の失敗ではないため、空の一覧を返す。
+
+        Args:
+            require_complete: True の場合、一覧が途中で切れていたら `TreeTruncatedError` にする
+                （「載っていない」を「無い」と扱う呼び出し側のため）
         """
         try:
             with self.api() as api:
@@ -112,6 +120,8 @@ class GitHubRepo:
         data = resp.json()
         # 巨大なツリーでは GitHub が truncated=true を返す（大規模リポジトリのみ）
         if data.get("truncated"):
+            if require_complete:
+                raise TreeTruncatedError(f"tree truncated: {self.full_name}")
             logger.warning("Tree truncated for %s: some files may be missed", self.full_name)
         return [item["path"] for item in data.get("tree", []) if item.get("type") == "blob"]
 

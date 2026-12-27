@@ -53,9 +53,10 @@ class _DepscanJob(CrawlJob):
         self.repos_scanned = 0
 
     def execute(self, db: Session, counters: CrawlCounters) -> None:
-        dep_to_repos, self.repos_scanned, repo_visibility = collect_dependencies(
-            settings.GITHUB_TOKEN,
-        )
+        collected = collect_dependencies(settings.GITHUB_TOKEN)
+        dep_to_repos, repo_visibility = collected.dependencies, collected.visibility
+        self.repos_scanned = len(collected.scanned_repos)
+        counters.skipped |= collected.failed_repos
         logger.info(
             "DEPSCAN: %d repos scanned, %d unique (ecosystem,package,version) found",
             self.repos_scanned, len(dep_to_repos),
@@ -63,7 +64,7 @@ class _DepscanJob(CrawlJob):
 
         # 依存の全量（SBOM・横断検索用）の保存失敗はクロール全体を失敗させない
         try:
-            RepoDependencyRepository(db).replace(dep_to_repos, repo_visibility)
+            RepoDependencyRepository(db).replace(dep_to_repos, collected.scanned_repos)
         except Exception as exc:
             logger.error("Failed to save dependency inventory: %s", exc, exc_info=True)
             # ログだけでは気づけないため、管理者の Slack にも知らせる（スキャンは成功扱いで続ける。
@@ -86,7 +87,7 @@ class _DepscanJob(CrawlJob):
             logger.error("Failed to compute reachability: %s", exc, exc_info=True)
 
         repository = DependencyFindingRepository(db)
-        result = repository.sync(records)
+        result = repository.sync(records, keep_repos=collected.failed_repos)
         counters.inserted = result.inserted
         # 例外（受容など）のある検知は、再発しても、通知・Issue 起票の対象にしない（Issue #403）
         self.new_snapshots = drop_excepted(db, KIND_DEPENDENCY, result.new_snapshots)

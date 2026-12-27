@@ -50,6 +50,7 @@ class DependencyFindingRepository(FindingRepository[DependencyFinding]):
 
     def sync(
         self, records: list[dict[str, Any]], repo_owner_prefix: str | None = None,
+        keep_repos: set[str] | None = None,
     ) -> SyncResult:
         """今回の検知結果を反映する（Upsert + 検知されなくなったものを解決済みに）。
 
@@ -57,10 +58,12 @@ class DependencyFindingRepository(FindingRepository[DependencyFinding]):
             repo_owner_prefix: 指定した場合、解決済み化の対象をそのオーナーのリポジトリに限る
                 （オンデマンドの個人スキャンが、無関係な他リポジトリの未解決レコードまで
                 誤って解決済みにしないため）。
+            keep_repos: 今回読めなかったリポジトリ。未解決のまま残す。
         """
         inserted, snapshots = self.upsert(records)
         resolved, resolved_repos = self.resolve_stale(
             {key_of(r) for r in records}, repo_owner_prefix=repo_owner_prefix,
+            keep_repos=keep_repos,
         )
         return SyncResult(inserted, snapshots, resolved, resolved_repos)
 
@@ -100,6 +103,7 @@ class DependencyFindingRepository(FindingRepository[DependencyFinding]):
 
     def resolve_stale(
         self, current_keys: set[FindingKey], repo_owner_prefix: str | None = None,
+        keep_repos: set[str] | None = None,
     ) -> tuple[int, set[str]]:
         """今回のスキャンで検知されなくなった未解決 Finding を解決済みにする。
 
@@ -107,6 +111,7 @@ class DependencyFindingRepository(FindingRepository[DependencyFinding]):
             repo_owner_prefix: 指定した場合、`"{prefix}/"` から始まるリポジトリのみを
                 対象にする（オンデマンドの個人スキャンが、無関係な他リポジトリの
                 未解決レコードまで誤って解決済みにしてしまわないようにするため）。
+            keep_repos: 今回読めなかったリポジトリ。検知の有無が分からないので触らない。
 
         Returns:
             (解決件数, 今回1件以上解決した repo_full_name の集合)。
@@ -125,7 +130,7 @@ class DependencyFindingRepository(FindingRepository[DependencyFinding]):
             key: FindingKey = (
                 finding.repo_full_name, finding.ecosystem, finding.package_name, finding.osv_id,
             )
-            if key not in current_keys:
+            if key not in current_keys and finding.repo_full_name not in (keep_repos or set()):
                 finding.resolved_at = now
                 resolved += 1
                 affected_repos.add(finding.repo_full_name)

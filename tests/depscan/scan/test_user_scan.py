@@ -17,6 +17,7 @@ HEADERS = {"X-API-KEY": TEST_API_KEY}
 _NOW = datetime.now(UTC)
 _REPO = "app.core.github.repo.GitHubRepo"
 
+from app.depscan.scan.manifests import CollectedDependencies  # noqa: E402
 from app.depscan.scan.user_scan import (  # noqa: E402
     get_user_scan_status,
     run_depscan_for_user,
@@ -28,9 +29,8 @@ class TestRunDepscanForUser:
     def test_success_path_records_done_status(self, db_session):
         with patch(
             "app.depscan.scan.user_scan.collect_dependencies",
-            return_value=(
+            return_value=CollectedDependencies(
                 {("PyPI", "pkg", "1.0.0"): [("octocat/repo", "requirements.txt")]},
-                1,
                 {"octocat/repo": "public"},
             ),
         ), patch(
@@ -58,7 +58,7 @@ class TestRunDepscanForUser:
         make_finding(db_session, repo_full_name="baby-feelings/app-two", osv_id="GHSA-untouched")
 
         with patch(
-            "app.depscan.scan.user_scan.collect_dependencies", return_value=({}, 0, {}),
+            "app.depscan.scan.user_scan.collect_dependencies", return_value=CollectedDependencies(),
         ), patch(
             "app.depscan.scan.user_scan.build_findings", return_value=[],
         ), patch("app.depscan.scan.user_scan.SessionLocal", return_value=db_session):
@@ -88,9 +88,8 @@ class TestRunDepscanForUser:
 
         with patch(
             "app.depscan.scan.user_scan.collect_dependencies",
-            return_value=(
+            return_value=CollectedDependencies(
                 {("PyPI", "pkg", "1.0.0"): [("octocat/repo", "requirements.txt")]},
-                1,
                 {"octocat/repo": "public"},
             ),
         ), patch(
@@ -117,9 +116,8 @@ class TestRunDepscanForUser:
         """Webhook未登録のユーザーには従来通り一切通知しない。"""
         with patch(
             "app.depscan.scan.user_scan.collect_dependencies",
-            return_value=(
+            return_value=CollectedDependencies(
                 {("PyPI", "pkg", "1.0.0"): [("octocat/repo", "requirements.txt")]},
-                1,
                 {"octocat/repo": "public"},
             ),
         ), patch(
@@ -140,7 +138,7 @@ class TestRunDepscanForUser:
 
     def test_second_run_updates_existing_status_row(self, db_session):
         with patch(
-            "app.depscan.scan.user_scan.collect_dependencies", return_value=({}, 0, {}),
+            "app.depscan.scan.user_scan.collect_dependencies", return_value=CollectedDependencies(),
         ), patch(
             "app.depscan.scan.user_scan.build_findings", return_value=[],
         ), patch("app.depscan.scan.user_scan.SessionLocal", return_value=db_session):
@@ -218,9 +216,8 @@ class TestShouldRescanForUser:
 
 
 class TestInventorySaved:
-    _DEPS = (
+    _DEPS = CollectedDependencies(
         {("PyPI", "pkg", "1.0.0"): [("octocat/repo", "requirements.txt")]},
-        1,
         {"octocat/repo": "public"},
     )
 
