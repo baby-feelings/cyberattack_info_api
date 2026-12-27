@@ -13,11 +13,19 @@ from datetime import datetime
 from http import HTTPStatus
 from typing import Any
 
+import httpx
+
 from app.core.db_utils import now_utc
 from app.core.findings.severity import Severity
 from app.core.github.api import MAX_PER_PAGE
 from app.core.github.repo import GitHubRepo
-from app.posture.github_alerts.models import KIND_CODE, KIND_DEPENDABOT, KIND_SECRET
+from app.core.github.visibility import RepoVisibility
+from app.posture.github_alerts.models import (
+    KIND_CODE,
+    KIND_DEPENDABOT,
+    KIND_SECRET,
+    PAID_ON_PRIVATE_KINDS,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -105,9 +113,37 @@ _NORMALIZERS = {
 
 # 機能が無効・権限不足を示すステータス
 _UNAVAILABLE_STATUSES = frozenset({HTTPStatus.FORBIDDEN, HTTPStatus.NOT_FOUND})
+# 「機能が無効」と GitHub が答えるときの言い回し（権限不足の応答と区別する）
+_FEATURE_OFF_PHRASES = ("not enabled", "is disabled", "must be enabled")
 
 
-def fetch_alerts(repo: GitHubRepo, kind: str) -> tuple[list[dict[str, Any]] | None, str | None]:
+class UnavailableReason(str):
+    """取得できない理由の文。GitHub が「機能が無効」と答えたかどうかも持つ。"""
+
+    feature_disabled: bool
+
+    def __new__(cls, text: str, *, feature_disabled: bool = False) -> "UnavailableReason":
+        reason = super().__new__(cls, text)
+        reason.feature_disabled = feature_disabled
+        return reason
+
+    def is_expected_for(self, kind: str, visibility: RepoVisibility) -> bool:
+        """非公開リポジトリの有料機能を使っていないだけなら、True（不具合ではない）。"""
+        return (self.feature_disabled and visibility is RepoVisibility.PRIVATE
+                and kind in PAID_ON_PRIVATE_KINDS)
+
+
+def _says_feature_is_off(response: httpx.Response) -> bool:
+    try:
+        message = str(response.json().get("message", "")).lower()
+    except (ValueError, AttributeError):
+        return False
+    return any(phrase in message for phrase in _FEATURE_OFF_PHRASES)
+
+
+def fetch_alerts(
+    repo: GitHubRepo, kind: str,
+) -> tuple[list[dict[str, Any]] | None, UnavailableReason | None]:
     """1リポジトリ・1種類の、未解決（open）のアラートを取得する。
 
     Returns:
@@ -124,7 +160,10 @@ def fetch_alerts(repo: GitHubRepo, kind: str) -> tuple[list[dict[str, Any]] | No
                 allow=_UNAVAILABLE_STATUSES,
             )
             if response.status_code in _UNAVAILABLE_STATUSES:
-                return None, f"機能が無効、または権限がありません（HTTP {response.status_code}）"
+                return None, UnavailableReason(
+                    f"機能が無効、または権限がありません（HTTP {response.status_code}）",
+                    feature_disabled=_says_feature_is_off(response),
+                )
             items = response.json()
             alerts.extend(normalize(repo.full_name, item) for item in items)
             if len(items) < MAX_PER_PAGE:

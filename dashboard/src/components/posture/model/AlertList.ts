@@ -39,6 +39,23 @@ export class AlertList {
     )
   }
 
+  // 本当に取得できなかった項目（直す必要があるかもしれないもの）
+  failures(): UnavailableSource[] {
+    return this.unavailable.filter((u) => !u.not_applicable)
+  }
+
+  // 使っていない機能で対象外の項目を、リポジトリごとにまとめる（リポジトリ名の順）
+  notApplicableByRepo(): { repo: string; kinds: string[] }[] {
+    const byRepo = new Map<string, string[]>()
+    for (const u of this.unavailable) {
+      if (!u.not_applicable) continue
+      byRepo.set(u.repo_full_name, [...(byRepo.get(u.repo_full_name) ?? []), u.kind])
+    }
+    return [...byRepo]
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([repo, kinds]) => ({ repo, kinds: kinds.sort() }))
+  }
+
   // 重要度の順位（重大なものが先）、次にリポジトリ名、次に番号
   sorted(): GithubAlert[] {
     return [...this.alerts].sort((a, b) => (

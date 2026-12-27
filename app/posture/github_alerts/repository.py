@@ -8,6 +8,7 @@ from app.depscan.models import DependencyFinding
 from app.posture.github_alerts.models import (
     KIND_DEPENDABOT,
     SOURCE_AVAILABLE,
+    SOURCE_NOT_APPLICABLE,
     SOURCE_UNAVAILABLE,
     GithubAlert,
     GithubAlertSource,
@@ -20,9 +21,15 @@ class GithubAlertRepository:
     def __init__(self, db: Session) -> None:
         self._db = db
 
-    def record_unavailable(self, kind: str, repo: str, reason: str) -> None:
-        """取得できなかった（既存のアラートは、触らない）ことを記録する。"""
-        self._set_source(kind, repo, SOURCE_UNAVAILABLE, reason)
+    def record_unavailable(
+        self, kind: str, repo: str, reason: str, *, expected: bool = False,
+    ) -> None:
+        """取得できなかった（既存のアラートは、触らない）ことを記録する。
+
+        expected=True は、使っていない機能（非公開リポジトリの有料機能）で、対象外として記録する。
+        """
+        status = SOURCE_NOT_APPLICABLE if expected else SOURCE_UNAVAILABLE
+        self._set_source(kind, repo, status, str(reason))
         self._db.commit()
 
     def sync(self, kind: str, repo: str, alerts: list[dict[str, Any]]) -> list[GithubAlert]:

@@ -130,6 +130,24 @@ class TestFetchAlerts:
                 alerts, reason = client.fetch_alerts(GitHubRepo("o", "r", "t"), "secret")
             assert alerts is None and f"HTTP {status}" in reason
 
+    @pytest.mark.parametrize("message", [
+        "Code scanning is not enabled for this repository.",
+        "Secret scanning is disabled on this repository.",
+        "Advanced Security must be enabled for this repository to use code scanning.",
+    ])
+    def test_knows_when_github_says_the_feature_is_off(self, message):
+        with github_responds(lambda _: httpx.Response(403, json={"message": message})):
+            _, reason = client.fetch_alerts(GitHubRepo("o", "r", "t"), "code")
+
+        assert reason.feature_disabled
+
+    def test_a_permission_error_is_not_read_as_the_feature_being_off(self):
+        body = {"message": "Resource not accessible by personal access token"}
+        for response in (httpx.Response(403, json=body), httpx.Response(404, text="<html>")):
+            with github_responds(lambda _, response=response: response):
+                _, reason = client.fetch_alerts(GitHubRepo("o", "r", "t"), "code")
+            assert not reason.feature_disabled
+
     def test_server_errors_are_raised(self):
         with (
             patch("app.core.net.retry.time.sleep"),
@@ -228,6 +246,17 @@ class TestApi:
         assert body["total"] == 2
         assert {a["kind"] for a in body["data"]} == {"secret", "dependabot"}
         assert [(u["repo_full_name"], u["kind"]) for u in body["unavailable"]] == [("alice/web", "secret")]
+
+    def test_marks_sources_that_do_not_apply_to_the_repository(self, client, db_session):
+        self._seed(db_session)
+        db_session.add(GithubAlertSource(kind="code", repo_full_name="alice/web", status="not_applicable",
+                                         reason="HTTP 403", checked_at=NOW))
+        db_session.commit()
+
+        body = client.get("/api/github-alerts", headers=HEADERS).json()
+
+        assert {(u["kind"], u["not_applicable"]) for u in body["unavailable"]} == {
+            ("secret", False), ("code", True)}
 
     def test_filters_and_includes_resolved(self, client, db_session):
         self._seed(db_session)
@@ -339,13 +368,32 @@ class TestJob:
             if kind == "dependabot":
                 return [], None                    # 0 件 → 既存の1件は解決済み
             if kind == "secret":
-                return None, "HTTP 404"            # 取得不可
+                return None, client.UnavailableReason("HTTP 404")   # 取得不可
             raise httpx.ConnectError("boom")       # 通信の失敗
 
         _, counters = self._run(db_session, fetch)
 
         assert counters.deleted == 1 and counters.updated == 2
         assert db_session.query(GithubAlertSource).filter_by(kind="secret").one().status == "unavailable"
+
+    @pytest.mark.parametrize(("private", "kind", "disabled", "status"), [
+        (True, "secret", True, "not_applicable"),
+        (True, "code", True, "not_applicable"),
+        # Dependabot は非公開でも無料なので、無効なら「取得できない」
+        (True, "dependabot", True, "unavailable"),
+        # 公開リポジトリで無効・非公開でも権限不足は、本当の問題
+        (False, "secret", True, "unavailable"),
+        (True, "secret", False, "unavailable"),
+    ])
+    def test_paid_features_on_private_repositories_are_not_applicable(
+        self, db_session, private, kind, disabled, status,
+    ):
+        def fetch(repo, k):
+            return (None, client.UnavailableReason("理由", feature_disabled=disabled)) if k == kind else ([], None)
+
+        self._run(db_session, fetch, repos=({"full_name": "u/app", "private": private},))
+
+        assert db_session.query(GithubAlertSource).filter_by(kind=kind).one().status == status
 
     def test_after_success_notifies_only_new_secrets_and_never_fails(self):
         job = _GithubAlertJob()

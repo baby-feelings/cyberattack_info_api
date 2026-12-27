@@ -56,6 +56,9 @@ export const POSTURE_TEXT = {
     empty: '未対応のアラートはありません。',
     unavailableTitle: '取得できなかった項目（機能が無効・権限不足）',
     unknownReason: '理由不明',
+    notApplicableTitle: '非公開のため対象外（不具合ではありません）',
+    notApplicableCount: (repos: number) => `${repos} リポジトリ`,
+    notApplicableHint: 'GitHub のこの機能は、非公開リポジトリでは有料のため使っていません。今のコードは、このアプリの診断（Semgrep・gitleaks）が調べます。',
     columns: { severity: '重要度', kind: '種類', repo: 'リポジトリ', title: 'タイトル', tool: '検知元' },
     opensInNewTab: '（新しいタブで開く）',
     // シークレットの漏えいが出ているときに添える、失効・ローテーションの手順書へのリンク（Issue #667）

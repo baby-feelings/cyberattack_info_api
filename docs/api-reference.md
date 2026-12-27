@@ -33,7 +33,7 @@
 | GET | `/api/site-monitor` | 公開サイトの外形監視（Issue #401）。TLS証明書の残り日数・ヘッダー・露出ファイル・宙ぶらりんのDNS・認証なしで読めるFirestoreの点検結果。`only_issues`・`operating`（`active`/`inactive`/`all`。リポジトリに紐づかないサイトは運用中として扱う）。セッション認証時は本人所有のリポジトリのサイトのみ |
 | GET | `/api/access-probes` | 攻撃試行（探りアクセス。Issue #588）の日別集計（`days`=1〜90）。件数・探られたパス・接続元IPの上位・200を返した件数。**管理者のみ**（`X-API-KEY`=`API_KEY`か、`GITHUB_USERNAME`のログイン） |
 | GET | `/api/repo-audit` | リポジトリのセキュリティ設定の監査（Issue #398）。スコア（0〜100）・各項目の判定（`ok`/`ng`/`unavailable`〈取得不可〉/`not_enforceable`〈強制できない〉）・前回からの変化。`only_issues`・`operating`（`active`/`inactive`/`all`）。セッション認証時は本人所有のみ |
-| GET | `/api/github-alerts` | GitHubのセキュリティアラート（secret scanning・Dependabot alerts・code scanning。Issue #402）。`kind`・`repo`・`resolved`・`operating`（`active`/`inactive`/`all`。取得不可の項目にも適用）。取得できない項目は`unavailable`に示す。セッション認証時は本人所有のみ。シークレットの値は含まない |
+| GET | `/api/github-alerts` | GitHubのセキュリティアラート（secret scanning・Dependabot alerts・code scanning。Issue #402）。`kind`・`repo`・`resolved`・`operating`（`active`/`inactive`/`all`。取得不可の項目にも適用）。取得できない項目は`unavailable`に示す（`not_applicable`は、非公開リポジトリの有料機能を使っていないだけ）。セッション認証時は本人所有のみ。シークレットの値は含まない |
 | GET | `/api/github-alerts/compare` | Dependabot alertsとDEPSCANの検知の突き合わせ（`both`・`only_github`・`only_depscan`） |
 | GET | `/api/exceptions` | 検知の例外（受容・誤検知・影響なし。Issue #403）の一覧。`kind`・`repo`・`owner`・`include_ended`。セッション認証時は本人所有のみ |
 | POST | `/api/exceptions` | 例外を理由つきで登録（受容は期限必須・`EXCEPTION_MAX_DAYS`日以内。同じ検知に有効な例外があれば更新）。登録後、有効な検知が0件になったリポジトリのDEPSCAN Issueを閉じる |

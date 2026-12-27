@@ -85,6 +85,37 @@ describe('AlertsSection', () => {
     )
   })
 
+  it('sums up paid features on private repositories apart from real failures', () => {
+    const skipped = (kind: string, repo: string) => ({
+      kind, repo_full_name: repo, reason: 'HTTP 403', not_applicable: true,
+    })
+    const list = AlertList.fromResponse({
+      total: 0, data: [], unavailable: [
+        skipped('code', 'owner/a'), skipped('secret', 'owner/a'), skipped('secret', 'owner/b'),
+        { kind: 'code', repo_full_name: 'owner/broken', reason: 'HTTP 403', not_applicable: false },
+      ],
+    })
+    render(<AlertsSection source={ready(list)} onRetry={vi.fn()} />)
+
+    const failures = screen.getByRole('region', { name: POSTURE_TEXT.alerts.unavailableTitle })
+    expect(failures).toHaveTextContent('owner/broken')
+    expect(failures).not.toHaveTextContent('owner/a')
+    const summary = screen.getByRole('group', { name: POSTURE_TEXT.alerts.notApplicableTitle })
+    expect(summary).toHaveTextContent('2 リポジトリ')
+    expect(summary).toHaveTextContent(`owner/a（${ALERT_KIND_VIEW.code.label}・${ALERT_KIND_VIEW.secret.label}）`)
+    expect(summary).toHaveTextContent(`owner/b（${ALERT_KIND_VIEW.secret.label}）`)
+  })
+
+  it('shows no failure box when everything missing is simply not applicable', () => {
+    const list = AlertList.fromResponse({
+      total: 0, data: [],
+      unavailable: [{ kind: 'code', repo_full_name: 'owner/a', reason: null, not_applicable: true }],
+    })
+    render(<AlertsSection source={ready(list)} onRetry={vi.fn()} />)
+
+    expect(screen.queryByRole('region', { name: POSTURE_TEXT.alerts.unavailableTitle })).not.toBeInTheDocument()
+  })
+
   it('shows the reason and a retry button when loading failed', async () => {
     const user = userEvent.setup()
     const onRetry = vi.fn()

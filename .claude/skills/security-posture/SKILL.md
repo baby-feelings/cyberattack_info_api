@@ -84,6 +84,8 @@ tarball方式のCODESCANは現在のツリーしか見えないため、GitHub�
   （ページング・最大10ページ）。**403・404は「取得不可」**（機能が無効・権限不足）として`None`で返し、0件と区別する
 
   （0件と見なすと既存のアラートを解決済みにしてしまう）。取得不可は`github_alert_sources`に理由つきで記録し、APIの`unavailable`に出す
+- **対象外**: 非公開リポジトリのシークレット・コードスキャン（GitHubでは有料）で、GitHubが「機能が無効」と答えた場合は`not_applicable`。
+  APIは`unavailable[].not_applicable`、画面は一覧から分けて件数にまとめる。権限不足・公開リポジトリでの無効・Dependabotは、従来どおり取得不可
 
 - **シークレットの値は保存・通知しない**: secret scanningの応答には値（`secret`）が含まれるが、`normalize_secret`は参照しない
 

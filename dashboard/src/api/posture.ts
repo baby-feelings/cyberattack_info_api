@@ -61,6 +61,8 @@ export interface UnavailableSource {
   kind: string
   repo_full_name: string
   reason: string | null
+  // 非公開リポジトリの有料機能を使っていないだけ（不具合ではない）
+  not_applicable?: boolean
 }
 
 export interface GithubAlertListResponse {
