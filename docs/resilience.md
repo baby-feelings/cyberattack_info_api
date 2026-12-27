@@ -23,9 +23,12 @@
    - 応答する → API は生きている（`/health` は DB に触れず、`db_connected` は `null`）。DB は、鍵つきで
      `/health/db` を呼び、`db_connected` が `false` なら DB 接続の問題（Neon）。Neon のコンソールで状態を見る。
 3. **復旧**（原因ごと）:
-   - **直近のデプロイが原因**: ロールバック（`docs/deployment.md` の「ロールバック用のタグ」）。
+   - **直近のデプロイが原因**: デプロイ前に付けたタグがあれば、ロールバック（`docs/deployment.md` の
+     「ロールバック用のタグ」）。タグが無ければ、古いイメージは残らないので、直前の正常なコミットを
+     チェックアウトして `deploy_to_oci.ps1` で再デプロイする（DB のマイグレーションは追加のみ）。
    - **コンテナの停止**: `docker compose up -d`（`deploy/` で）。
    - **DB の破損・誤削除**: Neon の履歴（Point-in-time restore）で、別ブランチへ復元して中身を確かめてから切り替える。
+     Free の履歴は直近 6 時間。それより前は、下の毎日のバックアップから戻す。
    - **サーバーの喪失**: ブートボリュームのバックアップ（週次・14 日保持）から新しいインスタンスを作り、
      `deploy/deploy_to_oci.ps1` で再デプロイする。IP が変わるときは `BACKEND_DOMAIN`・ダッシュボードの `VITE_API_BASE_URL`
      ・CSP の `connect-src`（`dashboard/vercel.json`）・pi-watcher の対象 URL を更新する。
@@ -59,6 +62,8 @@
    コンテナを作り直すと `docker logs` は消える。
 2. **封じ込め**: 公開を止める（`docker stop cyberattack-caddy`。API・Grafana の外部公開が止まる）。収集を止めるだけなら
    `docker stop cyberattack-api-prod`。
+   `restart: always` のため、止めたコンテナは Docker やサーバーの再起動でまた動く。止めたままにするなら
+   `docker update --restart=no <コンテナ名>` も実行し、再開するときに `--restart=always` へ戻す。
 3. **鍵を無効化する**（`deploy` で `.env.production` を更新して再デプロイ。更新したら `*_EXPIRES_ON` も更新する）:
 
    | 対象 | 方法 |
@@ -70,6 +75,10 @@
    | Slack の Webhook URL | Slack 側で再作成する |
    | DB の接続文字列（`DATABASE_URL`） | Neon でパスワードを再設定する |
    | Grafana の管理者パスワード | `GRAFANA_ADMIN_PASSWORD` を更新する |
+   | `TOKEN_ENCRYPTION_KEY` | 新しい鍵にする（登録済みの利用者は、再登録が要る） |
+   | DB のバックアップの送信先（`DB_BACKUP_UPLOAD_URL`） | OCI のバケットで事前認証リクエストを削除して作り直す |
+   | 稼働中のイメージの報告の鍵（`RUNNING_IMAGE_REPORT_TOKENS`） | 新しい値にし、各サーバーの `running-report.env` も差し替える |
+   | GitHub Actions の Secret（`API_KEY`・`VERCEL_TOKEN` など） | 作り直して `gh secret set` で更新する |
    | OCI への SSH | 鍵の入れ替え、セキュリティ・リストの 22 番（`oci-ssh-ip-change` の手順） |
 
 4. **原因の調査**: アクセスログと監査ログから、入口・時刻・影響の範囲を特定する。DEPSCAN・CODESCAN の最新の検知も見る。
@@ -94,6 +103,8 @@ GitHub Actions（`resilience-drill-reminder.yml`）が、毎年 1 月・7 月の
 
 | 日付 | 演習 | 結果 | 所要時間 | 気づき |
 |------|------|------|----------|--------|
+| 2026-12-25 | 毎日のバックアップからの復元（手元の PostgreSQL 18） | 成功。27 テーブルが一致（差はダンプ後に書かれる記録 1 行） | 未計測 | Neon の履歴からの復元とは別の手段 |
+| 2026-12-27 | 初動の机上確認 | 手順を修正 | 未計測 | 鍵の抜け、停止したコンテナの再起動、タグが無いと戻せないことを追記 |
 | （未実施） | Neon の復元テスト | - | - | - |
 | （未実施） | ロールバック | - | - | - |
 

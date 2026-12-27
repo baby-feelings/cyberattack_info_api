@@ -27,6 +27,7 @@
 | `SESSION_SECRET_KEY` | 32 文字以上のランダム文字列を作り直す | OCI の `.env.production` | **全ユーザーのログインセッションと、全 MCP トークンが失効する**（再ログイン・再発行が要る）。最終手段 |
 | `TOKEN_ENCRYPTION_KEY`（Fernet 鍵） | 新しい鍵を作る | OCI の `.env.production` | **鍵は 1 つだけで、切り替えると、保存済みのユーザー別トークンが読めなくなる**（復号は `None`。そのユーザーの定期実行はスキップされる）。登録ユーザーは、再登録が要る |
 | `DB_BACKUP_UPLOAD_URL` | OCI の Object Storage のバケットで、事前認証リクエスト（書き込み専用・期限つき）を削除して作り直す | OCI の `.env.production` | URL は作成直後にだけ表示される。反映後、`python -m app.jobs.db_backup` で1回実行して、バケットにファイルができるか確かめる |
+| `RUNNING_IMAGE_REPORT_TOKENS` | サーバーごとに、32 文字以上のランダム文字列を作り直す | OCI の `.env.production`・各サーバーの `running-report.env` | 両方をそろえる。そろうまで報告は拒否される。反映後、各サーバーで `report_running_images.sh` を1回実行して確かめる |
 | `METRICS_API_KEY` | 自分でランダム文字列を作り直す | OCI の `.env.production` | Prometheus の設定は、デプロイスクリプトが同じ値で作り直す |
 | `DATABASE_URL`（Neon） | Neon のコンソールで、ロールのパスワードをリセットする | OCI の `.env.production` | 接続文字列に、パスワードが含まれる。反映後に、`/health/db`（`X-API-KEY` が必要）の `db_connected` が `true` か確かめる |
 | `SLACK_WEBHOOK_URL` | Slack アプリの設定で、Webhook を削除し、作り直す | OCI の `.env.production` | ユーザー別の Webhook は、本人が設定画面で解除・登録する |
