@@ -74,6 +74,17 @@ describe('ImagesPanel', () => {
     expect(match).toHaveTextContent(RUNNING_STATE_BADGE.match.label)
     expect(within(match).getAllByText('13.4.1')).toHaveLength(1)
     expect(notReported).not.toHaveTextContent(RUNNING_STATE_BADGE.stale.label)
+    expect(within(notReported).getByText(IMAGES_TEXT.notCompared))
+      .toHaveAttribute('title', IMAGES_TEXT.notComparedReason)
+  })
+
+  it('does not break the image name, tag and file path in the middle', async () => {
+    respond([image({ image: 'ghcr.io/zaproxy/zaproxy', tag: '2.17.1', source_path: 'deploy/zap/docker-compose.yml' })])
+    render(<ImagesPanel />)
+    const row = within(await table()).getAllByRole('row')[1]
+    for (const text of ['ghcr.io/zaproxy/zaproxy', '2.17.1', 'deploy/zap/docker-compose.yml']) {
+      expect(within(row).getByText(text)).toHaveClass('whitespace-nowrap')
+    }
   })
 
   it('gives every state its own label', () => {
