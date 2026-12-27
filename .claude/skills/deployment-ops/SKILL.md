@@ -21,7 +21,7 @@ Vercelのプレビューは`dashboard/vercel.json`の`ignoreCommand`でダッシ
 **`test`（バックエンド、Python 3.13 のみ。本番Dockerfile・`.python-version`と同じ。3.10・3.11は廃止）**
 1. `ruff check app/ tests/` — Linting（`S`=flake8-bandit相当を含む。testsは`S`除外）
 2. `mypy app/ --ignore-missing-imports` — 型チェック
-3. `pytest --cov=app --cov-fail-under=90` — テスト（カバレッジ 90% 未満で失敗）。**本番と同じ PostgreSQL 16**（サービスコンテナ。SQLite は文字数の上限・タイムゾーンを検査しないため）
+3. `pytest --cov=app --cov-fail-under=90` — テスト（カバレッジ 90% 未満で失敗）。**PostgreSQL 16**（サービスコンテナ。本番は 18。SQLite は文字数の上限・タイムゾーンを検査しないため）
 4. `htmlcov/` を Artifact として 30 日間保持
 
 **`dashboard-test`（ダッシュボードのユニットテスト・ビルド）**
@@ -180,7 +180,7 @@ bindマウントしたファイルの変更ではcaddyを再作成しないた�
 | 役割 | サービス | 備考 |
 |------|---------|------|
 | **アプリサーバー** | OCI（Compute VM、Ampere A1） | Docker Compose、手動デプロイ |
-| **データベース** | Neon（PostgreSQL 16） | Free プラン、0.5 GB |
+| **データベース** | Neon（PostgreSQL 18） | Free プラン、0.5 GB、月 100 CU 時。compute は 0.25〜0.5 CU（最大を上げると枠を速く使う）。履歴からの復元は直近 6 時間 |
 | **ダッシュボード** | Vercel | `deploy.yml`経由で自動デプロイ |
 | **CI/CD** | GitHub Actions | PR → CI → Merge → Vercel自動デプロイ。バックエンドは手動 |
 
