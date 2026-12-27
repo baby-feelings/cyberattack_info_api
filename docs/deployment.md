@@ -85,7 +85,7 @@ IMAGEWATCH は、設定ファイルの宣言に加えて、サーバーが報告
   `POST /api/images/running` に送る（記録は `deploy/running-report.log`）。
 - 鍵と送り先は `deploy/running-report.env`（`REPORT_URL`・`REPORT_TOKEN`。git の管理外）。同じ鍵を
   `.env.production` の `RUNNING_IMAGE_REPORT_TOKENS` に書く。このファイルがあれば、デプロイが転送して
-  cron を登録し、1 回送る。
+  cron を登録し、`/health` の確認が通ったあとに 1 回送る（起動前に送ると 502 になる）。
 - 次の IMAGEWATCH（JST 0:58）が比べ、「版が違う」「動いていない」「報告なし」をダッシュボードと Slack で知らせる。
   マージからデプロイまでの間は「版が違う」になる（デプロイ忘れに気づくため）。
 - `NG` が出たら `docker compose up -d <サービス名>` で作り直し、もう一度確認する
