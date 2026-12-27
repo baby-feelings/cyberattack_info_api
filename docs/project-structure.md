@@ -32,7 +32,7 @@ cyberattack_info_api/
 │   ├── depsops/                # Dependabot PR 自動運用（DEPSOPS）ドメイン（models・schemas・router
 │   │                           # 〈router + admin_router〉。crawler.py 相当は runner.py〈走査の組み立て〉・result.py〈判定結果の型〉・pr_judge.py〈PR判定〉・pr_log_repository.py〈履歴DB操作〉。
 │   │                           # 登録済み他ユーザー向けのper-user実行はuser_scan.py）
-│   ├── runtimes/                # 言語・実行環境（Python/Node.js/Flutter/Dart）の使用版の検出と、最新版・サポート期限（EOL）の判定
+│   ├── runtimes/                # 言語・実行環境（Python/Node.js/Flutter/Dart・Android のビルド環境・PostgreSQL）の使用版の検出と、最新版・サポート期限（EOL）の判定
 │   ├── posture/                 # 態勢管理の10パッケージ（#682。移動のみ。importは app.posture.xxx。テストは tests/posture/）
 │   │   ├── sla/                     # 脆弱性への対応状況（Issue #404）: policy〈重要度・KEVから対応期限〉・items〈検知と集計〉・report〈期限超過・MTTRの応答〉・
 │   │   │                           # router〈GET /api/sla・POST /admin/sla-digest〉・digest〈週次まとめのSlack通知ジョブ〉。DBの変更なし
