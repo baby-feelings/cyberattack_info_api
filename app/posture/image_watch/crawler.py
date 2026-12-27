@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.core.github.accounts import list_target_repos
 from app.core.github.repo import GitHubRepo
+from app.core.github.repo_ref import RepoRef
 from app.core.runner.crawler_runner import CrawlCounters, CrawlJob
 from app.core.types import CrawlerType
 from app.posture.image_watch.assessor import ImageAssessor
@@ -65,7 +66,7 @@ class ImageWatchJob(CrawlJob):
     ) -> None:
         full_name = repo_info["full_name"]
         repo = GitHubRepo.from_full_name(full_name, settings.GITHUB_TOKEN)
-        images = RepoImageScanner(repo, repo_info.get("default_branch") or "main").scan()
+        images = RepoImageScanner(repo, RepoRef.from_api(repo_info).default_branch).scan()
         repository.replace(full_name, [(i, assessor.assess(i.reference)) for i in images])
 
     @staticmethod

@@ -15,11 +15,12 @@ from sqlalchemy.orm import Session
 
 from app.auth.account_store import get_webhook_for_user
 from app.codescan.crawler import SCAN_ERRORS, failed_tools_of, scan_repo
-from app.codescan.issue_management import close_resolved_repo_issues, file_github_issues
+from app.codescan.issue_management import CODESCAN_ISSUES
 from app.codescan.notifier import notify_code_findings
 from app.codescan.repository import CodeFindingRepository
 from app.core.database import SessionLocal
 from app.core.github.accounts import list_target_repos
+from app.core.github.repo_ref import RepoRef
 from app.core.runner.user_scan import UserScanJob
 from app.core.types import CrawlerType
 
@@ -42,10 +43,10 @@ class CodescanUserScan(UserScanJob):
         logger.info("%s: %d target repos to scan", self.tag, len(repos))
 
         for repo_info in repos:
-            full_name = repo_info["full_name"]
-            default_branch = repo_info.get("default_branch") or "main"
+            ref = RepoRef.from_api(repo_info)
+            full_name = ref.full_name
             try:
-                records = scan_repo(full_name, default_branch, self.token)
+                records = scan_repo(full_name, ref.default_branch, self.token)
             except SCAN_ERRORS as exc:
                 logger.warning("%s: failed to scan %s, skipping: %s", self.tag, full_name, exc)
                 continue
@@ -61,9 +62,9 @@ class CodescanUserScan(UserScanJob):
         if webhook:
             notify_code_findings(all_new_snapshots, recipients=[webhook])
             with self.guard("file GitHub issues"):
-                file_github_issues(all_new_snapshots, self.token)
+                CODESCAN_ISSUES.file_issues(all_new_snapshots, self.token)
             with self.guard("close GitHub issues"):
-                close_resolved_repo_issues(db, fully_scanned, self.token)
+                CODESCAN_ISSUES.close_resolved(db, fully_scanned, self.token)
 
         logger.info(
             "=== %s completed: repos=%d, new=%d ===", self.tag, len(repos), new_count,

@@ -67,7 +67,7 @@ PyPI流の名前正規化）の`last_affected`を集め、`app.depscan.scan.regi
 反映する（一時的に引けなかった回に空で上書きして既知の修正版を消さないため）。
 
 ## DEPSCAN の新規検知は GitHub Issue としても自動起票する（issue_management.py）
-`app.depscan.issues.issue_management.file_github_issues`（実体は`DepscanIssueReporter`。共通の手順は
+`app.depscan.issues.issue_management.DEPSCAN_ISSUES.file_issues`（実体は`DepscanIssueReporter`。共通の手順は
 `app.core.findings.issue_filing.IssueReporter`の Template Method）が、新規検知を検知された
 リポジトリ自身に Issue として起票する（Slack通知と同じ `new_snapshots` を使用）。「リポジトリ単位でグルーピング
 → タイトル固定文字列でOpen Issueを検索 → あれば `add_issue_comment` で追記、無ければ
@@ -79,7 +79,7 @@ PyPI流の名前正規化）の`last_affected`を集め、`app.depscan.scan.regi
 （`format_package_lines`）自体は Slack 通知（`app.depscan.issues.notifier`）と共有するため
 `app.core.findings.finding_format` に切り出してある。
 
-`close_resolved_repo_issues` が、DEPSCAN の再スキャンで「そのリポジトリの未解決 finding が
+`DEPSCAN_ISSUES.close_resolved` が、DEPSCAN の再スキャンで「そのリポジトリの未解決 finding が
 実際に0件になったこと」を確認できたタイミングで Open な DEPSCAN Issue を自動的にクローズする。
 トリガーを **DEPSCAN の再スキャン検証後**とし、DEPSOPS の PR マージ直後に即座にクローズしない
 設計（マージしただけでは本当に脆弱性が解消されたか未検証のため）。`DependencyFindingRepository.resolve_stale`
@@ -370,7 +370,7 @@ Vercelプレビューデプロイの完了を確認する。
 
 **新規リポジトリ作成時のチェックリスト**（`baby-feelings`は個人アカウントのため
 Organization全体への一括デフォルト設定が無い）:
-1. `.github/dependabot.yml`を追加（対応エコシステムは`app.core.manifest_parsers.LOCKFILE_FILENAMES`参照）
+1. `.github/dependabot.yml`を追加（対応エコシステムは`app.core.manifest_parsers.PARSERS`参照）
 2. `Dependabot alerts`・`Dependabot security updates`を有効化:
    ```bash
    gh api -X PUT repos/baby-feelings/<repo>/vulnerability-alerts

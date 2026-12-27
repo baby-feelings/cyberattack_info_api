@@ -14,10 +14,7 @@ os.environ.setdefault("ENVIRONMENT", "development")
 
 import httpx  # noqa: E402
 
-from app.depscan.issues.issue_management import (  # noqa: E402
-    close_resolved_repo_issues,
-    file_github_issues,
-)
+from app.depscan.issues.issue_management import DEPSCAN_ISSUES  # noqa: E402
 from app.depscan.models import DependencyFinding  # noqa: E402
 
 _NOW = datetime.now(UTC)
@@ -68,14 +65,14 @@ class TestFileGithubIssues:
 
     def test_does_nothing_when_no_new_findings(self):
         with patch(f"{_REPO}.find_open_issue", autospec=True) as mock_find:
-            file_github_issues([])
+            DEPSCAN_ISSUES.file_issues([])
         mock_find.assert_not_called()
 
     def test_creates_issue_when_none_open(self):
         with patch(f"{_REPO}.find_open_issue", autospec=True, return_value=None), \
              patch(f"{_REPO}.create_issue", autospec=True) as mock_create, \
              patch(f"{_REPO}.add_issue_comment", autospec=True) as mock_comment:
-            file_github_issues([self._finding()])
+            DEPSCAN_ISSUES.file_issues([self._finding()])
         mock_create.assert_called_once()
         args = mock_create.call_args[0]
         assert args[0].full_name == "baby-feelings/app-two"
@@ -86,7 +83,7 @@ class TestFileGithubIssues:
         with patch(f"{_REPO}.find_open_issue", autospec=True, return_value=7), \
              patch(f"{_REPO}.create_issue", autospec=True) as mock_create, \
              patch(f"{_REPO}.add_issue_comment", autospec=True) as mock_comment:
-            file_github_issues([self._finding()])
+            DEPSCAN_ISSUES.file_issues([self._finding()])
         mock_comment.assert_called_once()
         assert mock_comment.call_args[0][1] == 7
         mock_create.assert_not_called()
@@ -99,7 +96,7 @@ class TestFileGithubIssues:
         with patch(f"{_REPO}.find_open_issue", autospec=True, return_value=None), \
              patch(f"{_REPO}.create_issue", autospec=True) as mock_create, \
              patch(f"{_REPO}.add_issue_comment", autospec=True):
-            file_github_issues(findings)
+            DEPSCAN_ISSUES.file_issues(findings)
         assert mock_create.call_count == 2
 
     def test_http_error_does_not_raise(self):
@@ -108,7 +105,7 @@ class TestFileGithubIssues:
             f"{_REPO}.find_open_issue", autospec=True,
             side_effect=httpx.HTTPStatusError("403", request=MagicMock(), response=MagicMock()),
         ):
-            file_github_issues([self._finding()])  # 例外を送出しないことを確認
+            DEPSCAN_ISSUES.file_issues([self._finding()])  # 例外を送出しないことを確認
 
 
 class TestCloseResolvedRepoIssues:
@@ -117,7 +114,7 @@ class TestCloseResolvedRepoIssues:
         with patch(f"{_REPO}.find_open_issue", autospec=True, return_value=7), \
              patch(f"{_REPO}.add_issue_comment", autospec=True) as mock_comment, \
              patch(f"{_REPO}.close_issue", autospec=True) as mock_close:
-            close_resolved_repo_issues(db_session, {"baby-feelings/app-two"})
+            DEPSCAN_ISSUES.close_resolved(db_session, {"baby-feelings/app-two"})
 
         mock_comment.assert_called_once()
         assert mock_comment.call_args[0][0].full_name == "baby-feelings/app-two"
@@ -132,7 +129,7 @@ class TestCloseResolvedRepoIssues:
 
         with patch(f"{_REPO}.find_open_issue", autospec=True) as mock_find, \
              patch(f"{_REPO}.close_issue", autospec=True) as mock_close:
-            close_resolved_repo_issues(db_session, {"baby-feelings/app-two"})
+            DEPSCAN_ISSUES.close_resolved(db_session, {"baby-feelings/app-two"})
 
         mock_find.assert_not_called()
         mock_close.assert_not_called()
@@ -140,13 +137,13 @@ class TestCloseResolvedRepoIssues:
     def test_does_nothing_when_no_open_issue_exists(self, db_session):
         with patch(f"{_REPO}.find_open_issue", autospec=True, return_value=None), \
              patch(f"{_REPO}.close_issue", autospec=True) as mock_close:
-            close_resolved_repo_issues(db_session, {"baby-feelings/app-two"})
+            DEPSCAN_ISSUES.close_resolved(db_session, {"baby-feelings/app-two"})
 
         mock_close.assert_not_called()
 
     def test_empty_candidate_repos_does_not_query_github(self, db_session):
         with patch(f"{_REPO}.find_open_issue", autospec=True) as mock_find:
-            close_resolved_repo_issues(db_session, set())
+            DEPSCAN_ISSUES.close_resolved(db_session, set())
 
         mock_find.assert_not_called()
 
@@ -156,7 +153,7 @@ class TestCloseResolvedRepoIssues:
             f"{_REPO}.find_open_issue", autospec=True,
             side_effect=httpx.HTTPStatusError("403", request=MagicMock(), response=MagicMock()),
         ):
-            close_resolved_repo_issues(db_session, {"baby-feelings/app-two"})  # 例外を送出しない
+            DEPSCAN_ISSUES.close_resolved(db_session, {"baby-feelings/app-two"})  # 例外を送出しない
 
 
 class TestMaliciousPackageIssueBody:
@@ -179,7 +176,7 @@ class TestMaliciousPackageIssueBody:
         ]
         with patch(f"{_REPO}.find_open_issue", autospec=True, return_value=None), \
              patch(f"{_REPO}.create_issue", autospec=True) as mock_create:
-            file_github_issues(findings)
+            DEPSCAN_ISSUES.file_issues(findings)
 
         body = mock_create.call_args[0][2]
         assert "悪意あるパッケージを検知" in body
@@ -189,6 +186,6 @@ class TestMaliciousPackageIssueBody:
     def test_issue_body_without_malicious_has_no_malicious_section(self):
         with patch(f"{_REPO}.find_open_issue", autospec=True, return_value=None), \
              patch(f"{_REPO}.create_issue", autospec=True) as mock_create:
-            file_github_issues([self._finding(osv_id="GHSA-001", severity="HIGH")])
+            DEPSCAN_ISSUES.file_issues([self._finding(osv_id="GHSA-001", severity="HIGH")])
 
         assert "悪意あるパッケージ" not in mock_create.call_args[0][2]

@@ -22,6 +22,7 @@ from app.core.config import settings
 from app.core.db_utils import now_utc
 from app.core.github.accounts import list_target_repos
 from app.core.github.repo import GitHubRepo
+from app.core.github.repo_ref import RepoRef
 from app.core.runner.crawler_runner import CrawlCounters, CrawlJob
 from app.core.types import CrawlerType
 from app.posture.commit_watch import analysis
@@ -133,7 +134,7 @@ class _CommitWatchJob(CrawlJob):
             state = db.query(CommitWatchState).filter_by(repo_full_name=full_name).first()
             # 1リポジトリの失敗では、そのリポジトリを飛ばして続ける（基準の SHA は、進めない）
             try:
-                head = _head_sha(repo, repo_info.get("default_branch") or "main")
+                head = _head_sha(repo, RepoRef.from_api(repo_info).default_branch)
                 if head is None:
                     continue
                 if state is not None and state.last_sha != head:

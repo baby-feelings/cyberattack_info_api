@@ -76,7 +76,7 @@ class TestRunCodescanForUser:
              patch("app.codescan.user_scan.scan_repo", return_value=[_finding()]), \
              patch("app.codescan.user_scan.SessionLocal", return_value=db_session), \
              patch("app.codescan.user_scan.notify_code_findings") as mock_notify, \
-             patch("app.codescan.user_scan.file_github_issues") as mock_file_issues:
+             patch("app.codescan.user_scan.CODESCAN_ISSUES.file_issues") as mock_file_issues:
             run_codescan_for_user("octocat", "gho_token")
 
         mock_notify.assert_called_once()
@@ -92,7 +92,7 @@ class TestRunCodescanForUser:
              patch("app.codescan.user_scan.scan_repo", return_value=[_finding()]), \
              patch("app.codescan.user_scan.SessionLocal", return_value=db_session), \
              patch("app.codescan.user_scan.notify_code_findings") as mock_notify, \
-             patch("app.codescan.user_scan.file_github_issues") as mock_file_issues:
+             patch("app.codescan.user_scan.CODESCAN_ISSUES.file_issues") as mock_file_issues:
             run_codescan_for_user("octocat", "gho_token")
 
         mock_notify.assert_not_called()

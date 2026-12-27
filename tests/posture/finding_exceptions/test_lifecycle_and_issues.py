@@ -8,7 +8,7 @@ os.environ.setdefault("API_KEY", "test-api-key-for-pytest")
 os.environ.setdefault("ENVIRONMENT", "development")
 
 from app.core.database import SessionLocal  # noqa: E402
-from app.depscan.issues.issue_management import close_resolved_repo_issues  # noqa: E402
+from app.depscan.issues.issue_management import DEPSCAN_ISSUES  # noqa: E402
 from app.depscan.models import DependencyFinding  # noqa: E402
 from app.depscan.scan.manifests import CollectedDependencies  # noqa: E402
 from app.posture.finding_exceptions.issue_sync import (  # noqa: E402
@@ -163,15 +163,15 @@ class TestIssueSync:
 
     def test_accepting_closes_the_dependency_issue_when_nothing_actionable_remains(self):
         with self._session_patch(), \
-             patch(f"{_SYNC}.close_resolved_repo_issues") as close:
+             patch(f"{_SYNC}.DEPSCAN_ISSUES.close_resolved") as close:
             sync_issues_after_change("dependency", self.ADMIN_REPO, "k", accepted=True)
 
         assert close.call_args.args[1] == {self.ADMIN_REPO}
 
     def test_accepting_a_code_finding_closes_the_code_issue_when_nothing_actionable_remains(self):
         with self._session_patch(), \
-             patch(f"{_SYNC}.close_resolved_repo_issues") as close_dep, \
-             patch("app.posture.finding_exceptions.issue_sync.close_code_issues") as close_code, \
+             patch(f"{_SYNC}.DEPSCAN_ISSUES.close_resolved") as close_dep, \
+             patch(f"{_SYNC}.CODESCAN_ISSUES.close_resolved") as close_code, \
              patch("app.posture.finding_exceptions.issue_sync.refile_issues") as refile:
             sync_issues_after_change("code", self.ADMIN_REPO, "k", accepted=True)
 
@@ -184,8 +184,8 @@ class TestIssueSync:
         db_session.add(_dep(repo=self.ADMIN_REPO))
         db_session.commit()
         with self._session_patch(), \
-             patch(f"{_SYNC}.file_dependency_issues") as dep_issue, \
-             patch("app.posture.finding_exceptions.issue_sync.file_code_issues") as code_issue:
+             patch(f"{_SYNC}.DEPSCAN_ISSUES.file_issues") as dep_issue, \
+             patch(f"{_SYNC}.CODESCAN_ISSUES.file_issues") as code_issue:
             sync_issues_after_change(
                 "dependency", self.ADMIN_REPO, "npm|lodash|GHSA-1", accepted=False,
             )
@@ -196,7 +196,7 @@ class TestIssueSync:
     def test_other_owners_repositories_are_never_written_with_the_admin_token(self):
         # セキュリティ: 他のユーザーが例外を登録・解除しても、管理者のトークンでは書き込まない
         with self._session_patch(), \
-             patch(f"{_SYNC}.close_resolved_repo_issues") as close, \
+             patch(f"{_SYNC}.DEPSCAN_ISSUES.close_resolved") as close, \
              patch("app.posture.finding_exceptions.issue_sync.refile_issues") as refile:
             sync_issues_after_change("dependency", "stranger/app", "k", accepted=True)
             sync_issues_after_change("dependency", "stranger/app", "k", accepted=False)
@@ -211,7 +211,7 @@ class TestIssueSync:
 
     def test_failures_are_swallowed(self):
         with self._session_patch(), \
-             patch("app.posture.finding_exceptions.issue_sync.close_resolved_repo_issues",
+             patch("app.posture.finding_exceptions.issue_sync.DEPSCAN_ISSUES.close_resolved",
                    side_effect=RuntimeError("boom")):
             sync_issues_after_change(
                 "dependency", self.ADMIN_REPO, "k", accepted=True,
@@ -222,7 +222,7 @@ class TestIssueSync:
         db_session.commit()
         exc = FindingException(kind="dependency", repo_full_name="u/app",
                                finding_key="npm|lodash|GHSA-1")
-        with patch("app.posture.finding_exceptions.issue_sync.file_dependency_issues",
+        with patch("app.posture.finding_exceptions.issue_sync.DEPSCAN_ISSUES.file_issues",
                    side_effect=RuntimeError("boom")):
             refile_issues(db_session, [exc])  # 例外を送出しない
 
@@ -241,7 +241,7 @@ class TestCloseResolvedRepoIssuesIgnoresExceptions:
         with patch(f"{_REPO}.find_open_issue", autospec=True, return_value=7), \
              patch(f"{_REPO}.add_issue_comment", autospec=True), \
              patch(f"{_REPO}.close_issue", autospec=True) as close:
-            close_resolved_repo_issues(db_session, {"u/app"})
+            DEPSCAN_ISSUES.close_resolved(db_session, {"u/app"})
 
         close.assert_called_once()
 
@@ -254,7 +254,7 @@ class TestCloseResolvedRepoIssuesIgnoresExceptions:
 
         with patch(f"{_REPO}.find_open_issue", autospec=True) as find, \
              patch(f"{_REPO}.close_issue", autospec=True) as close:
-            close_resolved_repo_issues(db_session, {"u/app"})
+            DEPSCAN_ISSUES.close_resolved(db_session, {"u/app"})
 
         find.assert_not_called()
         close.assert_not_called()
@@ -267,7 +267,7 @@ class TestCloseResolvedRepoIssuesIgnoresExceptions:
         db_session.commit()
 
         with patch(f"{_REPO}.find_open_issue", autospec=True) as find:
-            close_resolved_repo_issues(db_session, {"u/app"})
+            DEPSCAN_ISSUES.close_resolved(db_session, {"u/app"})
 
         find.assert_not_called()
 
@@ -299,7 +299,7 @@ class TestCrawlersSkipExceptedNewFindings:
              patch("app.depscan.scan.crawler.RepoDependencyRepository"), \
              patch("app.depscan.scan.crawler.build_findings", return_value=records), \
              patch("app.depscan.scan.crawler.apply_reachability"), \
-             patch("app.depscan.scan.crawler.close_resolved_repo_issues"):
+             patch("app.depscan.scan.crawler.DEPSCAN_ISSUES.close_resolved"):
             job.execute(db_session, counters)
 
         # DB には2件とも入る（一覧で確認できる）が、通知・起票の対象は、例外のない1件だけ

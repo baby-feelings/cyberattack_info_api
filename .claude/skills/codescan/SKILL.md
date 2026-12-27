@@ -104,13 +104,13 @@ CVSS 7.0以上はダッシュボード（`CodescanRow.tsx`のCvssBadge）で赤�
 握りつぶす」という手順自体はDEPSCANの`app.depscan.issues.issue_management`と完全に
 同一のため、`app.core.findings.issue_filing`（`IssueReporter`＝起票とクローズの共通の手順。差分は
 `CodescanIssueReporter`のタイトル・本文・未解決の数え方だけ）に共通化されている。
-`app.codescan.issue_management.file_github_issues`はこの共通処理へ、Issueタイトル
+`app.codescan.issue_management.CODESCAN_ISSUES.file_issues`はこの共通処理へ、Issueタイトル
 `"🔎 自アプリのコード脆弱性が検出されました (CODESCAN)"`（DEPSCANの
 `"🚨 依存ライブラリの脆弱性が検出されました (DEPSCAN)"`と混同しないための固定文字列）と
 本文整形関数`_format_finding_lines`（severity降順→ファイルパス順）を渡すだけの
 薄い実装になっている。本文整形をDEPSCANの`app.core.findings.finding_format.format_package_lines`
 と共有しないのは、検知の粒度（パッケージ単位 vs ファイル:行単位）が異なるため。
-**自動クローズ**（`close_resolved_repo_issues`）: スキャンのたびに、**全ツールの検査に成功した**
+**自動クローズ**（`CODESCAN_ISSUES.close_resolved`）: スキャンのたびに、**全ツールの検査に成功した**
 リポジトリで、「未解決で、例外（受容・誤検知・影響なし）でない検知が0件」なら、Open なIssueへコメント
 を追記してクローズする（DEPSCANと同じ判定。CODESCANはリポジトリ単位で全体を検査し直すため、検査に
 成功すれば、その結果が「今の状態」になる）。登録済み他ユーザー（`user_scan`）は本人のトークンで閉じ、

@@ -112,7 +112,7 @@ Write-Host "🔄 3. OCI上でコンテナを再ビルドし、最新状態で起
 # BACKEND_DOMAIN/GRAFANA_DOMAIN は deploy/.env で設定する (例: <インスタンスIP>.nip.io)
 # Caddy が Let's Encrypt で HTTPS 化する (Vercel からの API 呼び出し・Grafanaアクセスに必須)
 # DB は Neon（マネージドPostgreSQL）を継続利用するため、Postgresコンテナは無い
-Invoke-Checked "$SshCmd ${OciUser}@${OciHost} 'cd $RemoteDir/deploy && docker compose up -d --build api-prod caddy prometheus grafana node-exporter'"
+Invoke-Checked "$SshCmd ${OciUser}@${OciHost} 'cd $RemoteDir/deploy && docker compose up -d --build'"
 
 # 宣言したイメージで動いているかを確かめる（版を直しても、作り直されなければ古い版が動き続ける）
 Write-Host "🔎 稼働中のイメージを確認しています..." -ForegroundColor Cyan

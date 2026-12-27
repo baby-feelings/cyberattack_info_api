@@ -31,8 +31,8 @@ DEPSCANのGitHubログインを土台に、任意のユーザーが自分専用�
   無いままDEPSOPSの自動マージのようなリポジトリ変更操作を行うのは想定外の驚きになる
   ため、Webhook登録をopt-inのゲートとして使う）。`USER_CRAWL_CRON_HOUR_UTC`/
   `USER_CRAWL_CRON_MINUTE_UTC`で毎日実行、`POST /admin/user-crawl`で手動実行も可能
-- **Issue起票・PRマージの権限分離**: `app.depscan.issues.issue_management.file_github_issues`・
-  `app.codescan.issue_management.file_github_issues`・`app.depsops.runner._process_repo`（判定は`PrJudge`）
+- **Issue起票・PRマージの権限分離**: `app.depscan.issues.issue_management.DEPSCAN_ISSUES.file_issues`・
+  `app.codescan.issue_management.CODESCAN_ISSUES.file_issues`・`app.depsops.runner._process_repo`（判定は`PrJudge`）
   にいずれも`token`引数（省略時`settings.GITHUB_TOKEN`）を追加した。`GITHUB_TOKEN`
   （baby-feelings専用PAT）には他ユーザーのプライベートリポジトリへの書き込み権限が
   無いため、登録済み他ユーザー向けの実行では必ず本人のトークンを明示的に渡す
@@ -52,5 +52,5 @@ DEPSCANのGitHubログインを土台に、任意のユーザーが自分専用�
   （`tests/test_dependency_rules.py`で検査）。テストは`httpx.Client`、または`GitHubRepo`のメソッド
   （`patch("app.core.github.repo.GitHubRepo.find_open_issue", autospec=True)`で第1引数にrepoが入る）をpatchする。
 - **ドメイン間で使う関数は公開名にする**: `user_scan`/`router`が他モジュールから呼ぶ15関数
-  （`scan_repo`・`build_findings`・`scan_target_repos`・`file_github_issues`等）は`_`始まりの
+  （`scan_repo`・`build_findings`・`scan_target_repos`・`IssueReporter.file_issues`等）は`_`始まりの
   private名のままimportされていた（カプセル化の破れ）ため、`_`を外して公開名にした。

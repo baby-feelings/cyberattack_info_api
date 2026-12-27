@@ -22,6 +22,7 @@ from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.core.github.accounts import list_target_repos
 from app.core.github.repo import GitHubRepo
+from app.core.github.repo_ref import RepoRef
 from app.core.github.tree_paths import (
     MAX_CONFIG_FILE_SIZE,
     VENDORED_DIR_SEGMENTS,
@@ -95,7 +96,7 @@ class _RuntimeJob(CrawlJob):
         for repo_info in repos:
             full_name = repo_info["full_name"]
             repo = GitHubRepo.from_full_name(full_name, settings.GITHUB_TOKEN)
-            detected = detect_repo_runtimes(repo, repo_info.get("default_branch") or "main")
+            detected = detect_repo_runtimes(repo, RepoRef.from_api(repo_info).default_branch)
             if detected is None:
                 counters.skipped.add(full_name)
                 continue

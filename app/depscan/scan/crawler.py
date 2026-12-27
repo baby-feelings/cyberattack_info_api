@@ -24,7 +24,7 @@ from app.core.notifications.crawler import notify_error
 from app.core.runner.crawler_runner import CrawlCounters, CrawlJob
 from app.core.types import CrawlerType
 from app.depscan.inventory import RepoDependencyRepository
-from app.depscan.issues.issue_management import close_resolved_repo_issues, file_github_issues
+from app.depscan.issues.issue_management import DEPSCAN_ISSUES
 from app.depscan.issues.notifier import notify_dependency_findings
 from app.depscan.repository import DependencyFindingRepository
 from app.depscan.scan.finding_builder import build_findings
@@ -95,7 +95,7 @@ class _DepscanJob(CrawlJob):
 
         # Issue クローズ失敗はクロール全体を失敗させない（Issue起票と同じ方針）
         try:
-            close_resolved_repo_issues(db, result.resolved_repos)
+            DEPSCAN_ISSUES.close_resolved(db, result.resolved_repos)
         except Exception as exc:
             logger.error("Failed to close resolved GitHub issues: %s", exc, exc_info=True)
 
@@ -111,7 +111,7 @@ class _DepscanJob(CrawlJob):
             counters.inserted, counters.deleted, counters.updated, self.repos_scanned,
         )
         notify_dependency_findings(self.new_snapshots)
-        file_github_issues(self.new_snapshots)
+        DEPSCAN_ISSUES.file_issues(self.new_snapshots)
         # 候補の通知失敗でスキャンの成功を覆さない（管理者への補助的な知らせ）
         try:
             notify_unmatched_kev(self.unmatched_kev)

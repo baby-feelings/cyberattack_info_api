@@ -6,6 +6,7 @@ import httpx
 
 from app.core.github.accounts import list_target_repos
 from app.core.github.repo import GitHubRepo
+from app.core.github.repo_ref import RepoRef
 from app.core.github.visibility import RepoVisibility
 from app.core.manifest_parsers import ManifestParseError, find_manifests, parse_manifest
 
@@ -69,7 +70,7 @@ def collect_dependencies(token: str) -> CollectedDependencies:
         logger.info("DEPSCAN: [%d/%d] scanning %s", i, len(repos), full_name)
 
         try:
-            found = _read_repo(repo, repo_info.get("default_branch") or "main")
+            found = _read_repo(repo, RepoRef.from_api(repo_info).default_branch)
         except (httpx.HTTPError, ValueError) as exc:
             logger.warning("DEPSCAN: failed to read %s: %s", full_name, exc)
             collected.failed_repos.add(full_name)

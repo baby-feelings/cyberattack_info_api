@@ -86,7 +86,7 @@ class TestRunCodescanBody:
         counters = CrawlCounters()
         with patch("app.codescan.crawler.list_target_repos", return_value=repos), \
              patch("app.codescan.crawler.scan_repo", side_effect=_scan_side_effect), \
-             patch("app.codescan.crawler.file_github_issues") as mock_issues:
+             patch("app.codescan.crawler.CODESCAN_ISSUES.file_issues") as mock_issues:
             _run_codescan_body(db_session, counters)
 
         assert counters.inserted == 1
@@ -120,7 +120,7 @@ class TestRunCodescanBody:
         repos = [{"full_name": "owner/repo", "default_branch": "main"}]
         with patch("app.codescan.crawler.list_target_repos", return_value=repos), \
              patch("app.codescan.crawler.scan_repo", return_value=records), \
-             patch("app.codescan.crawler.file_github_issues") as mock_issues:
+             patch("app.codescan.crawler.CODESCAN_ISSUES.file_issues") as mock_issues:
             _run_codescan_body(db_session, counters)
 
         assert db_session.query(CodeFinding).count() == 2
@@ -132,7 +132,8 @@ class TestRunCodescanBody:
         counters = CrawlCounters()
         with patch("app.codescan.crawler.list_target_repos", return_value=repos), \
              patch("app.codescan.crawler.scan_repo", return_value=[]), \
-             patch("app.codescan.crawler.file_github_issues", side_effect=RuntimeError("boom")):
+             patch("app.codescan.crawler.CODESCAN_ISSUES.file_issues",
+                   side_effect=RuntimeError("boom")):
             _run_codescan_body(db_session, counters)  # 例外を送出しないことを確認
 
     def test_a_failed_tool_marks_the_repo_as_incomplete(self, db_session):
@@ -143,7 +144,7 @@ class TestRunCodescanBody:
         repos = [{"full_name": "owner/repo", "default_branch": "main"}]
         with patch("app.codescan.crawler.list_target_repos", return_value=repos), \
              patch("app.codescan.crawler.scan_repo", return_value=records), \
-             patch("app.codescan.crawler.file_github_issues"):
+             patch("app.codescan.crawler.CODESCAN_ISSUES.file_issues"):
             _run_codescan_body(db_session, counters)
 
         assert counters.skipped == {"owner/repo"}
