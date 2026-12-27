@@ -6,7 +6,7 @@ DEPSCAN と同じ「1リポジトリにつき常に1つの Open Issue に集約�
 （タイトル・本文・未解決の数え方）だけを置き、CODESCAN 専用の固定タイトル文字列で
 DEPSCAN の Issue と混同しないようにする。
 
-クローズ（`close_resolved_repo_issues`）は、スキャンのたびに、全ツールの検査に成功したリポジトリで、
+クローズ（`CODESCAN_ISSUES.close_resolved`）は、スキャンのたびに、全ツールの検査に成功したリポジトリで、
 「対応が必要な検知（受容などの例外を除く）が0件か」で判定する。ツールが一部でも失敗した
 リポジトリは、検知が減ったのではなく検査できなかっただけのため、判定の対象にしない。
 """
@@ -78,33 +78,4 @@ class CodescanIssueReporter(IssueReporter):
         ).count()
 
 
-_reporter = CodescanIssueReporter()
-
-
-def file_github_issues(new_snapshots: list[dict[str, Any]], token: str | None = None) -> None:
-    """新規検知を、検知されたリポジトリ自身に GitHub Issue として自動起票する。
-
-    同名の Open な Issue が既にあればコメントを追記し、無ければ新規作成する。
-    GitHub API 呼び出しが失敗しても、CODESCAN 全体の成功を妨げない（DEPSCAN と同じ方針）。
-
-    Args:
-        token: 省略時は`settings.GITHUB_TOKEN`（baby-feelings向け毎日クロールの既定）。
-            登録済み他ユーザー自身のリポジトリに対して起票する場合（Issue #227）は、
-            そのユーザー自身のOAuthアクセストークンを明示的に渡す必要がある。
-    """
-    _reporter.file_issues(new_snapshots, token)
-
-
-def close_resolved_repo_issues(
-    db: Session, candidate_repos: set[str], token: str | None = None,
-) -> None:
-    """対応が必要な検知が0件のリポジトリの、Open な CODESCAN Issue をクローズする。
-
-    `candidate_repos` は、全ツールの検査に成功したリポジトリ（失敗したツールがあると、検知が
-    減ったのか検査できなかったのか区別できないため、呼び出し側で除く）。
-
-    Args:
-        token: 省略時は `settings.GITHUB_TOKEN`（管理者のリポジトリ用）。登録済み他ユーザーの
-            リポジトリでは、そのユーザー自身のトークンを渡す。
-    """
-    _reporter.close_resolved(db, candidate_repos, token)
+CODESCAN_ISSUES = CodescanIssueReporter()

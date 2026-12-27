@@ -13,6 +13,7 @@ from app.core.config import settings
 from app.core.db_utils import now_utc
 from app.core.github.accounts import list_target_repos
 from app.core.github.repo import GitHubRepo
+from app.core.github.repo_ref import RepoRef
 from app.core.runner.crawler_runner import CrawlCounters, CrawlJob
 from app.core.types import CrawlerType
 from app.posture.repo_audit import checks as audit_checks
@@ -35,7 +36,7 @@ def audit_repo(db: Session, repo_info: dict[str, Any]) -> list[dict[str, str]]:
     """1リポジトリを点検して保存する。前回からの変化を返す（取得に失敗したら、保存せず例外）。"""
     full_name = repo_info["full_name"]
     repo = GitHubRepo.from_full_name(full_name, settings.GITHUB_TOKEN)
-    raw = collect(repo, repo_info.get("default_branch") or "main")
+    raw = collect(repo, RepoRef.from_api(repo_info).default_branch)
     results = audit_checks.evaluate(raw)
     row = db.query(RepoAudit).filter_by(repo_full_name=full_name).first()
     previous = row.snapshot if row else None

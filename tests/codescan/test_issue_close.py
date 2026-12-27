@@ -17,7 +17,7 @@ from app.codescan.crawler import (  # noqa: E402
     failed_tools_of,
     scan_repo,
 )
-from app.codescan.issue_management import close_resolved_repo_issues  # noqa: E402
+from app.codescan.issue_management import CODESCAN_ISSUES  # noqa: E402
 from app.codescan.models import CodeFinding  # noqa: E402
 from app.codescan.repository import CodeFindingRepository  # noqa: E402
 from app.codescan.user_scan import run_codescan_for_user  # noqa: E402
@@ -45,7 +45,7 @@ class TestCloseResolvedRepoIssues:
         with patch(f"{_REPO}.find_open_issue", autospec=True, return_value=7), \
              patch(f"{_REPO}.add_issue_comment", autospec=True) as comment, \
              patch(f"{_REPO}.close_issue", autospec=True) as close:
-            close_resolved_repo_issues(db_session, {_FULL})
+            CODESCAN_ISSUES.close_resolved(db_session, {_FULL})
         assert comment.call_args[0][1] == 7
         assert close.call_args[0][1] == 7
 
@@ -53,14 +53,14 @@ class TestCloseResolvedRepoIssues:
         with patch(f"{_REPO}.find_open_issue", autospec=True, return_value=3), \
              patch(f"{_REPO}.add_issue_comment", autospec=True), \
              patch(f"{_REPO}.close_issue", autospec=True) as close:
-            close_resolved_repo_issues(db_session, {_FULL})
+            CODESCAN_ISSUES.close_resolved(db_session, {_FULL})
         close.assert_called_once()
 
     def test_does_not_close_while_unresolved_findings_remain(self, db_session):
         make_finding(db_session, resolved_at=None)
         with patch(f"{_REPO}.find_open_issue", autospec=True) as find, \
              patch(f"{_REPO}.close_issue", autospec=True) as close:
-            close_resolved_repo_issues(db_session, {_FULL})
+            CODESCAN_ISSUES.close_resolved(db_session, {_FULL})
         find.assert_not_called()
         close.assert_not_called()
 
@@ -75,36 +75,36 @@ class TestCloseResolvedRepoIssues:
         with patch(f"{_REPO}.find_open_issue", autospec=True, return_value=9), \
              patch(f"{_REPO}.add_issue_comment", autospec=True), \
              patch(f"{_REPO}.close_issue", autospec=True) as close:
-            close_resolved_repo_issues(db_session, {_FULL})
+            CODESCAN_ISSUES.close_resolved(db_session, {_FULL})
         close.assert_called_once()
 
     def test_only_the_given_repos_are_checked(self, db_session):
         make_finding(db_session, repo_full_name="baby-feelings/other", resolved_at=None)
         with patch(f"{_REPO}.find_open_issue", autospec=True, return_value=None) as find:
-            close_resolved_repo_issues(db_session, {_FULL})
+            CODESCAN_ISSUES.close_resolved(db_session, {_FULL})
         assert [c[0][0].full_name for c in find.call_args_list] == [_FULL]
 
     def test_does_nothing_without_an_open_issue(self, db_session):
         with patch(f"{_REPO}.find_open_issue", autospec=True, return_value=None), \
              patch(f"{_REPO}.close_issue", autospec=True) as close:
-            close_resolved_repo_issues(db_session, {_FULL})
+            CODESCAN_ISSUES.close_resolved(db_session, {_FULL})
         close.assert_not_called()
 
     def test_empty_candidates_do_not_call_github(self, db_session):
         with patch(f"{_REPO}.find_open_issue", autospec=True) as find:
-            close_resolved_repo_issues(db_session, set())
+            CODESCAN_ISSUES.close_resolved(db_session, set())
         find.assert_not_called()
 
     def test_http_error_is_swallowed_per_repo(self, db_session):
         error = httpx.HTTPStatusError("403", request=MagicMock(), response=MagicMock())
         with patch(f"{_REPO}.find_open_issue", autospec=True, side_effect=error):
-            close_resolved_repo_issues(db_session, {_FULL, "baby-feelings/b"})  # 送出しない
+            CODESCAN_ISSUES.close_resolved(db_session, {_FULL, "baby-feelings/b"})  # 送出しない
 
     def test_uses_the_given_token(self, db_session):
         with patch(f"{_REPO}.find_open_issue", autospec=True, return_value=None), \
              patch("app.core.github.repo.GitHubRepo.from_full_name") as factory:
             factory.return_value.find_open_issue.return_value = None
-            close_resolved_repo_issues(db_session, {_FULL}, token="gho_user")
+            CODESCAN_ISSUES.close_resolved(db_session, {_FULL}, token="gho_user")
         assert factory.call_args[0][1] == "gho_user"
 
 
@@ -150,8 +150,8 @@ class TestRunBodyClosesIssues:
         repos = repos or [{"full_name": "owner/repo", "default_branch": "main"}]
         with patch("app.codescan.crawler.list_target_repos", return_value=repos), \
              patch("app.codescan.crawler.scan_repo", return_value=records), \
-             patch("app.codescan.crawler.file_github_issues"), \
-             patch("app.codescan.crawler.close_resolved_repo_issues") as close:
+             patch("app.codescan.crawler.CODESCAN_ISSUES.file_issues"), \
+             patch("app.codescan.crawler.CODESCAN_ISSUES.close_resolved") as close:
             _run_codescan_body(db_session, CrawlCounters())
         return close
 
@@ -169,8 +169,8 @@ class TestRunBodyClosesIssues:
         repos = [{"full_name": "owner/repo", "default_branch": "main"}]
         with patch("app.codescan.crawler.list_target_repos", return_value=repos), \
              patch("app.codescan.crawler.scan_repo", side_effect=httpx.ConnectError("x")), \
-             patch("app.codescan.crawler.file_github_issues"), \
-             patch("app.codescan.crawler.close_resolved_repo_issues") as close:
+             patch("app.codescan.crawler.CODESCAN_ISSUES.file_issues"), \
+             patch("app.codescan.crawler.CODESCAN_ISSUES.close_resolved") as close:
             _run_codescan_body(db_session, CrawlCounters())
         assert close.call_args[0][1] == set()
 
@@ -185,8 +185,8 @@ class TestRunBodyClosesIssues:
         repos = [{"full_name": "owner/repo", "default_branch": "main"}]
         with patch("app.codescan.crawler.list_target_repos", return_value=repos), \
              patch("app.codescan.crawler.scan_repo", return_value=[]), \
-             patch("app.codescan.crawler.file_github_issues"), \
-             patch("app.codescan.crawler.close_resolved_repo_issues",
+             patch("app.codescan.crawler.CODESCAN_ISSUES.file_issues"), \
+             patch("app.codescan.crawler.CODESCAN_ISSUES.close_resolved",
                    side_effect=RuntimeError("x")):
             _run_codescan_body(db_session, CrawlCounters())  # 送出しない
 
@@ -200,8 +200,8 @@ class TestUserScanClosesIssues:
              patch("app.codescan.user_scan.get_webhook_for_user",
                    return_value="https://hooks.slack.com/x"), \
              patch("app.codescan.user_scan.notify_code_findings"), \
-             patch("app.codescan.user_scan.file_github_issues"), \
-             patch("app.codescan.user_scan.close_resolved_repo_issues",
+             patch("app.codescan.user_scan.CODESCAN_ISSUES.file_issues"), \
+             patch("app.codescan.user_scan.CODESCAN_ISSUES.close_resolved",
                    side_effect=close_side_effect) as close:
             run_codescan_for_user("octocat", "gho_token")
         return close

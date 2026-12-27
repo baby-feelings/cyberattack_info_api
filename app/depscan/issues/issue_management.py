@@ -5,8 +5,8 @@
 ここには DEPSCAN 固有の差分（タイトル・本文・未解決の数え方）だけを置く。
 DEPSCAN 全体のオーケストレーション（crawler.py）とは責務を分離する。
 
-公開する関数（`file_github_issues`・`close_resolved_repo_issues`）は、呼び出し元
-（crawler・user_scan・例外の同期）が変わらないよう、`DepscanIssueReporter` への委譲にしている。
+呼び出し元（crawler・user_scan・例外の同期）は、`DEPSCAN_ISSUES` の `file_issues`・
+`close_resolved` を使う。
 """
 from typing import Any
 
@@ -59,29 +59,4 @@ class DepscanIssueReporter(IssueReporter):
         ).count()
 
 
-_reporter = DepscanIssueReporter()
-
-
-def file_github_issues(new_snapshots: list[dict[str, Any]], token: str | None = None) -> None:
-    """新規検知を、検知されたリポジトリ自身に GitHub Issue として自動起票する。
-
-    同名の Open な Issue が既にあればコメントを追記し、無ければ新規作成する。
-    GitHub API 呼び出しが失敗しても、DEPSCAN 全体の成功を妨げない。
-
-    Args:
-        token: 省略時は`settings.GITHUB_TOKEN`（baby-feelings向け毎日クロールの
-            既定）。登録済み他ユーザー自身のリポジトリに対して起票する場合
-            （Issue #227）は、そのユーザー自身のOAuthアクセストークンを渡す。
-    """
-    _reporter.file_issues(new_snapshots, token)
-
-
-def close_resolved_repo_issues(
-    db: Session, candidate_repos: set[str], token: str | None = None,
-) -> None:
-    """未解決 finding が0件になったリポジトリの Open な DEPSCAN Issue をクローズする。
-
-    `candidate_repos`（今回のスキャンで1件以上 finding が解決したリポジトリ）に絞って
-    チェックする。GitHub API の失敗は、リポジトリ単位で握りつぶす（起票と同じ方針）。
-    """
-    _reporter.close_resolved(db, candidate_repos, token)
+DEPSCAN_ISSUES = DepscanIssueReporter()

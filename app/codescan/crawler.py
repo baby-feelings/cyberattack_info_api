@@ -26,13 +26,14 @@ import httpx
 from sqlalchemy.orm import Session
 
 from app.codescan.archive import RepoArchive
-from app.codescan.issue_management import close_resolved_repo_issues, file_github_issues
+from app.codescan.issue_management import CODESCAN_ISSUES
 from app.codescan.notifier import notify_code_findings
 from app.codescan.repository import CodeFindingRepository
 from app.codescan.scanners import Scanner, default_scanners
 from app.core.config import settings
 from app.core.github.accounts import list_target_repos
 from app.core.github.repo import GitHubRepo
+from app.core.github.repo_ref import RepoRef
 from app.core.runner.crawler_runner import CrawlCounters, CrawlJob
 from app.core.types import CrawlerType
 from app.posture.finding_exceptions.matching import drop_excepted
@@ -104,22 +105,35 @@ def _run_codescan_body(
     `CrawlCounters` へのマッピングは DEPSCAN の crawler_logs 記録方針を踏襲する:
     inserted=新規検知件数、deleted=今回解決済みにした件数、updated=保持期間超過の実削除件数。
     """
+    repository = CodeFindingRepository(db)
+    all_new_snapshots: list[dict[str, Any]] = [] if new_snapshots is None else new_snapshots
+    fully_scanned = _scan_target_repos(db, repository, counters, all_new_snapshots)
+    _finish_codescan(db, repository, counters, all_new_snapshots, fully_scanned)
+
+
+def _scan_target_repos(
+    db: Session,
+    repository: CodeFindingRepository,
+    counters: CrawlCounters,
+    all_new_snapshots: list[dict[str, Any]],
+) -> set[str]:
+    """対象のリポジトリを順に調べて、検知を保存する。
+
+    Returns:
+        全ツールの検査に成功したリポジトリ（Issue のクローズの判定の対象）
+    """
     token = settings.GITHUB_TOKEN
     repos = list_target_repos(token)
     logger.info("CODESCAN: %d target repos to scan", len(repos))
-
-    repository = CodeFindingRepository(db)
-    all_new_snapshots: list[dict[str, Any]] = [] if new_snapshots is None else new_snapshots
-    # 全ツールの検査に成功したリポジトリ（Issue のクローズの判定の対象）
     fully_scanned: set[str] = set()
 
     for i, repo_info in enumerate(repos, start=1):
-        full_name = repo_info["full_name"]
-        default_branch = repo_info.get("default_branch") or "main"
+        ref = RepoRef.from_api(repo_info)
+        full_name = ref.full_name
         logger.info("CODESCAN: [%d/%d] scanning %s", i, len(repos), full_name)
 
         try:
-            records = scan_repo(full_name, default_branch, token)
+            records = scan_repo(full_name, ref.default_branch, token)
         except SCAN_ERRORS as exc:
             logger.warning("CODESCAN: failed to scan %s, skipping: %s", full_name, exc)
             counters.skipped.add(full_name)
@@ -135,7 +149,17 @@ def _run_codescan_body(
         counters.deleted += result.resolved
         # 例外（受容など）のある検知は、再発しても、通知・Issue 起票の対象にしない（Issue #403）
         all_new_snapshots.extend(drop_excepted(db, KIND_CODE, result.new_snapshots))
+    return fully_scanned
 
+
+def _finish_codescan(
+    db: Session,
+    repository: CodeFindingRepository,
+    counters: CrawlCounters,
+    all_new_snapshots: list[dict[str, Any]],
+    fully_scanned: set[str],
+) -> None:
+    """走査のあとの後始末（古い記録の削除・Issue の起票とクローズ）。どれが失敗しても続ける。"""
     # 保持期間超過の削除失敗はクロール全体を失敗させない（DEPSCAN/KEV/OSVと同様の方針）
     try:
         counters.updated = repository.delete_old_resolved()
@@ -144,13 +168,13 @@ def _run_codescan_body(
 
     # Issue起票失敗はクロール全体を失敗させない（DEPSCANと同じ方針）
     try:
-        file_github_issues(all_new_snapshots)
+        CODESCAN_ISSUES.file_issues(all_new_snapshots)
     except Exception as exc:
         logger.error("CODESCAN: failed to file GitHub issues: %s", exc, exc_info=True)
 
     # 対応が必要な検知が0件になったリポジトリの Issue をクローズする（起票のあとに判定する）
     try:
-        close_resolved_repo_issues(db, fully_scanned)
+        CODESCAN_ISSUES.close_resolved(db, fully_scanned)
     except Exception as exc:
         logger.error("CODESCAN: failed to close resolved GitHub issues: %s", exc, exc_info=True)
 

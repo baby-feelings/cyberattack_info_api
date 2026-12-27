@@ -58,7 +58,7 @@ class TestFetchAndScanDependenciesDeduplication:
         ), patch("app.core.runner.crawler_runner.SessionLocal", return_value=db_session), \
            patch("app.depscan.scan.crawler.apply_reachability"), \
            patch("app.depscan.scan.crawler.notify_dependency_findings"), \
-           patch("app.depscan.scan.crawler.file_github_issues"):
+           patch("app.depscan.scan.crawler.DEPSCAN_ISSUES.file_issues"):
             db_session.close = MagicMock()
             new_count, resolved_count, repos_scanned = fetch_and_scan_dependencies(force=True)
 
@@ -84,7 +84,7 @@ class TestFetchAndScanDependencies:
         ), patch("app.core.runner.crawler_runner.SessionLocal", return_value=db_session), \
            patch("app.depscan.scan.crawler.apply_reachability") as mock_reachability, \
            patch("app.depscan.scan.crawler.notify_dependency_findings") as mock_notify, \
-           patch("app.depscan.scan.crawler.file_github_issues") as mock_file_issues:
+           patch("app.depscan.scan.crawler.DEPSCAN_ISSUES.file_issues") as mock_file_issues:
             new_count, resolved_count, repos_scanned = fetch_and_scan_dependencies()
 
         assert new_count == 1
@@ -106,7 +106,7 @@ class TestFetchAndScanDependencies:
                side_effect=Exception("delete failed"),
            ), \
            patch("app.depscan.scan.crawler.notify_dependency_findings"), \
-           patch("app.depscan.scan.crawler.file_github_issues"):
+           patch("app.depscan.scan.crawler.DEPSCAN_ISSUES.file_issues"):
             new_count, resolved_count, repos_scanned = fetch_and_scan_dependencies()
 
         assert new_count == 0
@@ -138,7 +138,7 @@ class TestInventorySaved:
              patch("app.core.runner.crawler_runner.SessionLocal", return_value=db_session), \
              patch("app.depscan.scan.crawler.apply_reachability"), \
              patch("app.depscan.scan.crawler.notify_dependency_findings"), \
-             patch("app.depscan.scan.crawler.file_github_issues"):
+             patch("app.depscan.scan.crawler.DEPSCAN_ISSUES.file_issues"):
             return fetch_and_scan_dependencies()
 
     def test_inventory_is_saved(self, db_session):
@@ -203,7 +203,7 @@ class TestUnmatchedKevCandidates:
              patch("app.core.runner.crawler_runner.SessionLocal", return_value=db_session), \
              patch("app.depscan.scan.crawler.apply_reachability"), \
              patch("app.depscan.scan.crawler.notify_dependency_findings"), \
-             patch("app.depscan.scan.crawler.file_github_issues"), \
+             patch("app.depscan.scan.crawler.DEPSCAN_ISSUES.file_issues"), \
              patch("app.depscan.scan.crawler.UnmatchedKevFinder", return_value=finder), \
              patch("app.depscan.scan.crawler.notify_unmatched_kev", notify):
             return fetch_and_scan_dependencies()

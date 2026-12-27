@@ -8,12 +8,10 @@ GitHub への書き込みの失敗は、握りつぶす（例外の登録・解�
 """
 import logging
 
-from app.codescan.issue_management import close_resolved_repo_issues as close_code_issues
-from app.codescan.issue_management import file_github_issues as file_code_issues
+from app.codescan.issue_management import CODESCAN_ISSUES
 from app.core.config import settings
 from app.core.database import SessionLocal
-from app.depscan.issues.issue_management import close_resolved_repo_issues
-from app.depscan.issues.issue_management import file_github_issues as file_dependency_issues
+from app.depscan.issues.issue_management import DEPSCAN_ISSUES
 from app.posture.finding_exceptions.matching import findings_for, snapshot_of
 from app.posture.finding_exceptions.models import KIND_DEPENDENCY, FindingException
 
@@ -37,8 +35,8 @@ def refile_issues(db, exceptions: list[FindingException]) -> None:
         target = dependency if exc.kind == KIND_DEPENDENCY else code
         target.extend(snapshot_of(row) for row in findings_for(db, exc))
     try:
-        file_dependency_issues(dependency)
-        file_code_issues(code)
+        DEPSCAN_ISSUES.file_issues(dependency)
+        CODESCAN_ISSUES.file_issues(code)
     except Exception as exc:
         logger.warning("exception refile: failed to file issues: %s", exc, exc_info=True)
 
@@ -56,9 +54,9 @@ def sync_issues_after_change(
     try:
         if accepted:
             if kind == KIND_DEPENDENCY:
-                close_resolved_repo_issues(db, {repo_full_name})
+                DEPSCAN_ISSUES.close_resolved(db, {repo_full_name})
             else:
-                close_code_issues(db, {repo_full_name})
+                CODESCAN_ISSUES.close_resolved(db, {repo_full_name})
         else:
             refile_issues(
                 db, [FindingException(kind=kind, repo_full_name=repo_full_name,

@@ -8,7 +8,7 @@ os.environ.setdefault("ENVIRONMENT", "development")
 
 import httpx  # noqa: E402
 
-from app.codescan.issue_management import file_github_issues  # noqa: E402
+from app.codescan.issue_management import CODESCAN_ISSUES  # noqa: E402
 
 _REPO = "app.core.github.repo.GitHubRepo"
 
@@ -34,14 +34,14 @@ class TestFileGithubIssues:
 
     def test_does_nothing_when_no_new_findings(self):
         with patch(f"{_REPO}.find_open_issue", autospec=True) as mock_find:
-            file_github_issues([])
+            CODESCAN_ISSUES.file_issues([])
         mock_find.assert_not_called()
 
     def test_creates_issue_when_none_open(self):
         with patch(f"{_REPO}.find_open_issue", autospec=True, return_value=None), \
              patch(f"{_REPO}.create_issue", autospec=True) as mock_create, \
              patch(f"{_REPO}.add_issue_comment", autospec=True) as mock_comment:
-            file_github_issues([_finding()])
+            CODESCAN_ISSUES.file_issues([_finding()])
         mock_create.assert_called_once()
         args = mock_create.call_args[0]
         assert args[0].full_name == "baby-feelings/app-two"
@@ -55,7 +55,7 @@ class TestFileGithubIssues:
         ) as mock_find, \
              patch(f"{_REPO}.create_issue", autospec=True), \
              patch(f"{_REPO}.add_issue_comment", autospec=True):
-            file_github_issues([_finding()])
+            CODESCAN_ISSUES.file_issues([_finding()])
         title = mock_find.call_args[0][1]
         assert "DEPSCAN" not in title
         assert "CODESCAN" in title
@@ -64,7 +64,7 @@ class TestFileGithubIssues:
         with patch(f"{_REPO}.find_open_issue", autospec=True, return_value=7), \
              patch(f"{_REPO}.create_issue", autospec=True) as mock_create, \
              patch(f"{_REPO}.add_issue_comment", autospec=True) as mock_comment:
-            file_github_issues([_finding()])
+            CODESCAN_ISSUES.file_issues([_finding()])
         mock_comment.assert_called_once()
         assert mock_comment.call_args[0][1] == 7
         mock_create.assert_not_called()
@@ -77,7 +77,7 @@ class TestFileGithubIssues:
         with patch(f"{_REPO}.find_open_issue", autospec=True, return_value=None), \
              patch(f"{_REPO}.create_issue", autospec=True) as mock_create, \
              patch(f"{_REPO}.add_issue_comment", autospec=True):
-            file_github_issues(findings)
+            CODESCAN_ISSUES.file_issues(findings)
         assert mock_create.call_count == 2
 
     def test_sorts_by_severity_then_file(self):
@@ -88,7 +88,7 @@ class TestFileGithubIssues:
         with patch(f"{_REPO}.find_open_issue", autospec=True, return_value=None), \
              patch(f"{_REPO}.create_issue", autospec=True) as mock_create, \
              patch(f"{_REPO}.add_issue_comment", autospec=True):
-            file_github_issues(findings)
+            CODESCAN_ISSUES.file_issues(findings)
         body = mock_create.call_args[0][2]
         assert body.index("a.py") < body.index("b.py")
 
@@ -98,4 +98,4 @@ class TestFileGithubIssues:
             f"{_REPO}.find_open_issue", autospec=True,
             side_effect=httpx.HTTPStatusError("403", request=MagicMock(), response=MagicMock()),
         ):
-            file_github_issues([_finding()])  # 例外を送出しないことを確認
+            CODESCAN_ISSUES.file_issues([_finding()])  # 例外を送出しないことを確認

@@ -10,6 +10,7 @@ import httpx
 
 from app.core.github.accounts import list_target_repos
 from app.core.github.repo import GitHubRepo
+from app.core.github.repo_ref import FALLBACK_BRANCH, RepoRef
 from app.depscan.scan.reachability import SOURCE_EXTENSIONS, check_reachability
 from app.depscan.scan.source_files import collect_source_files
 
@@ -33,14 +34,14 @@ def apply_reachability(
         by_repo.setdefault(rec["repo_full_name"], set()).add(rec["ecosystem"])
 
     branch_map = {
-        repo_info["full_name"]: repo_info.get("default_branch") or "main"
-        for repo_info in list_target_repos(token)
+        ref.full_name: ref.default_branch
+        for ref in map(RepoRef.from_api, list_target_repos(token))
     }
 
     source_cache: dict[tuple[str, str], dict[str, str]] = {}
     for full_name, ecosystems in by_repo.items():
         repo = GitHubRepo.from_full_name(full_name, token)
-        default_branch = branch_map.get(full_name, "main")
+        default_branch = branch_map.get(full_name, FALLBACK_BRANCH)
         for ecosystem in ecosystems:
             extensions = SOURCE_EXTENSIONS.get(ecosystem)
             if extensions is None:

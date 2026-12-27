@@ -18,7 +18,7 @@ import logging
 from abc import ABC, abstractmethod
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 from sqlalchemy.orm import Session
 
@@ -73,6 +73,14 @@ def already_succeeded_recently(crawler_type: CrawlerType) -> bool:
         db.close()
 
 
+def incomplete_message(skipped: set[str]) -> str | None:
+    """調べられなかったリポジトリの説明（無ければ None）。"""
+    if not skipped:
+        return None
+    names = ", ".join(sorted(skipped))
+    return f"調べられなかったリポジトリがあります（前回の結果を残しています）: {names}"
+
+
 @dataclass
 class CrawlCounters:
     """クロール処理の進捗件数。本体処理が処理の進行に応じて加算する。"""
@@ -85,10 +93,7 @@ class CrawlCounters:
 
     def incomplete_message(self) -> str | None:
         """一部を調べられなかったときの説明（すべて調べられたら None）。"""
-        if not self.skipped:
-            return None
-        names = ", ".join(sorted(self.skipped))
-        return f"調べられなかったリポジトリがあります（前回の結果を残しています）: {names}"
+        return incomplete_message(self.skipped)
 
     def as_tuple(self) -> tuple[int, int, int]:
         return self.inserted, self.updated, self.deleted
@@ -155,30 +160,12 @@ class CrawlJob(ABC):
                 crawler_type, counters.inserted, counters.updated, counters.deleted,
             )
             incomplete = counters.incomplete_message()
-            write_crawler_log(
-                crawler_type=crawler_type,
-                status=CrawlStatus.ERROR if incomplete else CrawlStatus.SUCCESS,
-                started_at=started_at,
-                finished_at=now_utc(),
-                inserted=counters.inserted,
-                updated=counters.updated,
-                deleted=counters.deleted,
-                error_message=incomplete,
-            )
+            self._record(started_at, counters, incomplete)
             if incomplete:
                 notify_error(crawler_type, incomplete)
         except Exception as exc:
             logger.error("%s crawler failed: %s", crawler_type, exc, exc_info=True)
-            write_crawler_log(
-                crawler_type=crawler_type,
-                status=CrawlStatus.ERROR,
-                started_at=started_at,
-                finished_at=now_utc(),
-                inserted=counters.inserted,
-                updated=counters.updated,
-                deleted=counters.deleted,
-                error_message=str(exc),
-            )
+            self._record(started_at, counters, str(exc))
             notify_error(crawler_type, str(exc))
             raise
         finally:
@@ -187,6 +174,19 @@ class CrawlJob(ABC):
         # 成功後の通知はDBセッションを閉じた後に行う（通知側の例外をクロール失敗扱いにしない）
         self.after_success(counters)
         return self.result(counters)
+
+    def _record(self, started_at: datetime, counters: CrawlCounters, error: str | None) -> None:
+        """実行の結果を crawler_logs に残す（`error` があれば失敗）。"""
+        write_crawler_log(
+            crawler_type=self.crawler_type,
+            status=CrawlStatus.SUCCESS if error is None else CrawlStatus.ERROR,
+            started_at=started_at,
+            finished_at=now_utc(),
+            inserted=counters.inserted,
+            updated=counters.updated,
+            deleted=counters.deleted,
+            error_message=error,
+        )
 
 
 class _CallableCrawlJob(CrawlJob):

@@ -35,7 +35,6 @@ PARSERS: dict[str, Callable[[str], list[DependencyRef]]] = {
 }
 
 # 検出対象のロックファイル名（Git Tree API のパス末尾との照合に使う）
-LOCKFILE_FILENAMES = frozenset(PARSERS.keys())
 
 
 # 名前を変えた requirements（requirements-dev.txt など）
@@ -92,6 +91,6 @@ def parse_manifest(filename: str, content: str) -> list[DependencyRef]:
 
 
 __all__ = [
-    "DependencyRef", "ManifestParseError", "PARSERS", "LOCKFILE_FILENAMES",
+    "DependencyRef", "ManifestParseError", "PARSERS",
     "find_manifests", "manifest_kind", "parse_manifest",
 ]

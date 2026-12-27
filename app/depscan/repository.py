@@ -115,7 +115,7 @@ class DependencyFindingRepository(FindingRepository[DependencyFinding]):
 
         Returns:
             (解決件数, 今回1件以上解決した repo_full_name の集合)。
-            後者は close_resolved_repo_issues が「Issue クローズ判定が必要な
+            後者は DEPSCAN_ISSUES.close_resolved が「Issue クローズ判定が必要な
             リポジトリ」を絞り込むために使う（何も解決していないリポジトリを
             毎回チェックする無駄を避けるため）。
         """
