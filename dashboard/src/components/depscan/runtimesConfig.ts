@@ -15,10 +15,17 @@ export const RUNTIME_OPTIONS = [
   { value: 'nodejs', label: 'Node.js' },
   { value: 'flutter', label: 'Flutter' },
   { value: 'dart', label: 'Dart' },
+  { value: 'android_target_sdk', label: 'Android targetSdk' },
+  { value: 'gradle', label: 'Gradle' },
+  { value: 'agp', label: 'Android Gradle Plugin' },
+  { value: 'kotlin', label: 'Kotlin' },
+  { value: 'java', label: 'Java' },
+  { value: 'postgresql', label: 'PostgreSQL' },
 ]
 
 // 状態の表示（文言と色）。対応が急ぐものほど目立たせる
 export const STATE_BADGE: Record<RuntimeState, BadgeStyle> = {
+  below_requirement: { label: '要件未満', cls: TONE_CLS.alert },
   eol: { label: 'サポート終了', cls: TONE_CLS.alert },
   eol_soon: { label: '期限間近', cls: TONE_CLS.high },
   update_available: { label: '更新あり', cls: TONE_CLS.notice },
@@ -47,7 +54,7 @@ export const RECOMMEND_MIN_AGE_DAYS = 180
 export const RUNTIMES_TEXT = {
   label: '言語・実行環境',
   intro:
-    'Python・Node.js・Flutter・Dart の版とサポート期限です。終了した版には、セキュリティ修正が出ません。',
+    '言語・ビルド環境・DB の版です。サポートが終了した版には修正が出ず、要件未満ではアプリを公開できません。',
   language: '言語',
   all: 'すべて',
   needsActionOnly: '更新が必要なものだけ',

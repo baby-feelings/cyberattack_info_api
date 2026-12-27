@@ -271,7 +271,7 @@ const HANDLERS: Record<string, Handler> = {
   'GET /api/runtimes/repos': (req, state) => {
     const { query } = req
     const keep = operatingKeep(query, state)
-    const actionable = new Set(['eol', 'eol_soon', 'update_available'])
+    const actionable = new Set(['below_requirement', 'eol', 'eol_soon', 'update_available'])
     const repos = new Map<string, { total: number; needs_action: number }>()
     for (const r of repoRuntimes.filter((x) => keep(x.repo_full_name))) {
       const stat = repos.get(r.repo_full_name) ?? { total: 0, needs_action: 0 }
@@ -291,7 +291,7 @@ const HANDLERS: Record<string, Handler> = {
     const repo = query.get('repo')
     const runtime = query.get('runtime')
     const needsAction = query.get('needs_action') === 'true'
-    const actionable = new Set(['eol', 'eol_soon', 'update_available'])
+    const actionable = new Set(['below_requirement', 'eol', 'eol_soon', 'update_available'])
     const keep = operatingKeep(query, state)
     const items = repoRuntimes.filter((r) =>
       keep(r.repo_full_name)

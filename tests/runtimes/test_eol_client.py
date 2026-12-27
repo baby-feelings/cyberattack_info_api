@@ -7,6 +7,7 @@ import pytest
 
 from app.runtimes import eol_client
 from app.runtimes.eol_client import (
+    fetch_agp,
     fetch_all_releases,
     fetch_endoflife,
     fetch_flutter_and_dart,
@@ -106,6 +107,20 @@ class TestFetchFlutterAndDart:
         assert all(i.eol_date is None and not i.is_eol for i in infos)
 
 
+class TestFetchAgp:
+    def test_keeps_only_stable_versions_per_series(self):
+        xml = "".join(f"<version>{v}</version>" for v in (
+            "4.2.0", "8.7.0", "8.7.3", "8.7.1", "9.0.1", "9.1.0-alpha01", "9.1.0-rc01",
+        ))
+        body = f"<metadata><versioning><versions>{xml}</versions></versioning></metadata>"
+        with httpx.Client(
+            transport=httpx.MockTransport(lambda request: httpx.Response(200, text=body))
+        ) as client:
+            infos = fetch_agp(client)
+
+        assert [(i.cycle, i.latest_version) for i in infos] == [("8.7", "8.7.3"), ("9.0", "9.0.1")]
+
+
 class TestFetchAllReleases:
     def test_partial_failure_returns_what_was_fetched(self):
         def handler(request):
@@ -119,7 +134,8 @@ class TestFetchAllReleases:
             infos = fetch_all_releases()
 
         runtimes = {i.runtime for i in infos}
-        assert runtimes == {"python", "flutter", "dart"}
+        # nodejs と、XML でない応答を返した AGP は取れない。ほかは取れる
+        assert runtimes == {"python", "gradle", "kotlin", "java", "postgresql", "flutter", "dart"}
 
     def test_all_failures_raise(self):
         with (

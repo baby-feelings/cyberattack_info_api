@@ -55,7 +55,7 @@ def _iso(value: date | None) -> str | None:
 
 def runtime_filter(
     repo: str | None = Query(None, description="リポジトリ（完全一致。例: owner/repo）"),
-    runtime: str | None = Query(None, description="python / nodejs / flutter / dart"),
+    runtime: str | None = Query(None, description=" / ".join(Runtime)),
     needs_action: bool = Query(False, description="true なら、対応が必要なもののみ"),
     operating: OperatingQuery = "all",
 ) -> RuntimeFilter:
@@ -89,7 +89,7 @@ add_crawl_trigger(
     "",
     response_model=RepoRuntimeListResponse,
     summary="使っている言語・実行環境の一覧",
-    description="リポジトリごとに、使っている Python・Node.js・Flutter・Dart の版と、"
+    description="リポジトリごとに、使っている言語・ビルド環境・DB の版と、"
     "最新版・サポート期限から判定した状態を返す（対応が急ぐものが先頭）。"
     "needs_action=true で、期限切れ・期限間近・更新ありのものだけに絞る。",
 )
@@ -146,7 +146,7 @@ def list_runtime_repos(
     "/releases",
     response_model=RuntimeReleaseListResponse,
     summary="言語・実行環境の最新版とサポート期限",
-    description="Python・Node.js・Flutter・Dart の、バージョン系列ごとの最新版とサポート期限"
+    description="言語・ビルド環境・DB の、バージョン系列ごとの最新版とサポート期限"
     "（言語ごとに新しい系列が先頭）。recommended が、推奨の系列。",
 )
 def list_runtime_releases(

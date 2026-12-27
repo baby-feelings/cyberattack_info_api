@@ -25,7 +25,7 @@ def _register_runtime_and_sla_tools(mcp: FastMCP) -> None:
         page: int = 1,
         per_page: int = 20,
     ) -> dict[str, Any]:
-        """自分のリポジトリが使っている言語・実行環境（Python・Node.js・Flutter・Dart）の版と、状態を返す。
+        """自分のリポジトリが使っている言語・ビルド環境・DB の版と、状態を返す。
 
         状態は、サポート終了（eol）・期限間近（eol_soon）・新しい系列あり（update_available）など。
         needs_action=True で、対応が必要なものだけ。repo は "owner/repo"。MCP トークンが必要。

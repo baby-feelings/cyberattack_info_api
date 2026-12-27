@@ -9,6 +9,7 @@ os.environ.setdefault("DATABASE_URL", "sqlite:///./test.db")
 os.environ.setdefault("API_KEY", "test-api-key-for-pytest")
 os.environ.setdefault("ENVIRONMENT", "development")
 
+from app.core.project import PROJECT_REPO  # noqa: E402
 from app.crawler_logs.models import CrawlerLog  # noqa: E402
 from app.runtimes.crawler import detect_repo_runtimes, fetch_and_scan_runtimes  # noqa: E402
 from app.runtimes.detector import DetectedRuntime  # noqa: E402
@@ -238,3 +239,17 @@ class TestAlertsAfterTheCrawl:
         assert result == (1, 1, 0)
         log = db_session.query(CrawlerLog).filter_by(crawler_type="RUNTIME").one()
         assert log.status == "success"
+
+
+class TestDatabaseVersionInTheCrawl:
+    """本番 DB の版は、このアプリ自身のリポジトリの行に足す。"""
+
+    def test_is_recorded_for_this_project_only(self, db_session):
+        found = DetectedRuntime("postgresql", "18", "本番DB（server_version）", True)
+        with patch("app.runtimes.crawler.detect_database_runtime", return_value=found):
+            TestFetchAndScanRuntimes()._run(
+                [{"full_name": n, "default_branch": "main"} for n in ("alice/other", PROJECT_REPO)],
+                {"alice/other": [], PROJECT_REPO: []})
+
+        rows = db_session.query(RepoRuntime).filter_by(runtime="postgresql").all()
+        assert [(r.repo_full_name, r.cycle) for r in rows] == [(PROJECT_REPO, "18")]

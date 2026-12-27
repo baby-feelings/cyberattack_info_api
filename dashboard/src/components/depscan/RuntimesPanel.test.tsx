@@ -283,3 +283,23 @@ describe('RuntimesPanel', () => {
     await waitFor(() => expect(screen.getByRole('table', { name: '言語・実行環境一覧' })).toBeInTheDocument())
   })
 })
+
+describe('RuntimesPanel の Android と本番 DB の種類', () => {
+  it('shows a targetSdk below the requirement', async () => {
+    mockedList.mockResolvedValue({
+      total: 1,
+      data: [runtime({
+        runtime: 'android_target_sdk', runtime_label: 'Android targetSdk', cycle: '35',
+        state: 'below_requirement', recommended_cycle: '36', latest_version: null,
+        eol_date: null, days_to_eol: null,
+      })],
+    })
+    await renderOpen()
+
+    expect(within(screen.getByRole('table', { name: '言語・実行環境一覧' })).getByText('要件未満'))
+      .toBeInTheDocument()
+    for (const name of ['Android targetSdk', 'Gradle', 'Android Gradle Plugin', 'Kotlin', 'Java', 'PostgreSQL']) {
+      expect(screen.getByRole('option', { name })).toBeInTheDocument()
+    }
+  })
+})

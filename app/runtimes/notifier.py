@@ -16,6 +16,7 @@ from app.runtimes.status import RECOMMEND_MIN_AGE_DAYS
 
 # 通知の種類ごとの見出し（絵文字つき）。対応が急ぐものほど目立つ絵文字にする
 _HEADINGS = {
+    RuntimeAlertKind.BELOW_REQUIREMENT: ":rotating_light: *公開の要件に満たない版があります*",
     RuntimeAlertKind.EOL: ":rotating_light: *サポートが終了しました*",
     RuntimeAlertKind.EOL_SOON: ":hourglass_flowing_sand: *サポート終了が近づいています*",
     RuntimeAlertKind.NEW_RELEASE: ":new: *新しい版が公開されました*",
@@ -26,7 +27,9 @@ def _describe(alert: dict[str, Any]) -> str:
     """通知1件の本文（言語・系列・内容・使っているアプリ）。"""
     name = f"{alert['runtime_label']} {alert['cycle']}"
     kind = alert["kind"]
-    if kind == RuntimeAlertKind.EOL:
+    if kind == RuntimeAlertKind.BELOW_REQUIREMENT:
+        detail = f"（{alert['recommended_cycle']} 以上が必要）"
+    elif kind == RuntimeAlertKind.EOL:
         detail = f"（{alert['eol_date']} に終了）"
     elif kind == RuntimeAlertKind.EOL_SOON:
         detail = f"（{alert['eol_date']} に終了。あと {alert['days_to_eol']} 日）"

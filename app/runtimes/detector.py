@@ -14,6 +14,10 @@ GitHub への接続は呼び出し側（`crawler`）が担い、ここは「フ�
 | `package.json` の `engines.node` | Node.js | False（下限の指定） |
 | `pubspec.yaml` の `environment.sdk` / `flutter` | Dart・Flutter | False（下限の指定） |
 | `pyproject.toml` の `requires-python` | Python | False（下限の指定） |
+| `build.gradle(.kts)` の数字の `targetSdk` | Android targetSdk | True |
+| `build.gradle(.kts)` `settings.gradle(.kts)` のプラグインの版 | AGP・Kotlin | True |
+| `gradle-wrapper.properties` の `distributionUrl` | Gradle | True |
+| `.github/workflows/*.yml` の `java-version` | Java | True |
 
 外部のリポジトリのファイルを読むため、正規表現は入れ子の量指定子を避け、入力は1行ずつ、
 長さを切って処理する（ReDoS 対策）。
@@ -24,7 +28,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from app.core.github.tree_paths import is_dockerfile
-from app.runtimes.enums import Runtime
+from app.runtimes.enums import MAJOR_ONLY_RUNTIMES, Runtime
 
 # 1行・1ファイルあたりで見る長さの上限（異常に大きいファイルへの安全弁）
 _MAX_LINE_LENGTH = 500
@@ -45,7 +49,7 @@ _FROM_RE = re.compile(
 )
 # GitHub Actions の `python-version: "3.13"` / `node-version: [20, 22]`
 _ACTIONS_RE = re.compile(
-    r"^\s*-?\s*(python|node|flutter)-version\s*:\s*(.{1,200})$",
+    r"^\s*-?\s*(python|node|flutter|java)-version\s*:\s*(.{1,200})$",
 )
 # firebase.json の `"runtime": "python313"` / `"nodejs24"`
 _FIREBASE_RUNTIME_RE = re.compile(r"^(python|nodejs)(\d{2,4})$")
@@ -55,6 +59,23 @@ _TOOL_VERSIONS_RE = re.compile(r"^\s*(python|nodejs|node|flutter|dart)\s+(\S{1,4
 _REQUIRES_PYTHON_RE = re.compile(r"^\s*requires-python\s*=\s*[\"']([^\"']{1,60})[\"']")
 # pubspec.yaml の `sdk: ^3.13.0` / `flutter: ">=3.47.0"`
 _PUBSPEC_RE = re.compile(r"^\s{1,8}(sdk|flutter)\s*:\s*[\"']?([^\"'\s#]{1,60})")
+
+
+# build.gradle の `targetSdk = 36` / `targetSdkVersion 36`（`flutter.targetSdkVersion` は読まない）
+_TARGET_SDK_RE = re.compile(r"^\s*targetSdk(?:Version)?(?:\s*=\s*|\s+)(\d{1,3})\s*(?://.*)?$")
+# `id("com.android.application") version "8.7.3"`
+_GRADLE_PLUGIN_RE = re.compile(
+    r"^\s*id\s*\(?\s*[\"'](com\.android\.application|org\.jetbrains\.kotlin\.android)[\"']"
+    r"\s*\)?\s*version\s*[\"']([^\"']{1,40})[\"']"
+)
+_GRADLE_PLUGINS = {
+    "com.android.application": Runtime.AGP,
+    "org.jetbrains.kotlin.android": Runtime.KOTLIN,
+}
+# gradle-wrapper.properties の `distributionUrl=.../gradle-8.12-all.zip`
+_GRADLE_WRAPPER_RE = re.compile(
+    r"^\s*distributionUrl\s*=.{0,200}gradle-(\d{1,3}\.\d{1,3}(?:\.\d{1,3})?)-(?:all|bin)\.zip"
+)
 
 
 @dataclass(frozen=True)
@@ -70,7 +91,7 @@ class DetectedRuntime:
 def to_cycle(runtime: str, raw: str) -> str | None:
     """バージョン文字列を、系列（`3.13` / `24`）にそろえる。読み取れなければ None。
 
-    - Node.js はメジャーのみ（`24` `v24.1.0` `24.x` → `24`）
+    - Node.js・Gradle・Java・targetSdk・PostgreSQL はメジャーのみ（`24` `v24.1.0` `24.x` → `24`）
     - Python・Flutter・Dart はメジャー.マイナー（`3.13` `3.13.5` `3.13-slim` → `3.13`）。
       マイナーが分からないもの（`3` `3.x`）は、どの系列か決められないため None
     - 比較演算子付きの下限（`>=3.13` `^3.5.0`）は、その下限を使う
@@ -80,7 +101,7 @@ def to_cycle(runtime: str, raw: str) -> str | None:
     if not match:
         return None
     major, minor = match.group(1), match.group(2)
-    if runtime == Runtime.NODEJS:
+    if runtime in MAJOR_ONLY_RUNTIMES:
         return major
     if minor is None or not minor.isdigit():
         return None
@@ -218,6 +239,31 @@ def _detect_fvmrc(path: str, content: str) -> list[DetectedRuntime]:
     return [DetectedRuntime(Runtime.FLUTTER, cycle, path, True)] if cycle else []
 
 
+def _detect_gradle_build(path: str, content: str) -> list[DetectedRuntime]:
+    """`build.gradle(.kts)`・`settings.gradle(.kts)` の targetSdk と、AGP・Kotlin の版。"""
+    found = []
+    for line in _lines(content):
+        target = _TARGET_SDK_RE.match(line)
+        if target:
+            found.append(DetectedRuntime(Runtime.ANDROID_TARGET_SDK, target.group(1), path, True))
+        plugin = _GRADLE_PLUGIN_RE.match(line)
+        if plugin:
+            runtime = _GRADLE_PLUGINS[plugin.group(1)]
+            cycle = to_cycle(runtime, plugin.group(2))
+            if cycle:
+                found.append(DetectedRuntime(runtime, cycle, path, True))
+    return found
+
+
+def _detect_gradle_wrapper(path: str, content: str) -> list[DetectedRuntime]:
+    for line in _lines(content):
+        match = _GRADLE_WRAPPER_RE.match(line)
+        cycle = to_cycle(Runtime.GRADLE, match.group(1)) if match else None
+        if cycle:
+            return [DetectedRuntime(Runtime.GRADLE, cycle, path, True)]
+    return []
+
+
 # ファイル名（末尾）→ 検出関数
 _BY_BASENAME = {
     ".python-version": lambda p, c: _detect_single_version_file(Runtime.PYTHON, p, c),
@@ -229,6 +275,11 @@ _BY_BASENAME = {
     "package.json": _detect_package_json,
     "pubspec.yaml": _detect_pubspec,
     "pyproject.toml": _detect_pyproject,
+    "build.gradle": _detect_gradle_build,
+    "build.gradle.kts": _detect_gradle_build,
+    "settings.gradle": _detect_gradle_build,
+    "settings.gradle.kts": _detect_gradle_build,
+    "gradle-wrapper.properties": _detect_gradle_wrapper,
 }
 
 

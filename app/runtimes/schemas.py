@@ -6,15 +6,15 @@ class RepoRuntimeOut(BaseModel):
     """リポジトリが使っている言語・実行環境1件と、その状態。"""
 
     repo_full_name: str = Field(description="使っているリポジトリ（例: baby-feelings/app-two）")
-    runtime: str = Field(description="言語・実行環境（python / nodejs / flutter / dart）")
-    runtime_label: str = Field(description="表示名（Python / Node.js / Flutter / Dart）")
+    runtime: str = Field(description="言語・実行環境（python / nodejs / gradle など）")
+    runtime_label: str = Field(description="表示名（Python / Node.js / Gradle など）")
     cycle: str = Field(description="使っているバージョン系列（例: 3.13 / 24）")
     source_path: str = Field(description="由来の設定ファイルのパス")
     pinned: bool = Field(
         description="版を固定しているか（false は「この版以上」のような下限の指定）",
     )
     state: str = Field(
-        description="状態: eol（サポート終了）/ eol_soon（期限間近）"
+        description="状態: below_requirement（要件未満）/ eol（サポート終了）/ eol_soon（期限間近）"
         "/ update_available（新しい系列あり）/ latest（最新）"
         "/ reference（下限の指定のため参考）/ unknown（リリース情報なし）",
     )
@@ -57,7 +57,7 @@ class RuntimeReleaseOut(BaseModel):
     eol_date: str | None = None
     is_eol: bool
     is_lts: bool
-    recommended: bool = Field(description="推奨の系列か（サポート中の最新。Node.js は LTS のみ）")
+    recommended: bool = Field(description="推奨の系列か（最新。Node.js・Java は LTS のみ）")
 
 
 class RuntimeReleaseListResponse(BaseModel):

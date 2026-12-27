@@ -28,9 +28,11 @@ from app.core.github.tree_paths import (
     VENDORED_DIR_SEGMENTS,
     is_under_excluded_dir,
 )
+from app.core.project import PROJECT_REPO
 from app.core.runner.crawler_runner import CrawlCounters, CrawlJob
 from app.core.types import CrawlerType
 from app.runtimes.alerts import send_runtime_alerts
+from app.runtimes.database_version import detect_database_runtime
 from app.runtimes.detector import DetectedRuntime, detect_runtimes, is_candidate
 from app.runtimes.eol_client import fetch_all_releases
 from app.runtimes.repository import RepoRuntimeRepository, RuntimeReleaseRepository
@@ -93,6 +95,7 @@ class _RuntimeJob(CrawlJob):
         repos = list_target_repos(settings.GITHUB_TOKEN)
         logger.info("RUNTIME: %d target repos to scan", len(repos))
         repository = RepoRuntimeRepository(db)
+        database = detect_database_runtime(db)
         for repo_info in repos:
             full_name = repo_info["full_name"]
             repo = GitHubRepo.from_full_name(full_name, settings.GITHUB_TOKEN)
@@ -100,6 +103,9 @@ class _RuntimeJob(CrawlJob):
             if detected is None:
                 counters.skipped.add(full_name)
                 continue
+            # 本番 DB の版は、このアプリ自身のリポジトリの行として記録する
+            if database is not None and full_name == PROJECT_REPO:
+                detected.append(database)
             # 1リポジトリの保存失敗で、他のリポジトリの検出を止めない
             try:
                 counters.inserted += repository.replace(full_name, detected)
