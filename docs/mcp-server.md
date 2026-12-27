@@ -55,7 +55,7 @@ claude mcp add --transport http cyberattack-info https://<API のドメイン>/m
 | `search_dependencies` | どのリポジトリが、どのパッケージのどの版を使っているか（影響範囲の確認） | user / admin |
 | `list_codescan_findings` | コードの脆弱性（CODESCAN） | user / admin |
 | `get_codescan_stats` | CODESCAN の件数 | user / admin |
-| `list_runtimes` | 使っている言語・実行環境（Python・Node.js・Flutter・Dart）の版と、サポート期限の状態 | user / admin |
+| `list_runtimes` | 使っている言語・実行環境（Python・Node.js・Flutter・Dart・Android のビルド環境・PostgreSQL）の版と、サポート期限の状態 | user / admin |
 | `get_sla_report` | 対応期限（SLA）を超えた検知と、平均対応日数（MTTR） | user / admin |
 | `list_finding_exceptions` | 検知の例外（受容・誤検知・影響なし。理由・期限・承認者つき） | user / admin |
 | `export_vex` | 有効な例外を VEX（OpenVEX・CycloneDX）で出力 | user / admin |
