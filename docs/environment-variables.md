@@ -25,6 +25,7 @@
 | `CODESCAN_CRON_HOUR_UTC` / `CODESCAN_CRON_MINUTE_UTC` | - | CODESCAN 実行時刻（時・分・UTC）（デフォルト: `15`時`40`分。DEPSCANの後段） |
 | `RUNTIME_CRON_HOUR_UTC` / `RUNTIME_CRON_MINUTE_UTC` | - | 言語・実行環境のバージョン監視（RUNTIME）の実行時刻（時・分・UTC）（デフォルト: `15`時`55`分。CODESCANの後段） |
 | `IMAGEWATCH_CRON_HOUR_UTC` / `IMAGEWATCH_CRON_MINUTE_UTC` | - | Docker イメージの監視（IMAGEWATCH）の実行時刻（時・分・UTC）（デフォルト: `15`時`58`分。RUNTIME の直後） |
+| `RUNNING_IMAGE_REPORT_TOKENS` / `RUNNING_IMAGE_REPORT_MAX_AGE_HOURS` | - | 稼働中のイメージの報告の鍵（`owner/name:compose のパス=鍵〈32 文字以上〉` のカンマ区切り。秘密。空なら受け付けない）と、報告を有効とみなす時間（デフォルト: `36`） |
 | `SLA_CRITICAL_DAYS` / `SLA_HIGH_DAYS` / `SLA_MEDIUM_DAYS` / `SLA_KEV_DAYS` | - | 脆弱性の対応期限（検知から解決までの日数。Issue #404）（デフォルト: `7`/`30`/`90`、KEV掲載済みは`7`）。LOW・重要度不明は期限なし。1以上 |
 | `SLA_TRIAGE_HOURS` | - | 影響判断の期限（時間。CRITICAL・KEV掲載済みの検知を、検知からこの時間以内に解決か例外登録で判断する。Issue #708）（デフォルト: `72`）。1以上 |
 | `RATE_LIMIT_ENABLED` / `RATE_LIMIT_PER_MINUTE` / `RATE_LIMIT_PUBLIC_PER_MINUTE` / `RATE_LIMIT_LOCKOUT_FAILURES` / `RATE_LIMIT_LOCKOUT_MINUTES` | - | 管理 API・認証系のレート制限（1分あたりの上限）と、認証失敗の連続によるロックアウト（デフォルト: 有効・`60`・公開の読み取りは`600`・`10`回・`15`分）（#406） |

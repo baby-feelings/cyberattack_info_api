@@ -9,9 +9,9 @@ from app.core.notifications.base import (
     overflow_lines,
 )
 from app.core.notifications.dashboard_links import DEPS_IMAGES
-from app.core.notifications.slack import truncate_for_slack
+from app.core.notifications.slack import escape_mrkdwn, truncate_for_slack
 from app.core.types import CrawlerType
-from app.posture.image_watch.models import RepoImage
+from app.posture.image_watch.models import RepoImage, RunningState
 
 
 def _outdated_line(row: RepoImage) -> str:
@@ -67,4 +67,47 @@ class ImageWatchNotifier(Notifier):
         if sent:
             for row in self._rows:
                 row.notified_key = row.notice_key
+        return sent
+
+
+_RUNNING_LABELS = {
+    RunningState.MISMATCH: "版が違う",
+    RunningState.NOT_RUNNING: "動いていない",
+    RunningState.STALE: "報告が届いていない",
+}
+
+
+def _running_line(row: RepoImage) -> str:
+    running = f" → 稼働中 {escape_mrkdwn(row.running_tag)}" if row.running_tag else ""
+    label = _RUNNING_LABELS[RunningState(row.running_state or "")]
+    declared = escape_mrkdwn(f"{row.image}:{row.tag}")
+    return f"• `{row.repo_full_name}` {declared}{running}（{label}）"
+
+
+class RunningImageNotifier(Notifier):
+    """稼働中のイメージが宣言と違う・報告が届かない、の通知（内容が変わったときだけ）。"""
+
+    def __init__(self, rows: list[RepoImage], recipients: list[str] | None = None) -> None:
+        super().__init__(recipients)
+        self._rows = [row for row in rows if row.needs_running_notice]
+
+    def has_content(self) -> bool:
+        return bool(self._rows)
+
+    def default_recipients(self) -> list[str]:
+        return recipient_resolver.resolve_admin_recipient()
+
+    def build_message(self) -> str:
+        shown = self._rows[:DEFAULT_MAX_NOTIFIED_ITEMS]
+        return truncate_for_slack("\n".join([
+            ":whale: *稼働中のイメージが、宣言と違います*", "",
+            *map(_running_line, shown), *overflow_lines(len(self._rows), len(shown)), "",
+            f">詳細（「依存ライブラリ」タブの「Docker イメージ」）: {DEPS_IMAGES.url()}",
+        ]))
+
+    def send(self) -> bool:
+        sent = super().send()
+        if sent:
+            for row in self._rows:
+                row.mark_running_notified()
         return sent

@@ -72,11 +72,22 @@ API（非 root）が読めるよう、既存のファイルが `600` なら `chm
 ### イメージの版を更新するときの完了条件（Issue #793）
 
 `docker-compose.yml` の版を直しただけでは完了にしない。**稼働中の実物を確認して、完了とする。**
-IMAGEWATCH が見るのは設定ファイルの宣言までで、稼働中のコンテナと作り直しの有無は対象外。
+IMAGEWATCH は、設定ファイルの宣言に加えて、サーバーが報告した稼働中のイメージを `main` の宣言と比べる
+（下の「稼働中のイメージの報告」）。
 
 - デプロイのスクリプトは、起動の後に `deploy/verify_running_images.sh` を実行し、宣言と違うイメージが
   動いていれば（または動いていなければ）失敗する
 - デプロイせずに確かめるときは、サーバーの `deploy/` で `bash verify_running_images.sh`
+
+### 稼働中のイメージの報告
+
+- サーバーの cron が毎日 JST 0:30 に `report_running_images.sh` を実行し、サービス名とイメージ名だけを
+  `POST /api/images/running` に送る（記録は `deploy/running-report.log`）。
+- 鍵と送り先は `deploy/running-report.env`（`REPORT_URL`・`REPORT_TOKEN`。git の管理外）。同じ鍵を
+  `.env.production` の `RUNNING_IMAGE_REPORT_TOKENS` に書く。このファイルがあれば、デプロイが転送して
+  cron を登録し、1 回送る。
+- 次の IMAGEWATCH（JST 0:58）が比べ、「版が違う」「動いていない」「報告なし」をダッシュボードと Slack で知らせる。
+  マージからデプロイまでの間は「版が違う」になる（デプロイ忘れに気づくため）。
 - `NG` が出たら `docker compose up -d <サービス名>` で作り直し、もう一度確認する
 - 確認した日と結果を、更新の Issue か PR に残す
 

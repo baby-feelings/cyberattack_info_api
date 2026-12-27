@@ -1,11 +1,13 @@
 """イメージの監視の API。
 
 GET  /api/images               – 使っている Docker イメージの一覧（要更新が先頭）
+POST /api/images/running       – サーバーからの稼働中のイメージの報告（報告専用の鍵）
 POST /admin/image-watch-crawl  – 手動実行（管理者用キー）
 """
 from typing import Annotated
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
 from app.auth.admin_trigger import add_crawl_trigger
@@ -16,9 +18,11 @@ from app.core.types import CrawlerType
 from app.posture.image_watch.crawler import fetch_and_watch_images
 from app.posture.image_watch.releases import ImageState
 from app.posture.image_watch.repository import RepoImageRepository
+from app.posture.image_watch.running import ReportTarget, ReportTargets
 from app.posture.image_watch.schemas import (
     RepoImageListResponse,
     RepoImageOut,
+    RunningReportIn,
 )
 
 router = APIRouter(prefix="/api/images", tags=["images"])
@@ -46,6 +50,31 @@ def list_images(
         total=len(rows),
         needs_action=sum(row.is_outdated for row in rows),
         data=[RepoImageOut.model_validate(row) for row in rows],
+    )
+
+
+_report_bearer = HTTPBearer(auto_error=False, description="稼働中のイメージの報告専用の鍵")
+
+
+def require_report_token(
+    credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(_report_bearer)],
+) -> ReportTarget:
+    """報告の鍵から、報告の対象を決める（本文では、対象を指定できない）。"""
+    if credentials:
+        target = ReportTargets.from_settings().find_by_token(credentials.credentials)
+        if target:
+            return target
+    raise HTTPException(status.HTTP_401_UNAUTHORIZED, detail="報告の鍵が違います")
+
+
+@router.post("/running", status_code=204, summary="稼働中のイメージの報告（サーバー用）")
+def report_running_images(
+    body: RunningReportIn,
+    target: Annotated[ReportTarget, Depends(require_report_token)],
+    db: Annotated[Session, Depends(get_db)],
+) -> None:
+    RepoImageRepository(db).save_report(
+        target.repo_full_name, target.compose_path, [s.model_dump() for s in body.services],
     )
 
 

@@ -80,7 +80,7 @@ Invoke-Checked "$ScpCmd ../alembic.ini ${OciUser}@${OciHost}:${RemoteDir}/"
 Invoke-Checked "$ScpCmd -r ../alembic/* ${OciUser}@${OciHost}:${RemoteDir}/alembic/"
 
 # -- デプロイ設定ファイル (docker-compose.yml, Caddyfile) --
-Invoke-Checked "$ScpCmd ./docker-compose.yml ./Caddyfile ./verify_running_images.sh ${OciUser}@${OciHost}:${RemoteDir}/deploy/"
+Invoke-Checked "$ScpCmd ./docker-compose.yml ./Caddyfile ./verify_running_images.sh ./report_running_images.sh ./install_running_report.sh ${OciUser}@${OciHost}:${RemoteDir}/deploy/"
 
 # -- 運用監視: Grafanaのプロビジョニング設定・ダッシュボード定義
 #    (機密情報を含まないためgit管理対象、別の自作アプリと同じ方針) --
@@ -117,6 +117,12 @@ Invoke-Checked "$SshCmd ${OciUser}@${OciHost} 'cd $RemoteDir/deploy && docker co
 # 宣言したイメージで動いているかを確かめる（版を直しても、作り直されなければ古い版が動き続ける）
 Write-Host "🔎 稼働中のイメージを確認しています..." -ForegroundColor Cyan
 Invoke-Checked "$SshCmd ${OciUser}@${OciHost} 'cd $RemoteDir/deploy && bash verify_running_images.sh'"
+
+# 稼働中のイメージの報告（running-report.env があるときだけ、毎日の報告を登録して 1 回送る）
+if (Test-Path "./running-report.env") {
+    Invoke-Checked "$ScpCmd ./running-report.env ${OciUser}@${OciHost}:${RemoteDir}/deploy/"
+}
+Invoke-Checked "$SshCmd ${OciUser}@${OciHost} 'cd $RemoteDir/deploy && bash install_running_report.sh'"
 
 Write-Host "🧹 4. 不要になったDockerイメージ・ビルドキャッシュを削除しています..." -ForegroundColor Cyan
 # デプロイ（docker compose build）のたびにビルドキャッシュ・タグなしイメージが蓄積し、

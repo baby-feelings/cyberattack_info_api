@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { ImagesPanel } from './ImagesPanel'
-import { IMAGES_TEXT, IMAGE_STATE_BADGE } from './imagesConfig'
+import { IMAGES_TEXT, IMAGE_STATE_BADGE, RUNNING_STATE_BADGE } from './imagesConfig'
 import { fetchImages, type RepoImageOut } from '../../api/client'
 
 vi.mock('../../api/client', async () => ({
@@ -17,6 +17,7 @@ function image(overrides: Partial<RepoImageOut> = {}): RepoImageOut {
   return {
     repo_full_name: 'me/app-one', source_path: 'docker-compose.yml', image: 'caddy', tag: '2.11.9',
     state: 'ok', recommended_version: null, release_url: null, cve_ids: [], checked_at: '2026-12-23T16:00:00Z',
+    running_state: null, running_tag: null,
     ...overrides,
   }
 }
@@ -59,6 +60,20 @@ describe('ImagesPanel', () => {
     render(<ImagesPanel />)
     expect(await table()).toHaveTextContent('13.4.1')
     expect(screen.queryByRole('link')).not.toBeInTheDocument()
+  })
+
+  it('shows what the server is running, with the running tag only when it differs', async () => {
+    respond([
+      image({ running_state: 'mismatch', running_tag: '2.10.0' }),
+      image({ image: 'grafana/grafana', tag: '13.4.1', running_state: 'match', running_tag: '13.4.1' }),
+      image({ image: 'redis', tag: '7' }),
+    ])
+    render(<ImagesPanel />)
+    const [, mismatch, match, notReported] = within(await table()).getAllByRole('row')
+    expect(mismatch).toHaveTextContent(`${RUNNING_STATE_BADGE.mismatch.label}2.10.0`)
+    expect(match).toHaveTextContent(RUNNING_STATE_BADGE.match.label)
+    expect(within(match).getAllByText('13.4.1')).toHaveLength(1)
+    expect(notReported).not.toHaveTextContent(RUNNING_STATE_BADGE.stale.label)
   })
 
   it('gives every state its own label', () => {
