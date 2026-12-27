@@ -23,9 +23,11 @@ export function ImageRepoBadge({ stat }: { stat: ImageRepoStat }) {
 
 const None = () => <span className="text-ink-muted">{T.none}</span>
 
-// サーバーで稼働中の版との比較。報告の対象でなければ「—」
+// サーバーで稼働中の版との比較。報告の対象でなければ「対象外」
 function RunningStatus({ item }: { item: RepoImageOut }) {
-  if (!item.running_state) return <None />
+  if (!item.running_state) {
+    return <span className="text-ink-muted whitespace-nowrap" title={T.notComparedReason}>{T.notCompared}</span>
+  }
   const badge = RUNNING_STATE_BADGE[item.running_state]
   return (
     <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
@@ -73,8 +75,8 @@ export function ImagesTable({ items, showRepo }: { items: RepoImageOut[]; showRe
                   <p className="text-ink text-xs truncate max-w-[200px]">{item.repo_full_name}</p>
                 </td>
               )}
-              <td className="py-2.5 pr-3 text-xs text-ink break-all">{item.image}</td>
-              <td className="py-2.5 pr-3 text-xs text-ink tabular-nums break-all">{item.tag}</td>
+              <td className="py-2.5 pr-3 text-xs text-ink whitespace-nowrap">{item.image}</td>
+              <td className="py-2.5 pr-3 text-xs text-ink tabular-nums whitespace-nowrap">{item.tag}</td>
               <td className="py-2.5 pr-3"><StatusBadge badge={IMAGE_STATE_BADGE[item.state]} /></td>
               <td className="py-2.5 pr-3 text-xs"><RunningStatus item={item} /></td>
               <td className="py-2.5 pr-3 text-xs text-ink tabular-nums"><RecommendedVersion item={item} /></td>
@@ -83,7 +85,7 @@ export function ImagesTable({ items, showRepo }: { items: RepoImageOut[]; showRe
                   ? <None />
                   : <span title={item.cve_ids.join(', ')}>{T.cveCount(item.cve_ids.length)}</span>}
               </td>
-              <td className="py-2.5 text-xs text-ink-muted break-all">{item.source_path}</td>
+              <td className="py-2.5 text-xs text-ink-muted whitespace-nowrap">{item.source_path}</td>
             </tr>
           ))}
         </tbody>

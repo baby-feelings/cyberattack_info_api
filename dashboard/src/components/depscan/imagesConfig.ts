@@ -37,6 +37,8 @@ export const IMAGES_TEXT = {
   empty: '確認済みの Docker イメージはありません',
   tableLabel: 'Docker イメージ一覧',
   none: '—',
+  notCompared: '対象外',
+  notComparedReason: 'サーバーで常に動くイメージではないため、稼働中の版とは比べていません',
   cveCount: (count: number) => `${count} 件`,
   badgeNeedsAction: '対応が必要なイメージの数',
   badgeTotal: '使っているイメージの数',
