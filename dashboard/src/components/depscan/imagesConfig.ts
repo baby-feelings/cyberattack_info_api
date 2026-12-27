@@ -18,6 +18,7 @@ export const IMAGES_TEXT = {
   intro:
     'アプリの compose ファイルと Dockerfile に書かれた Docker イメージの版と、セキュリティ修正を含む新しい版の有無です。 '
     + 'ファイルに書かれた版で判定するため、デプロイ前でも「問題なし」になります。 '
+    + '稼働中のコンテナは確認していません。 '
     + 'Slack と Issue で知らせるのは、運用中のアプリだけです。',
   needsActionOnly: '更新が必要なものだけ',
   failed: LOAD_FAILED,
