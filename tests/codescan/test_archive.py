@@ -82,3 +82,26 @@ class TestRepoArchive:
     def test_invalid_tarball_raises_and_leaves_no_directory(self):
         with pytest.raises(tarfile.TarError), RepoArchive(b"not a tarball"):
             pass
+
+
+def _tarball_with_link(target: str) -> bytes:
+    """通常のファイル1つと、`target` を指すシンボリックリンク1つを持つ tarball。"""
+    buf = io.BytesIO()
+    with tarfile.open(fileobj=buf, mode="w:gz") as tar:
+        data = b"print('hi')"
+        info = tarfile.TarInfo(name="repo/app.py")
+        info.size = len(data)
+        tar.addfile(info, io.BytesIO(data))
+        link = tarfile.TarInfo(name="repo/venv/bin/python3")
+        link.type = tarfile.SYMTYPE
+        link.linkname = target
+        tar.addfile(link)
+    return buf.getvalue()
+
+
+@pytest.mark.parametrize("target", ["/usr/bin/python3", "../../../../outside"])
+def test_危険なリンクは展開せず_残りのファイルは展開する(tmp_path, target):
+    repo_root = extract_tarball(_tarball_with_link(target), str(tmp_path))
+
+    assert os.path.isfile(os.path.join(repo_root, "app.py"))
+    assert not os.path.lexists(os.path.join(repo_root, "venv", "bin", "python3"))

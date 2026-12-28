@@ -135,14 +135,32 @@ class GitHubRepo:
             raise ValueError(f"Unsupported content encoding: {encoding}")
         return base64.b64decode(data.get("content", "")).decode("utf-8", errors="replace")
 
+    def is_empty(self) -> bool:
+        """コミットが1つも無いリポジトリか（確かめられないときは False）。"""
+        try:
+            with self.api() as api:
+                api.get(self.path("/commits"), params={"per_page": "1"})
+        except httpx.HTTPStatusError as exc:
+            return _is_empty_repository(exc.response)
+        except httpx.HTTPError:
+            return False
+        return False
+
     def tarball(self, ref: str = "HEAD") -> bytes:
         """リポジトリ全体を tar.gz のバイト列で取得する（1回の HTTP 呼び出し。CODESCAN 用）。
 
         GitHub の tarball エンドポイントは 302 リダイレクト経由で実データを返すため、
         リダイレクトを追従する。ref は ブランチ・タグ・コミット SHA（既定 HEAD = 既定ブランチ）。
         """
-        with self.api(timeout=_TARBALL_TIMEOUT, follow_redirects=True) as api:
-            resp = api.get(self.path(f"/tarball/{ref}"))
+        try:
+            with self.api(timeout=_TARBALL_TIMEOUT, follow_redirects=True) as api:
+                resp = api.get(self.path(f"/tarball/{ref}"))
+        except httpx.HTTPStatusError as exc:
+            # 転送先の URL には一時トークンが含まれるため、元の文言は引き継がない
+            raise httpx.HTTPStatusError(
+                f"tarball download failed: {exc.response.status_code} {self.full_name}",
+                request=exc.request, response=exc.response,
+            ) from None
         return resp.content
 
     # ── Issue ──
