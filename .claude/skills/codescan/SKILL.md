@@ -30,9 +30,18 @@ Strategy: `SemgrepScanner`/`GitleaksScanner`。`run`=ツール実行、`parse`=�
 `follow_redirects=True`が必須。tarballエンドポイントは302リダイレクト経由で
 実データを返す）。取得したtar.gzは`tempfile.TemporaryDirectory()`に展開してから
 Semgrepでスキャンし、`with`ブロックを抜ける際に確実に削除される。パストラバーサル
-対策として`tarfile.extractall(..., filter="data")`（PEP 706）で安全に展開する
+対策として`tarfile`の`data`フィルター（PEP 706）で安全に展開する
 （`app.codescan.archive.extract_tarball`（`RepoArchive`が一時ディレクトリの削除まで担う））。`git`コマンドはDockerイメージに
 追加していない（tarball方式なら不要）。
+
+**調べられないリポジトリの扱い（2026-12-28）**
+- **危険なリンク**（絶対パス・展開先の外を指す）は、その1件だけを飛ばす。コミットされた`venv`の
+  リンク1件で、リポジトリ全体が検査されなかったため。`../`を含むファイル名などは、これまでどおり例外。
+- **コミットの無いリポジトリ**は、tarballが404になる。`GitHubRepo.is_empty`で確かめ、検知なしにする
+  （空でないリポジトリの404は、失敗のまま）。
+- **一時トークン**: 非公開リポジトリの転送先URLは`?token=`を持つ。`GitHubRepo.tarball`は失敗の
+  例外からURLを落とし、`core/net/log_redaction.py`が、httpxの要求ログを含む全ログで伏せる
+  （ハンドラーに入れるため、`app/main.py`の`basicConfig`の直後に呼ぶ）。
 
 ## semgrep は専用venvに隔離して導入する（requirements.txtに入れない）
 semgrep は `subprocess` で呼ぶ外部CLIでありPythonからimportしないため、アプリの依存
