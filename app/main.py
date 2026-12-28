@@ -21,6 +21,7 @@ from app.core.config_groups.core import VITE_DEV_ORIGIN
 from app.core.database import Base, engine, get_db
 from app.core.net.api_docs import docs_urls, root_info
 from app.core.net.http_metrics import HttpMetricsMiddleware
+from app.core.net.log_redaction import install_url_token_redaction
 from app.core.net.rate_limit import RateLimitMiddleware
 from app.core.net.security_headers import SecurityHeadersMiddleware
 from app.core.schemas import DbHealthResponse, HealthResponse
@@ -39,6 +40,8 @@ logging.basicConfig(
     format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
     datefmt="%Y-%m-%dT%H:%M:%S",
 )
+# 通信ライブラリが記録する URL の一時トークンを、ログに残さない
+install_url_token_redaction()
 logger = logging.getLogger(__name__)
 
 # ──────────────────────────────────────────────

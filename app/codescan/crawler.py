@@ -20,6 +20,7 @@ import logging
 import subprocess
 import tarfile
 from collections.abc import Sequence
+from http import HTTPStatus
 from typing import Any
 
 import httpx
@@ -75,7 +76,14 @@ def scan_repo(
     リポジトリ単位の障害として、呼び出し元（`SCAN_ERRORS` を捕捉する側）に伝播させる。
     """
     scanners = default_scanners() if scanners is None else scanners
-    tarball_bytes = GitHubRepo.from_full_name(full_name, token).tarball(branch)
+    repo = GitHubRepo.from_full_name(full_name, token)
+    try:
+        tarball_bytes = repo.tarball(branch)
+    except httpx.HTTPStatusError as exc:
+        # コミットの無いリポジトリには、調べる中身が無い（失敗にしない）
+        if exc.response.status_code == HTTPStatus.NOT_FOUND and repo.is_empty():
+            return ScanRecords()
+        raise
 
     records = ScanRecords()
     failed: set[str] = set()
