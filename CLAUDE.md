@@ -171,7 +171,7 @@ ESLint・gitleaks 等）→ main へマージ。コミットは `feat:`/`fix:`/`
 
 | 場面 | ツール |
 | --- | --- |
-| 呼び出し元・呼び出し先・import・テストの関係を調べる | `query_graph_tool`（`resolution=direct`） |
+| 呼び出し元・import を探す | まず Grep。間接の関係を追うとき・名前が紛らわしいときは `query_graph_tool`（`resolution=direct`） |
 | 変更の影響範囲を調べる・レビューする | `get_impact_radius_tool`・`detect_changes_tool` |
 | リファクタリングの調査（大きい関数・未使用の候補） | `find_large_functions_tool`・`refactor_tool` |
 
