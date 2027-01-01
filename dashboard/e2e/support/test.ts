@@ -9,7 +9,7 @@ import type { ScenarioId } from './scenarios'
 //  - api: バックエンドAPIのモック。{ auto: true } により、テストが引数に取らなくても
 //    必ず有効化される（有効化されないと実サーバーに問い合わせてしまうため）
 //  - ブラウザ内で未捕捉の例外（pageerror）が起きたらテストを失敗させる
-export const test = base.extend<{ api: MockApi }>({
+const test = base.extend<{ api: MockApi }>({
   api: [async ({ page }, use) => {
     const pageErrors: string[] = []
     page.on('pageerror', (error) => pageErrors.push(error.message))

@@ -13,6 +13,21 @@ _MAX_ITEMS = 10
 _ANOMALY_LABELS = {"spike": "探りの急増", "ip_concentration": "1つの IP への集中"}
 
 
+def _hit_section(hits: list[dict[str, Any]], headline: str, note: str) -> list[str]:
+    """探りへの応答の一覧（見出し・説明・先頭の数件・残りの件数）。
+
+    応答の状態（`status`）があるもの（要確認）は、行に添える。
+    """
+    lines = [headline, note]
+    for hit in hits[:_MAX_ITEMS]:
+        status = f"応答: {hit['status']} " if "status" in hit else ""
+        lines.append(
+            f"• `{escape_mrkdwn(hit['path'])}` {status}接続元: `{escape_mrkdwn(hit['ip'])}`"
+            f"（{escape_mrkdwn(hit['ts'])}）",
+        )
+    return [*lines, *overflow_lines(len(hits), _MAX_ITEMS), ""]
+
+
 class AccessProbeNotifier(Notifier):
     """探りに 200 や要確認の応答を返した・探りが急増した・1つの IP に集中した、を知らせる。
 
@@ -40,30 +55,18 @@ class AccessProbeNotifier(Notifier):
     def build_message(self) -> str:
         lines: list[str] = []
         if self._ok_hits:
-            lines += [
+            lines += _hit_section(
+                self._ok_hits,
                 ":rotating_light: *探りのアクセスに、200（成功）を返しました"
                 f"（{len(self._ok_hits)}件）*",
                 "中身が見えている可能性があります。そのパスのファイル・設定を確認してください。",
-            ]
-            for hit in self._ok_hits[:_MAX_ITEMS]:
-                lines.append(
-                    f"• `{escape_mrkdwn(hit['path'])}` 接続元: `{escape_mrkdwn(hit['ip'])}`"
-                    f"（{escape_mrkdwn(hit['ts'])}）",
-                )
-            lines += overflow_lines(len(self._ok_hits), _MAX_ITEMS)
-            lines.append("")
+            )
         if self._review_hits:
-            lines += [
+            lines += _hit_section(
+                self._review_hits,
                 f":eyes: *探りへの要確認の応答があります（{len(self._review_hits)}件）*",
                 "200 以外の成功・転送です。そのパスで何を返しているかを確認してください。",
-            ]
-            for hit in self._review_hits[:_MAX_ITEMS]:
-                lines.append(
-                    f"• `{escape_mrkdwn(hit['path'])}` 応答: {hit['status']} "
-                    f"接続元: `{escape_mrkdwn(hit['ip'])}`（{escape_mrkdwn(hit['ts'])}）",
-                )
-            lines += overflow_lines(len(self._review_hits), _MAX_ITEMS)
-            lines.append("")
+            )
         if self._anomalies:
             lines.append(
                 f":mag: *攻撃試行に、いつもと違う動きがあります（{len(self._anomalies)}件）*",

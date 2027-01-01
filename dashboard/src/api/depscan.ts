@@ -30,12 +30,12 @@ export interface DependencyFindingOut {
   exception?: FindingExceptionSummary | null
 }
 
-export interface DepscanRepoStat {
+interface DepscanRepoStat {
   repo_full_name: string
   count: number
 }
 
-export interface DepscanSeverityStat {
+interface DepscanSeverityStat {
   severity: string
   count: number
 }

@@ -35,7 +35,7 @@ export interface PanelContext {
 export type PanelContent = ReactNode | ((ctx: PanelContext) => ReactNode)
 
 // 1つの小タブ（タブの中の切り替え）。見出し（title・subtitle）と最終取得は、指定があればタブのものより優先する
-export interface SubTabDefinition {
+interface SubTabDefinition {
   key: string
   label: string
   panel: PanelContent

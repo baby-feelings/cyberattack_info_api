@@ -28,7 +28,7 @@ export interface VulnerabilityOut {
   epss_updated_at: string | null
 }
 
-export interface VendorStat {
+interface VendorStat {
   vendor_project: string
   count: number
 }

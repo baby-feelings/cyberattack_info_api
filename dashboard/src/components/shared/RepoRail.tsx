@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 
 // 左の一覧に並べる1アプリ分の表示内容
-export interface RepoRailItem {
+interface RepoRailItem {
   // 選択キー（リポジトリの full_name）
   key: string
   // 表示名（owner を省いたリポジトリ名）

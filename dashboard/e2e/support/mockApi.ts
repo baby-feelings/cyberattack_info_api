@@ -14,7 +14,7 @@ export const API_PREFIX = '/__api'
 // モックの実行履歴の、成功した実行が何時間前か（「最終取得」の既定の状態）
 export const RECENT_CRAWL_HOURS_AGO = 3
 
-export interface RecordedRequest {
+interface RecordedRequest {
   method: string
   path: string
   query: URLSearchParams
@@ -22,14 +22,14 @@ export interface RecordedRequest {
   body: unknown
 }
 
-export interface MockResponse {
+interface MockResponse {
   status?: number
   body?: unknown
 }
 
-export type MockHandler = (req: RecordedRequest) => MockResponse | undefined
+type MockHandler = (req: RecordedRequest) => MockResponse | undefined
 
-export interface MockState {
+interface MockState {
   // /health は DB に触れない浅いチェック（db_connected は null）。DB の状態は /health/db（dbHealth）が返す
   health: { status: 'ok' | 'degraded'; environment: string; db_connected: boolean | null }
   dbHealth: { db_connected: boolean }

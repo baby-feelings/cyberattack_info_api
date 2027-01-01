@@ -10,7 +10,7 @@ import { usePaging } from '../shared/usePaging'
 
 const PER_PAGE = 30
 // 悪用されやすいとみなす EPSS の下限（10%）。帯の「悪用されやすい」件数の基準
-export const EPSS_HIGH = 0.1
+const EPSS_HIGH = 0.1
 
 // 期間の選択肢（null = すべて）。初期は直近30日
 export const KEV_PERIODS = [

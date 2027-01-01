@@ -4,7 +4,7 @@
 import { apiFetch, type OperatingStatus } from './shared'
 
 // 適用中の対応期限（検知から解決までの目標日数）
-export interface SlaPolicyOut {
+interface SlaPolicyOut {
   critical_days: number
   high_days: number
   medium_days: number
@@ -16,7 +16,7 @@ export interface SlaPolicyOut {
   excluded_osv_ids: string[]
 }
 
-export interface SlaSummary {
+interface SlaSummary {
   open_with_deadline: number
   overdue: number
   // 影響判断の期限を超えた件数（未解決で、例外の登録も無いもの）
@@ -29,26 +29,26 @@ export interface SlaSummary {
 }
 
 // 未解決の検知の、検知からの経過日数の区分
-export interface SlaAgingBucket {
+interface SlaAgingBucket {
   label: string
   count: number
 }
 
-export interface SlaAging {
+interface SlaAging {
   buckets: SlaAgingBucket[]
   // 最も長い未解決の経過日数。未解決が0件なら null
   oldest_days: number | null
 }
 
 // 検証合格率: 解決した検知が再発しなかった割合
-export interface SlaVerification {
+interface SlaVerification {
   passed: number
   failed: number
   // 合格率（%）。対象が0件なら null
   pass_rate: number | null
 }
 
-export interface SlaSeverityStat {
+interface SlaSeverityStat {
   severity: string
   // 期限なし（LOW・不明）は null
   deadline_days: number | null
@@ -58,7 +58,7 @@ export interface SlaSeverityStat {
   mttr_days: number | null
 }
 
-export interface SlaRepoStat {
+interface SlaRepoStat {
   repo_full_name: string
   open: number
   overdue: number
@@ -66,7 +66,7 @@ export interface SlaRepoStat {
   mttr_days: number | null
 }
 
-export interface SlaOverdueItem {
+interface SlaOverdueItem {
   repo_full_name: string
   package_name: string
   installed_version: string
@@ -81,7 +81,7 @@ export interface SlaOverdueItem {
 }
 
 // 影響判断の期限を超えている検知（解決も例外の登録も無い CRITICAL・KEV）
-export interface SlaTriageItem {
+interface SlaTriageItem {
   repo_full_name: string
   package_name: string
   installed_version: string
