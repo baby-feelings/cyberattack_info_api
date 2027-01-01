@@ -23,11 +23,11 @@ function TopList({ title, entries }: { title: string; entries: [string, number][
   )
 }
 
-function Stat({ label, value, warn }: { label: string; value: number; warn?: boolean }) {
+function Stat({ label, value, tone }: { label: string; value: number; tone?: string }) {
   return (
     <div className="rounded-ui border border-line px-3 py-2">
       <div className="text-xs text-ink-muted">{label}</div>
-      <div className={`text-xl tabular-nums ${warn ? 'text-sev-alert' : 'text-ink'}`}>{value}</div>
+      <div className={`text-xl tabular-nums ${tone ?? 'text-ink'}`}>{value}</div>
     </div>
   )
 }
@@ -55,14 +55,17 @@ export function AccessProbesPanel({ authToken, onUnauthorized }: { authToken: st
 function ProbesBody({ days }: { days: AccessProbeDay[] }) {
   const sum = (pick: (d: AccessProbeDay) => number) => days.reduce((n, d) => n + pick(d), 0)
   const okHits = sum((d) => d.ok_hits)
+  const reviewHits = sum((d) => d.review_hits ?? 0)
   return (
     <>
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+      <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
         <Stat label={PROBES_TEXT.summary.probes} value={sum((d) => d.probes)} />
         <Stat label={PROBES_TEXT.summary.total} value={sum((d) => d.total)} />
-        <Stat label={PROBES_TEXT.summary.okHits} value={okHits} warn={okHits > 0} />
+        <Stat label={PROBES_TEXT.summary.okHits} value={okHits} tone={okHits > 0 ? 'text-sev-alert' : undefined} />
+        <Stat label={PROBES_TEXT.summary.reviewHits} value={reviewHits} tone={reviewHits > 0 ? 'text-sev-notice' : undefined} />
       </div>
       {okHits > 0 && <p role="alert" className="text-sm text-sev-alert">{PROBES_TEXT.okHitWarning}</p>}
+      {reviewHits > 0 && <p role="alert" className="text-sm text-sev-notice">{PROBES_TEXT.reviewWarning}</p>}
       <div className="flex flex-wrap gap-6">
         <TopList title={PROBES_TEXT.topPaths} entries={topEntries(days, (d) => d.paths)} />
         <TopList title={PROBES_TEXT.topIps} entries={topEntries(days, (d) => d.ips)} />
@@ -75,6 +78,7 @@ function ProbesBody({ days }: { days: AccessProbeDay[] }) {
               <th scope="col" className="px-3 py-2 font-medium">{PROBES_TEXT.columns.total}</th>
               <th scope="col" className="px-3 py-2 font-medium">{PROBES_TEXT.columns.probes}</th>
               <th scope="col" className="px-3 py-2 font-medium">{PROBES_TEXT.columns.okHits}</th>
+              <th scope="col" className="px-3 py-2 font-medium">{PROBES_TEXT.columns.reviewHits}</th>
             </tr>
           </thead>
           <tbody>
@@ -84,6 +88,7 @@ function ProbesBody({ days }: { days: AccessProbeDay[] }) {
                 <td className="px-3 py-2 tabular-nums text-ink">{d.total}</td>
                 <td className="px-3 py-2 tabular-nums text-ink">{d.probes}</td>
                 <td className={`px-3 py-2 tabular-nums ${d.ok_hits > 0 ? 'text-sev-alert' : 'text-ink-muted'}`}>{d.ok_hits}</td>
+                <td className={`px-3 py-2 tabular-nums ${d.review_hits ? 'text-sev-notice' : 'text-ink-muted'}`}>{d.review_hits ?? 0}</td>
               </tr>
             ))}
           </tbody>

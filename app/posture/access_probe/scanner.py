@@ -35,12 +35,15 @@ def _anomalies_for(
     return [{"day": row.day, "kind": a.kind, "detail": a.detail} for a in found]
 
 
-def _notify(new_ok: list[dict[str, Any]], anomalies: list[dict[str, Any]]) -> bool:
+def _notify(
+    new_ok: list[dict[str, Any]], new_review: list[dict[str, Any]],
+    anomalies: list[dict[str, Any]],
+) -> bool:
     """新しい通知があれば送る。通知済みにしてよければ True（送るものが無いときも True）。"""
-    if not new_ok and not anomalies:
+    if not new_ok and not new_review and not anomalies:
         return True
     try:
-        return AccessProbeNotifier(new_ok, anomalies).send()
+        return AccessProbeNotifier(new_ok, anomalies, review_hits=new_review).send()
     except Exception as exc:
         logger.error("ACCESSPROBE: failed to notify: %s", exc, exc_info=True)
         return False
@@ -49,7 +52,7 @@ def _notify(new_ok: list[dict[str, Any]], anomalies: list[dict[str, Any]]) -> bo
 def scan_access_log(path: Path | None = None, db: Session | None = None) -> tuple[int, int]:
     """ログを集計して保存し、新しい通知があれば送る。戻り値は（保存した日数, 通知した件数）。"""
     log_path = path or Path(settings.ACCESS_LOG_PATH)
-    summaries = summarize(read_hits(log_path))
+    summaries = summarize(read_hits(log_path), grafana_prefix=settings.GRAFANA_HOST_PREFIX)
     if not summaries:
         return 0, 0
     owns_session = db is None
@@ -60,16 +63,17 @@ def scan_access_log(path: Path | None = None, db: Session | None = None) -> tupl
         session.flush()
         today = now_utc().date()
         new_ok = [h for row in rows for h in repository.unnotified_ok_hits(row)]
+        new_review = [h for row in rows for h in repository.unnotified_review_hits(row)]
         # 急増・集中は、1日が終わってから（途中の件数では、判定しない）
         anomalies = [
             a for row in rows if row.day < today and not row.anomaly_notified
             for a in _anomalies_for(repository, row)
         ]
         # 通知に成功してから、通知済みにする（失敗したら、次の回に再送する）
-        if _notify(new_ok, anomalies):
+        if _notify(new_ok, new_review, anomalies):
             repository.mark_notified(rows, today)
         session.commit()
-        return len(rows), len(new_ok) + len(anomalies)
+        return len(rows), len(new_ok) + len(new_review) + len(anomalies)
     finally:
         if owns_session:
             session.close()

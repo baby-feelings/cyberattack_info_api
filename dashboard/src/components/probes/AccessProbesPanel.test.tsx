@@ -42,6 +42,15 @@ describe('AccessProbesPanel', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(PROBES_TEXT.okHitWarning)
   })
 
+  it('shows the responses that need a look separately from the 200s', async () => {
+    mocked.mockResolvedValue([day({ review_hits: 3 })])
+    render(<AccessProbesPanel authToken="t" onUnauthorized={vi.fn()} />)
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(PROBES_TEXT.reviewWarning)
+    expect(screen.getByRole('columnheader', { name: PROBES_TEXT.columns.reviewHits })).toBeInTheDocument()
+    expect(screen.queryByText(PROBES_TEXT.okHitWarning)).not.toBeInTheDocument()
+  })
+
   it('shows an empty state when nothing is collected yet', async () => {
     mocked.mockResolvedValue([])
     render(<AccessProbesPanel authToken="t" onUnauthorized={vi.fn()} />)

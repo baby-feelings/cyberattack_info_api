@@ -42,8 +42,7 @@ class Site(StrEnum):
     @classmethod
     def of(cls, hit: LogHit) -> "Site":
         """ホスト名から判定する（Grafana は、サブドメインを分けて公開している）。"""
-        is_grafana = hit.host.lower().startswith(settings.GRAFANA_HOST_PREFIX.lower())
-        return cls.GRAFANA if is_grafana else cls.API
+        return cls.GRAFANA if hit.is_host(settings.GRAFANA_HOST_PREFIX) else cls.API
 
 
 def _is_failed_grafana_login(hit: LogHit) -> bool:
