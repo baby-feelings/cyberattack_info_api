@@ -1,35 +1,36 @@
-import { expect, openSettings, scenario, seedSession } from './support/test'
+import { expect, scenario, seedSession } from './support/test'
+import { screens } from './pages/screens.ts'
 import { API_PREFIX } from './support/mockApi'
 
 const WEBHOOK = 'https://hooks.slack.com/services/T000/B000/XXXXXXXX'
 
 scenario('SET-01', 'メニュー→設定で開き、未ログイン時はログイン案内が表示される', async ({ page, api }) => {
   await page.goto('/')
-  await openSettings(page)
+  await screens(page).settings.open()
 
-  const dialog = page.getByRole('dialog', { name: '設定' })
+  const dialog = screens(page).settings.dialog
   await expect(dialog.getByText('Slack通知の登録にはGitHubアカウントでのログインが必要です。')).toBeVisible()
   await expect(dialog.getByRole('link', { name: 'GitHubでログイン' }))
     .toHaveAttribute('href', `${new URL(page.url()).origin}${API_PREFIX}/auth/github/login`)
   // メニューは設定を開くと閉じる。未ログインでは設定APIを呼ばない
-  await expect(page.getByRole('button', { name: 'メニュー' })).toHaveAttribute('aria-expanded', 'false')
+  await expect(screens(page).shell.menuButton).toHaveAttribute('aria-expanded', 'false')
   expect(api.requestsTo('/auth/notification-settings')).toHaveLength(0)
 })
 
 scenario('SET-02', '閉じるボタン・背景クリックで閉じられる', async ({ page }) => {
   await page.goto('/')
-  const dialog = page.getByRole('dialog', { name: '設定' })
+  const dialog = screens(page).settings.dialog
 
-  await openSettings(page)
+  await screens(page).settings.open()
   await dialog.getByRole('button', { name: '閉じる' }).click()
   await expect(dialog).toBeHidden()
 
-  await openSettings(page)
+  await screens(page).settings.open()
   // ダイアログ内のクリックでは閉じない
   await dialog.getByRole('heading', { name: '設定' }).click()
   await expect(dialog).toBeVisible()
   // 背景（ダイアログの外側）をクリックすると閉じる
-  await page.getByTestId('settings-backdrop').click({ position: { x: 5, y: 5 } })
+  await screens(page).settings.backdrop.click({ position: { x: 5, y: 5 } })
   await expect(dialog).toBeHidden()
 })
 
@@ -37,9 +38,9 @@ scenario('SET-03', 'ログイン済みで既存の登録URLが読み込まれる
   api.state.notification = { slack_webhook_url: WEBHOOK, notifications_enabled: true }
   await seedSession(page)
   await page.goto('/')
-  await openSettings(page)
+  await screens(page).settings.open()
 
-  const dialog = page.getByRole('dialog', { name: '設定' })
+  const dialog = screens(page).settings.dialog
   await expect(dialog.getByLabel('Slack Incoming Webhook URL')).toHaveValue(WEBHOOK)
   await expect(dialog.getByText(/octocat さんのリポジトリの検知結果/)).toBeVisible()
   await expect(dialog.getByRole('button', { name: '登録解除' })).toBeVisible()
@@ -50,8 +51,8 @@ scenario('SET-03', 'ログイン済みで既存の登録URLが読み込まれる
 scenario('SET-04', 'Webhook URLを保存すると成功メッセージが表示される', async ({ page, api }) => {
   await seedSession(page)
   await page.goto('/')
-  await openSettings(page)
-  const dialog = page.getByRole('dialog', { name: '設定' })
+  await screens(page).settings.open()
+  const dialog = screens(page).settings.dialog
 
   await expect(dialog.getByRole('button', { name: '登録解除' })).toHaveCount(0)
   await dialog.getByLabel('Slack Incoming Webhook URL').fill(`  ${WEBHOOK}  `)
@@ -72,8 +73,8 @@ scenario('SET-05', '保存失敗時にサーバーのエラー詳細が表示さ
   }))
   await seedSession(page)
   await page.goto('/')
-  await openSettings(page)
-  const dialog = page.getByRole('dialog', { name: '設定' })
+  await screens(page).settings.open()
+  const dialog = screens(page).settings.dialog
 
   await dialog.getByLabel('Slack Incoming Webhook URL').fill(WEBHOOK)
   await dialog.getByRole('button', { name: 'テスト送信して保存' }).click()
@@ -89,8 +90,8 @@ scenario('SET-06', '登録解除でURLがクリアされる', async ({ page, api
   api.state.notification = { slack_webhook_url: WEBHOOK, notifications_enabled: true }
   await seedSession(page)
   await page.goto('/')
-  await openSettings(page)
-  const dialog = page.getByRole('dialog', { name: '設定' })
+  await screens(page).settings.open()
+  const dialog = screens(page).settings.dialog
 
   await dialog.getByRole('button', { name: '登録解除' }).click()
 
@@ -103,8 +104,8 @@ scenario('SET-06', '登録解除でURLがクリアされる', async ({ page, api
 scenario('SET-07', '入力が空の間は保存ボタンが無効', async ({ page }) => {
   await seedSession(page)
   await page.goto('/')
-  await openSettings(page)
-  const dialog = page.getByRole('dialog', { name: '設定' })
+  await screens(page).settings.open()
+  const dialog = screens(page).settings.dialog
   const save = dialog.getByRole('button', { name: 'テスト送信して保存' })
   const input = dialog.getByLabel('Slack Incoming Webhook URL')
 
@@ -121,8 +122,8 @@ scenario('SET-08', '設定の取得失敗時にエラーメッセージが表示
   api.override('GET', '/auth/notification-settings', () => ({ status: 500, body: { detail: 'boom' } }))
   await seedSession(page)
   await page.goto('/')
-  await openSettings(page)
-  const dialog = page.getByRole('dialog', { name: '設定' })
+  await screens(page).settings.open()
+  const dialog = screens(page).settings.dialog
 
   await expect(dialog.getByText('通知設定の取得に失敗しました')).toBeVisible()
   // フォーム自体は表示され、新規登録は試せる
@@ -132,8 +133,8 @@ scenario('SET-08', '設定の取得失敗時にエラーメッセージが表示
 scenario('SET-09', '設定画面からのログアウト', async ({ page }) => {
   await seedSession(page)
   await page.goto('/')
-  await openSettings(page)
-  const dialog = page.getByRole('dialog', { name: '設定' })
+  await screens(page).settings.open()
+  const dialog = screens(page).settings.dialog
 
   page.once('dialog', (confirm) => void confirm.accept())
   await dialog.getByRole('button', { name: 'ログアウト' }).click()
@@ -145,8 +146,8 @@ scenario('SET-09', '設定画面からのログアウト', async ({ page }) => {
 scenario('SET-10', 'MCPトークンを発行すると登録コマンドと有効期限が表示される', async ({ page, api }) => {
   await seedSession(page)
   await page.goto('/')
-  await openSettings(page)
-  const dialog = page.getByRole('dialog', { name: '設定' })
+  await screens(page).settings.open()
+  const dialog = screens(page).settings.dialog
 
   // 発行前はコマンドを表示しない
   await expect(dialog.getByLabel('Claude Code に登録するコマンド')).toHaveCount(0)
@@ -166,8 +167,8 @@ scenario('SET-11', 'MCPトークンの発行に失敗するとエラーが表示
   api.override('POST', '/auth/mcp-token', () => ({ status: 500, body: { detail: 'boom' } }))
   await seedSession(page)
   await page.goto('/')
-  await openSettings(page)
-  const dialog = page.getByRole('dialog', { name: '設定' })
+  await screens(page).settings.open()
+  const dialog = screens(page).settings.dialog
 
   await dialog.getByRole('button', { name: 'MCPトークンを発行' }).click()
 
@@ -178,8 +179,8 @@ scenario('SET-11', 'MCPトークンの発行に失敗するとエラーが表示
 scenario('SET-12', 'MCPトークンの有効期限（7/30/90日）を選んで発行できる', async ({ page, api }) => {
   await seedSession(page)
   await page.goto('/')
-  await openSettings(page)
-  const dialog = page.getByRole('dialog', { name: '設定' })
+  await screens(page).settings.open()
+  const dialog = screens(page).settings.dialog
 
   // 既定は30日
   await expect(dialog.getByLabel('有効期限')).toHaveValue('30')
@@ -194,8 +195,8 @@ scenario('SET-12', 'MCPトークンの有効期限（7/30/90日）を選んで�
 scenario('SET-13', '発行済みMCPトークンが一覧に表示され、個別に失効できる', async ({ page, api }) => {
   await seedSession(page)
   await page.goto('/')
-  await openSettings(page)
-  const dialog = page.getByRole('dialog', { name: '設定' })
+  await screens(page).settings.open()
+  const dialog = screens(page).settings.dialog
   await dialog.getByRole('button', { name: 'MCPトークンを発行' }).click()
 
   const list = dialog.getByRole('list', { name: '発行済みのMCPトークン' })
@@ -222,8 +223,8 @@ scenario('SET-14', 'MCPトークンが上限に達していると説明が表示
   }))
   await seedSession(page)
   await page.goto('/')
-  await openSettings(page)
-  const dialog = page.getByRole('dialog', { name: '設定' })
+  await screens(page).settings.open()
+  const dialog = screens(page).settings.dialog
 
   await dialog.getByRole('button', { name: 'MCPトークンを発行' }).click()
 
@@ -246,8 +247,8 @@ scenario('SET-15', 'OAuthで接続中のアプリが一覧に表示され、接�
   ]
   await seedSession(page)
   await page.goto('/')
-  await openSettings(page)
-  const dialog = page.getByRole('dialog', { name: '設定' })
+  await screens(page).settings.open()
+  const dialog = screens(page).settings.dialog
 
   const list = dialog.getByRole('list', { name: 'OAuthで接続中のアプリ' })
   await expect(list.getByRole('listitem')).toHaveCount(2)
@@ -267,8 +268,8 @@ scenario('SET-15', 'OAuthで接続中のアプリが一覧に表示され、接�
 scenario('SET-16', 'OAuthの接続が無くても推奨の登録コマンドを表示し、接続中の一覧は出さない', async ({ page, api }) => {
   await seedSession(page)
   await page.goto('/')
-  await openSettings(page)
-  const dialog = page.getByRole('dialog', { name: '設定' })
+  await screens(page).settings.open()
+  const dialog = screens(page).settings.dialog
 
   // OAuth欄（見出し・登録コマンド）は常に出るが、接続中のアプリの一覧は出ない
   await expect(dialog.getByRole('heading', { name: 'OAuth で接続（推奨）' })).toBeVisible()
@@ -280,8 +281,8 @@ scenario('SET-16', 'OAuthの接続が無くても推奨の登録コマンドを�
 scenario('SET-17', '設定画面はOAuth欄を先に、OAuth非対応向けのMCPトークン欄を後に表示する', async ({ page }) => {
   await seedSession(page)
   await page.goto('/')
-  await openSettings(page)
-  const dialog = page.getByRole('dialog', { name: '設定' })
+  await screens(page).settings.open()
+  const dialog = screens(page).settings.dialog
 
   const oauth = dialog.getByRole('heading', { name: 'OAuth で接続（推奨）' })
   const token = dialog.getByRole('heading', { name: 'MCPトークン（OAuth 非対応のクライアント向け）' })

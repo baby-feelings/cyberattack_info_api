@@ -1,5 +1,6 @@
 import { RECENT_CRAWL_HOURS_AGO } from './support/mockApi'
-import { expect, openDependencies, openPublic, openTab, scenario, seedSession } from './support/test'
+import { expect, scenario, seedSession } from './support/test'
+import { screens as pageObjects } from './pages/screens.ts'
 
 // 現在時刻の hoursAgo 時間前に終わった実行（モックの実行履歴 1 件分）
 function crawlerLog(status: string, hoursAgo: number, inserted = 0) {
@@ -11,7 +12,7 @@ function crawlerLog(status: string, hoursAgo: number, inserted = 0) {
   }
 }
 
-const lastFetched = (page: import('@playwright/test').Page) => page.getByTestId('last-fetched')
+const lastFetched = (page: import('@playwright/test').Page) => pageObjects(page).freshness.lastFetched
 
 scenario('FRS-01', '各タブの見出しに、そのタブのクローラーの最終取得が表示される', async ({ page, api }) => {
   await page.goto('/')
@@ -20,8 +21,8 @@ scenario('FRS-01', '各タブの見出しに、そのタブのクローラーの
     ['KEV', 'KEV'], ['OSV', 'OSV'], ['依存ライブラリ', 'DEPSCAN'], ['コードと設定', 'CODESCAN'], ['運用', 'EXTMON'],
   ] as const
   for (const [tab, crawlerType] of tabs) {
-    if (tab === 'KEV' || tab === 'OSV') await openPublic(page, tab)
-    else await openTab(page, tab)
+    if (tab === 'KEV' || tab === 'OSV') await pageObjects(page).shell.openPublic(tab)
+    else await pageObjects(page).shell.openTab(tab)
     // 見出しは、ログイン前でも表示される（ログインが要るのは、見出しの下の本体だけ）
     await expect(lastFetched(page)).toBeVisible()
     await expect.poll(() => api.requestsTo('/api/crawler-logs')
@@ -75,9 +76,9 @@ scenario('FRS-05', '実行履歴を取得できなくても、画面は動き「
 scenario('FRS-06', '言語・実行環境の画面にも、最終取得が表示される', async ({ page, api }) => {
   await seedSession(page)
   await page.goto('/')
-  await openDependencies(page, '言語・実行環境')
+  await pageObjects(page).shell.openDependencies('言語・実行環境')
 
-  const dialog = page.getByRole('region', { name: '言語・実行環境' })
+  const dialog = pageObjects(page).freshness.runtimeRegion
   await expect(dialog.getByTestId('last-fetched')).toBeVisible()
   await expect.poll(() => api.requestsTo('/api/crawler-logs')
     .some((r) => r.query.get('crawler_type') === 'RUNTIME')).toBe(true)
@@ -86,16 +87,16 @@ scenario('FRS-06', '言語・実行環境の画面にも、最終取得が表示
 scenario('FRS-07', '依存パッケージ・対応状況・Dependabot運用状況の画面にも、最終取得が表示される', async ({ page, api }) => {
   await seedSession(page)
   await page.goto('/')
-  await openTab(page, '依存ライブラリ')
+  await pageObjects(page).shell.openTab('依存ライブラリ')
 
   // 画面（小タブ名）と、その画面が表示するデータを取得するクローラーの種別
   const screens = [
     ['依存パッケージ', 'DEPSCAN'], ['対応状況', 'DEPSCAN'], ['Dependabot運用', 'DEPSOPS'],
   ] as const
   for (const [name, crawlerType] of screens) {
-    await openDependencies(page, name)
+    await pageObjects(page).shell.openDependencies(name)
     // 画面の見出しの領域に、最終取得が出る（小タブの名前は短く、領域の名前は少し長いため、先頭の一致で探す）
-    const region = page.getByRole('region', { name: new RegExp(`^${name === 'Dependabot運用' ? 'Dependabot 運用状況' : name}`) })
+    const region = pageObjects(page).freshness.regionStartingWith(name === 'Dependabot運用' ? 'Dependabot 運用状況' : name)
     await expect(region.getByTestId('last-fetched')).toBeVisible()
     await expect.poll(() => api.requestsTo('/api/crawler-logs')
       .some((r) => r.query.get('crawler_type') === crawlerType)).toBe(true)

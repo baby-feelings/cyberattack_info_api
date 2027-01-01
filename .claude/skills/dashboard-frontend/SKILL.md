@@ -158,6 +158,7 @@ DEPSCANだけは`DepscanScanView.tsx`がオンデマンドスキャンの進捗�
 日を比べる`shared/dateDay`（`isNewDay`。行に表示する日付と同じ基準（`shared/dateFormat`の`formatRowDate`））を使う。区切りを出す条件:
 KEV=追加日順（常時）・OSV=**更新日順のときだけ**（CVSS順は日付が混ざるため出さない）・CODESCAN=検知日の新しい順（API側の並び。常時）・
 DEPSCAN=並び順を「検知日」にしたときだけ（`depscan/DepscanSortSelector`。既定は重要度順で、対応が必要なものが上）。
+E2Eの画面の部品の探し方と操作は`e2e/pages/`（Page Object）に置き、テストは`screens(page).<画面>`から使う。確認（`expect`）はテストに残す。
 E2Eで行数・位置を見るときは、区切りを除く`dataRows(table)`（`e2e/support/test.ts`）を使う（OSV-13・DEP-30・COD-16・KEV-13）。
 画面全体のモーダル（依存パッケージ・言語・対応状況・Dependabot運用状況）は、`shared/FullScreenModal`（dialog・ヘッダー・閉じるボタン・Escで閉じる）を使う。
 DEPSCAN・CODESCANの一覧は、初期表示で例外（受容・影響なし・誤検知）を隠し（`include_excepted=false`で取得）、`shared/ExceptedToggle`（「例外を含む」）で表示する。
