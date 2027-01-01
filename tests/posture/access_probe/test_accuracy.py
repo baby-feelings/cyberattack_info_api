@@ -1,6 +1,7 @@
 """探り検知の精度（圧縮ログ・要確認の応答・パスのデコード・追加パターン）のテスト。"""
 import gzip
 import json
+import time
 from datetime import UTC, datetime
 from unittest.mock import patch
 
@@ -168,3 +169,20 @@ class TestAddedPatterns:
 class TestDefaults:
     def test_unknown_connection_type_is_treated_as_encrypted(self):
         assert LogHit(ts=TS, ip="1", path="/.env", status=308).tls is True
+
+
+# ── 非常に長いパス ────────────────────────────────
+@pytest.mark.parametrize("path", [
+    "/" + "serviceaccount" * 60_000,
+    "/" + "firebase-adminsdk" * 60_000,
+    "/" + "%25" * 300_000,
+])
+def test_very_long_path_is_classified_quickly(path: str) -> None:
+    started = time.perf_counter()
+    probe_kind(path)
+    assert time.perf_counter() - started < 0.5
+
+
+@pytest.mark.parametrize("path", ["/.env/" + "a" * 20_000, "/" + "a" * 20_000 + ".php"])
+def test_head_and_tail_of_very_long_path_are_still_matched(path: str) -> None:
+    assert probe_kind(path) is not None

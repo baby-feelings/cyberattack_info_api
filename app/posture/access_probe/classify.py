@@ -32,7 +32,7 @@ _PROBE_PATTERNS = tuple((kind, re.compile(p)) for kind, p in (
     (ProbeKind.SCRIPT, r"/vendor/phpunit|/cgi-bin/|\.php$|\.asp$|\.aspx$|\.jsp$"),
     (ProbeKind.BACKUP, r"/(backup|dump|database)\.(sql|zip|tar|gz)$"),
     (ProbeKind.SECRETS, r"(^|/)credentials(\.json)?$"),
-    (ProbeKind.SECRETS, r"(serviceaccount|firebase-adminsdk)[^/]*\.json$"),
+    (ProbeKind.SECRETS, r"(serviceaccount|firebase-adminsdk)[^/]{0,100}\.json$"),
     (ProbeKind.SECRETS, r"(^|/)\.(vscode|docker|kube|terraform|circleci)(/|$)"),
     (ProbeKind.SECRETS, r"(^|/)docker-compose\.ya?ml$"),
     # 下の階層の config.json は、正規のファイルがありうるので、直下だけにする
@@ -45,6 +45,8 @@ _PROBE_PATTERNS = tuple((kind, re.compile(p)) for kind, p in (
 _MAX_PATH = 200
 # 照合の前に、URL のエンコードを解く回数の上限
 _MAX_DECODE = 2
+# 照合するパスの最大長。長いパスは、先頭と末尾だけを照合する（照合の時間を、入力の長さで増やさない）
+_MAX_MATCH = 4096
 # 中身を返していないので、要確認にしないステータス
 _NO_CONTENT_STATUSES = (HTTPStatus.OK, HTTPStatus.NO_CONTENT)
 
@@ -98,9 +100,17 @@ def _decoded(path: str) -> str:
     return path
 
 
+def _bounded(path: str) -> str:
+    """照合する範囲。区切りの NUL は、先頭と末尾がつながって一致するのを防ぐ。"""
+    if len(path) <= _MAX_MATCH:
+        return path
+    half = _MAX_MATCH // 2
+    return f"{path[:half]}\0{path[-half:]}"
+
+
 def probe_kind(path: str) -> ProbeKind | None:
     """探りの種類。探りアクセスに多い形でなければ None。"""
-    lowered = _decoded(path).lower()
+    lowered = _decoded(_bounded(path)).lower()
     return next((kind for kind, p in _PROBE_PATTERNS if p.search(lowered)), None)
 
 
