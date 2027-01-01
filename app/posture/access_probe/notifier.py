@@ -14,7 +14,7 @@ _ANOMALY_LABELS = {"spike": "探りの急増", "ip_concentration": "1つの IP �
 
 
 class AccessProbeNotifier(Notifier):
-    """探りに 200 を返した・探りが急増した・1つの IP に集中した、を知らせる。
+    """探りに 200 や要確認の応答を返した・探りが急増した・1つの IP に集中した、を知らせる。
 
     Args:
         ok_hits: 探りに 200 を返したもの。各要素は {"ts", "ip", "path"}
@@ -24,13 +24,15 @@ class AccessProbeNotifier(Notifier):
     def __init__(
         self, ok_hits: list[dict[str, Any]], anomalies: list[dict[str, Any]],
         recipients: list[str] | None = None,
+        review_hits: list[dict[str, Any]] | None = None,
     ) -> None:
         super().__init__(recipients)
         self._ok_hits = ok_hits
         self._anomalies = anomalies
+        self._review_hits = review_hits or []
 
     def has_content(self) -> bool:
-        return bool(self._ok_hits or self._anomalies)
+        return bool(self._ok_hits or self._review_hits or self._anomalies)
 
     def default_recipients(self) -> list[str]:
         return recipient_resolver.resolve_admin_recipient()
@@ -49,6 +51,18 @@ class AccessProbeNotifier(Notifier):
                     f"（{escape_mrkdwn(hit['ts'])}）",
                 )
             lines += overflow_lines(len(self._ok_hits), _MAX_ITEMS)
+            lines.append("")
+        if self._review_hits:
+            lines += [
+                f":eyes: *探りへの要確認の応答があります（{len(self._review_hits)}件）*",
+                "200 以外の成功・転送です。そのパスで何を返しているかを確認してください。",
+            ]
+            for hit in self._review_hits[:_MAX_ITEMS]:
+                lines.append(
+                    f"• `{escape_mrkdwn(hit['path'])}` 応答: {hit['status']} "
+                    f"接続元: `{escape_mrkdwn(hit['ip'])}`（{escape_mrkdwn(hit['ts'])}）",
+                )
+            lines += overflow_lines(len(self._review_hits), _MAX_ITEMS)
             lines.append("")
         if self._anomalies:
             lines.append(

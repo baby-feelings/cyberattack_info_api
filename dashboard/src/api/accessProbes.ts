@@ -13,6 +13,8 @@ export interface AccessProbeDay {
   ips: Record<string, number>
   // 探りに 200（成功）を返した件数
   ok_hits: number
+  // 200 以外の成功・転送（要確認）の件数。古い API は返さない
+  review_hits?: number
 }
 
 export async function fetchAccessProbes(authToken: string, days = 30): Promise<AccessProbeDay[]> {

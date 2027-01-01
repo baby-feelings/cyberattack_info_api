@@ -8,8 +8,9 @@ export const PROBES_TEXT = {
   empty: 'まだ集計がありません（1 日 4 回集計します）',
   loadError: '攻撃試行の集計を取得できませんでした',
   okHitWarning: '探りに 200（成功）を返した日があります。そのパスのファイル・設定を確認してください',
-  summary: { probes: '直近の探り（件）', total: '全アクセス（件）', okHits: '200 を返した探り（件）' },
-  columns: { day: '日付（UTC）', total: '全アクセス', probes: '探り', okHits: '200 応答' },
+  reviewWarning: '探りに 200 以外の成功・転送を返した日があります。そのパスで何を返しているかを確認してください',
+  summary: { probes: '直近の探り（件）', total: '全アクセス（件）', okHits: '200 を返した探り（件）', reviewHits: '要確認の応答（件）' },
+  columns: { day: '日付（UTC）', total: '全アクセス', probes: '探り', okHits: '200 応答', reviewHits: '要確認' },
   topPaths: '探られたパス（上位）',
   topIps: '接続元 IP（上位）',
 } as const

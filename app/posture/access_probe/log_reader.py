@@ -21,6 +21,13 @@ def _all_log_files(path: Path) -> list[Path]:
     return sorted(p for p in path.parent.glob(f"{path.stem}*{path.suffix}*") if p.is_file())
 
 
+def _readable_log_files(path: Path) -> list[Path]:
+    """読むログ。`.log` と `.log.gz` が両方ある間は、圧縮前だけを読む（二重に数えない）。"""
+    files = _all_log_files(path)
+    names = {f.name for f in files}
+    return [f for f in files if not (f.suffix == _COMPRESSED_SUFFIX and f.stem in names)]
+
+
 def _open_text(file: Path) -> IO[str]:
     """圧縮の有無に関わらず、テキストとして開く。"""
     if file.suffix == _COMPRESSED_SUFFIX:
@@ -39,8 +46,8 @@ def _parse_files(files: Iterable[Path]) -> Iterator[LogHit]:
 
 
 def read_hits(path: Path) -> Iterator[LogHit]:
-    """未圧縮のログを、すべて読む（日別の集計用）。"""
-    return _parse_files(f for f in _all_log_files(path) if f.suffix != _COMPRESSED_SUFFIX)
+    """圧縮済みを含む、すべてのログを読む（日別の集計用）。ログが無ければ空。"""
+    return _parse_files(_readable_log_files(path))
 
 
 def read_hits_since(path: Path, since: datetime) -> Iterator[LogHit]:
@@ -49,7 +56,7 @@ def read_hits_since(path: Path, since: datetime) -> Iterator[LogHit]:
     圧縮済みを読まないと、ログが切り替わった直後に、件数が急に減って見える。
     ログが1つも無ければ `AccessLogMissingError`（0 件と誤解させない）。
     """
-    files = _all_log_files(path)
+    files = _readable_log_files(path)
     if not files:
         raise AccessLogMissingError(f"アクセスログがありません: {path}")
     recent = [f for f in files if f.stat().st_mtime >= since.timestamp()]

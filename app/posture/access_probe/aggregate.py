@@ -22,6 +22,8 @@ class DaySummary:
     ips: dict[str, int] = field(default_factory=dict)
     # 探りに 200 を返したもの（実際に中身が見えている可能性。すぐ通知する）
     ok_hits: list[LogHit] = field(default_factory=list)
+    # 200 以外の成功・転送（中身が返った可能性を確かめる）
+    review_hits: list[LogHit] = field(default_factory=list)
 
 
 @dataclass(frozen=True)
@@ -32,23 +34,28 @@ class Anomaly:
     detail: str
 
 
-def summarize(hits: Iterable[LogHit]) -> dict[date, DaySummary]:
+def summarize(
+    hits: Iterable[LogHit], *, grafana_prefix: str = "grafana",
+) -> dict[date, DaySummary]:
     """アクセスを、UTC の日付ごとに集計する。"""
     totals: Counter[date] = Counter()
     probes: Counter[date] = Counter()
     paths: dict[date, Counter[str]] = {}
     ips: dict[date, Counter[str]] = {}
     ok_hits: dict[date, list[LogHit]] = {}
+    review_hits: dict[date, list[LogHit]] = {}
     for hit in hits:
         day = hit.ts.date()
         totals[day] += 1
         if not is_probe_path(hit.path):
             continue
         probes[day] += 1
-        paths.setdefault(day, Counter())[hit.path] += 1
+        paths.setdefault(day, Counter())[hit.stored_path] += 1
         ips.setdefault(day, Counter())[hit.ip] += 1
         if hit.is_ok:
             ok_hits.setdefault(day, []).append(hit)
+        elif hit.needs_review(grafana_prefix):
+            review_hits.setdefault(day, []).append(hit)
     return {
         day: DaySummary(
             total=totals[day],
@@ -56,6 +63,7 @@ def summarize(hits: Iterable[LogHit]) -> dict[date, DaySummary]:
             paths=dict(paths.get(day, Counter()).most_common(TOP_N)),
             ips=dict(ips.get(day, Counter()).most_common(TOP_N)),
             ok_hits=ok_hits.get(day, []),
+            review_hits=review_hits.get(day, []),
         )
         for day in totals
     }

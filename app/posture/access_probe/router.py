@@ -33,6 +33,7 @@ class AccessProbeDay(BaseModel):
     paths: dict[str, int]
     ips: dict[str, int]
     ok_hits: int
+    review_hits: int
 
 
 class AccessProbeResponse(BaseModel):
@@ -56,7 +57,7 @@ def list_access_probes(
     return AccessProbeResponse(days=[
         AccessProbeDay(
             day=r.day, total=r.total, probes=r.probes, paths=r.paths, ips=r.ips,
-            ok_hits=len(r.ok_hits),
+            ok_hits=len(r.ok_hits), review_hits=len(r.review_hits),
         ) for r in rows
     ])
 
