@@ -2,7 +2,7 @@
 
 import { authorizedFetch } from './request'
 
-export type McpTokenStatus = 'active' | 'revoked' | 'expired'
+type McpTokenStatus = 'active' | 'revoked' | 'expired'
 
 // 台帳の1件（トークン本体は含まない）
 export interface McpTokenInfo {

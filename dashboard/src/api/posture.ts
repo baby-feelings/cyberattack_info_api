@@ -4,7 +4,7 @@
 import { apiFetch, withOperating, type OperatingStatus } from './shared'
 
 // API のパス。画面の側に直書きしない
-export const POSTURE_PATHS = {
+const POSTURE_PATHS = {
   audit: '/api/repo-audit',
   alerts: '/api/github-alerts',
   sites: '/api/site-monitor',

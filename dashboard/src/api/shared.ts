@@ -22,7 +22,7 @@ export const DEFAULT_PER_PAGE = 50
 // （バックエンド側は require_public_api_key で受理）。
 // リポジトリ名などを返す API（DEPSCAN・CODESCAN・DEPSOPS・資産など）には通用しない（Issue #737）。
 // これらは、GitHub ログインのセッショントークン（authToken）で呼ぶ。
-export const API_KEY = import.meta.env.VITE_PUBLIC_API_KEY || ''
+const API_KEY = import.meta.env.VITE_PUBLIC_API_KEY || ''
 
 // GitHub ログインのセッションを、localStorage に保存するキー名。DEPSCAN 導入時から変更しない
 // （DEPSCAN/CODESCAN など、どのタブでログインしても共有される。Issue #219）

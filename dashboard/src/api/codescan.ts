@@ -28,7 +28,7 @@ export interface CodeFindingOut {
   exception?: FindingExceptionSummary | null
 }
 
-export interface CodescanRepoStat {
+interface CodescanRepoStat {
   repo_full_name: string
   // 対応が必要な件数（例外にした検知を除く）
   count: number
@@ -36,7 +36,7 @@ export interface CodescanRepoStat {
   excepted_count: number
 }
 
-export interface CodescanSeverityStat {
+interface CodescanSeverityStat {
   severity: string
   count: number
 }

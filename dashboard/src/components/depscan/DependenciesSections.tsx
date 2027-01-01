@@ -6,7 +6,7 @@ import { DEPENDENCIES_TEXT as T, ECOSYSTEMS, INPUT_CLS, TH } from './dependencie
 import { TONE_CLS } from '../shared/tones'
 
 // 未解決の検知がある版は赤く目立たせる（対応が必要な版を一目で区別するため）
-export function OpenVulnBadge({ count }: { count: number | null }) {
+function OpenVulnBadge({ count }: { count: number | null }) {
   if (!count) {
     return <span className="text-[10px] text-ink-muted">{T.noFinding}</span>
   }

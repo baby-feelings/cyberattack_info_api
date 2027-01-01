@@ -18,12 +18,12 @@ export interface OsvVulnerabilityOut {
   modified: string
 }
 
-export interface OsvEcosystemStat {
+interface OsvEcosystemStat {
   ecosystem: string
   count: number
 }
 
-export interface OsvSeverityStat {
+interface OsvSeverityStat {
   severity: string
   count: number
 }

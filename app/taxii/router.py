@@ -25,8 +25,6 @@ SIEM/TIPからの購読を想定した、最小構成のTAXII 2.1サーバー実
 """
 import json
 import logging
-from collections.abc import Callable
-from dataclasses import dataclass
 from datetime import datetime
 from typing import Annotated, Any
 
@@ -35,12 +33,7 @@ from sqlalchemy.orm import Session
 
 from app.auth.api_key import require_public_api_key
 from app.core.database import get_db
-from app.kev.models import Vulnerability
-from app.kev.stix import build_stix_vulnerability as build_kev_stix_vulnerability
-from app.kev.stix import stix_vulnerability_id as kev_stix_vulnerability_id
-from app.osv.models import OsvVulnerability
-from app.osv.stix import build_stix_vulnerability as build_osv_stix_vulnerability
-from app.osv.stix import stix_vulnerability_id as osv_stix_vulnerability_id
+from app.taxii.collections import COLLECTIONS, CollectionSpec
 
 logger = logging.getLogger(__name__)
 
@@ -50,97 +43,6 @@ _STIX_MEDIA_TYPE = "application/stix+json;version=2.1"
 # 単一API root構成（KEV/OSVをまとめて同じapi-root配下のコレクションとして
 # 配信する）。api-root名はKEV専用実装当時から変更しない
 _API_ROOT = "cyberattack-info-api"
-
-
-@dataclass(frozen=True)
-class _CollectionSpec:
-    """TAXIIコレクション1件の定義（モデル・STIXへの変換・単体取得をドメインごとに差し替える）。"""
-
-    collection_id: str
-    title: str
-    description: str
-    # 配信するORMモデル（`updated_at` 列を持つこと）
-    model: type[Any]
-    # モデル1件 -> STIXオブジェクト
-    build: Callable[[Any], dict[str, Any]]
-    # (db, object_id) -> STIXオブジェクト（見つからなければNone）
-    get_object: Callable[[Session, str], dict[str, Any] | None]
-
-    def query_objects(
-        self, db: Session, added_after: datetime | None, limit: int,
-    ) -> list[dict[str, Any]]:
-        """更新の古い順に、STIXオブジェクトの一覧を取得する。"""
-        query = db.query(self.model)
-        if added_after is not None:
-            query = query.filter(self.model.updated_at > added_after)
-        items = query.order_by(self.model.updated_at.asc()).limit(limit).all()
-        return [self.build(item) for item in items]
-
-
-def _get_kev_object(db: Session, object_id: str) -> dict[str, Any] | None:
-    """KEVコレクションのobject単体取得（既存ロジックをそのまま移植）。
-
-    STIXオブジェクトIDはCVE IDのuuid5ハッシュ（決定論的だが一方向）のため、
-    逆引きにはCVE ID一覧との照合が必要。KEVカタログの規模（数千件程度）では
-    線形走査でも実用上問題ない。
-    """
-    cve_ids = [row[0] for row in db.query(Vulnerability.cve_id).all()]
-    matched = next((c for c in cve_ids if kev_stix_vulnerability_id(c) == object_id), None)
-    if matched is None:
-        return None
-    item = db.query(Vulnerability).filter(Vulnerability.cve_id == matched).first()
-    assert item is not None  # noqa: S101  # matchedはcve_ids一覧から取得したため必ず存在する（型の絞り込み）
-    return build_kev_stix_vulnerability(item)
-
-
-def _get_osv_object(db: Session, object_id: str) -> dict[str, Any] | None:
-    """OSVコレクションのobject単体取得。
-
-    STIXオブジェクトIDは(osv_id, ecosystem, package_name)のuuid5ハッシュのため、
-    逆引きには全組み合わせとの照合が必要（KEVと同じ線形走査方式）。
-    """
-    rows = db.query(
-        OsvVulnerability.osv_id, OsvVulnerability.ecosystem, OsvVulnerability.package_name,
-    ).all()
-    matched = next(
-        (row for row in rows if osv_stix_vulnerability_id(*row) == object_id), None,
-    )
-    if matched is None:
-        return None
-    osv_id, ecosystem, package_name = matched
-    item = (
-        db.query(OsvVulnerability)
-        .filter(
-            OsvVulnerability.osv_id == osv_id,
-            OsvVulnerability.ecosystem == ecosystem,
-            OsvVulnerability.package_name == package_name,
-        )
-        .first()
-    )
-    assert item is not None  # noqa: S101  # matchedはrows一覧から取得したため必ず存在する（型の絞り込み）
-    return build_osv_stix_vulnerability(item)
-
-
-# コレクションレジストリ。KEVのcollection_idは変更禁止（既存クライアントの
-# 購読設定が壊れるため）。OSVは固定値
-_COLLECTIONS: dict[str, _CollectionSpec] = {
-    "d4d8f0c0-3f5f-5b1e-9c1a-6f6f6a6b6a6a": _CollectionSpec(
-        collection_id="d4d8f0c0-3f5f-5b1e-9c1a-6f6f6a6b6a6a",
-        title="CISA KEV Vulnerabilities",
-        description="CISA KEV（悪用確認済み脆弱性）カタログのSTIX 2.1 Vulnerability SDO",
-        model=Vulnerability,
-        build=build_kev_stix_vulnerability,
-        get_object=_get_kev_object,
-    ),
-    "84be1117-7e69-58ed-a0dc-d2f2bb7f60ca": _CollectionSpec(
-        collection_id="84be1117-7e69-58ed-a0dc-d2f2bb7f60ca",
-        title="OSV Vulnerabilities",
-        description="OSV（Open Source Vulnerabilities）のSTIX 2.1 Vulnerability SDO",
-        model=OsvVulnerability,
-        build=build_osv_stix_vulnerability,
-        get_object=_get_osv_object,
-    ),
-}
 
 
 taxii_router = APIRouter(
@@ -154,8 +56,8 @@ def _taxii_response(payload: dict[str, Any]) -> Response:
     return Response(content=json.dumps(payload), media_type=_TAXII_MEDIA_TYPE)
 
 
-def _get_collection_or_404(collection_id: str) -> _CollectionSpec:
-    spec = _COLLECTIONS.get(collection_id)
+def _get_collection_or_404(collection_id: str) -> CollectionSpec:
+    spec = COLLECTIONS.get(collection_id)
     if spec is None:
         raise HTTPException(status_code=404, detail="collection not found")
     return spec
@@ -166,12 +68,12 @@ def _validate_root(api_root: str) -> None:
         raise HTTPException(status_code=404, detail="api-root not found")
 
 
-def _validate_root_and_collection(api_root: str, collection_id: str) -> _CollectionSpec:
+def _validate_root_and_collection(api_root: str, collection_id: str) -> CollectionSpec:
     _validate_root(api_root)
     return _get_collection_or_404(collection_id)
 
 
-def _collection_resource(spec: _CollectionSpec) -> dict[str, Any]:
+def _collection_resource(spec: CollectionSpec) -> dict[str, Any]:
     return {
         "id": spec.collection_id,
         "title": spec.title,
@@ -213,7 +115,7 @@ def list_collections(api_root: str) -> Response:
     """このAPI root配下のコレクション一覧を返す（KEV/OSVの2件）。"""
     _validate_root(api_root)
     return _taxii_response({
-        "collections": [_collection_resource(spec) for spec in _COLLECTIONS.values()],
+        "collections": [_collection_resource(spec) for spec in COLLECTIONS.values()],
     })
 
 

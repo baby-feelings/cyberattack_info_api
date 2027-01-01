@@ -1,7 +1,6 @@
 // E2E用のモックデータ生成。フィルター・ページ送りに実際に反応するよう、
 // 件数・属性は添字から決定論的に生成する（テストの再現性を保つ）。
 
-export const PER_PAGE_KEV = 30
 
 const pad = (n: number, width = 4) => String(n).padStart(width, '0')
 const isoDay = (offsetDays: number) =>
@@ -45,7 +44,7 @@ export function kevStats() {
 
 // ── OSV ───────────────────────────────────────────────────────────
 
-export const OSV_ECOSYSTEMS = ['PyPI', 'npm', 'Go', 'Maven']
+const OSV_ECOSYSTEMS = ['PyPI', 'npm', 'Go', 'Maven']
 const OSV_SEVERITIES = ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW']
 export const OSV_TOTAL = 65
 
@@ -257,7 +256,7 @@ export const depsopsItems = Array.from({ length: DEPSOPS_TOTAL }, (_, i) => ({
 // ── CODESCAN ──────────────────────────────────────────────────────
 
 const CODESCAN_SEVERITIES = ['ERROR', 'WARNING', 'INFO']
-export const CODESCAN_TOTAL = 35
+const CODESCAN_TOTAL = 35
 
 export const codescanItems = Array.from({ length: CODESCAN_TOTAL }, (_, i) => {
   const gitleaks = i % 4 === 0

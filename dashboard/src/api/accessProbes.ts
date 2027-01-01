@@ -2,7 +2,7 @@
 
 import { authorizedFetch } from './auth/request'
 
-export const ACCESS_PROBES_PATH = '/api/access-probes'
+const ACCESS_PROBES_PATH = '/api/access-probes'
 
 export interface AccessProbeDay {
   day: string

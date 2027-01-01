@@ -1,5 +1,4 @@
-import { useState } from 'react'
-import { ChevronDown, ChevronUp } from 'lucide-react'
+import {  } from 'lucide-react'
 import { type CodeFindingOut } from '../../api/client'
 import { SeverityBadge } from '../shared/VulnPanelParts'
 import { ExceptionControl, ExceptionTag } from '../shared/ExceptionControl'
@@ -7,6 +6,8 @@ import { ToolBadge } from '../shared/ToolBadge'
 import { formatRowDate } from '../shared/dateFormat'
 import { TONE_CLS } from '../shared/tones'
 import { SEVERITY_CLS, SEVERITY_LABELS } from './codescanPanelConfig'
+import { DetailRow } from '../shared/DetailRow'
+import { ExpandableRow } from '../shared/ExpandableRow'
 
 // CVSS 7.0以上を視覚的に強調するバッジ（Issue #203 の要件）
 function CvssBadge({ score }: { score: number | null }) {
@@ -39,56 +40,12 @@ interface CodescanRowProps {
 export function CodescanRow({
   item, showRepo = true, authToken, onExceptionChanged,
 }: CodescanRowProps) {
-  const [open, setOpen] = useState(false)
   const detectedDate = formatRowDate(item.detected_at)
 
   return (
-    <>
-      <tr
-        aria-expanded={open}
-        className="hover:bg-line/40 transition-colors cursor-pointer"
-        onClick={() => setOpen(o => !o)}
-      >
-        <td className="py-2.5 pr-3">
-          <div className="flex items-center gap-1">
-            <SeverityBadge severity={item.severity} classMap={SEVERITY_CLS} labels={SEVERITY_LABELS} />
-            {item.exception && <ExceptionTag exception={item.exception} />}
-          </div>
-        </td>
-        <td className="py-2.5 pr-3">
-          <CvssBadge score={item.cvss_score} />
-        </td>
-        {showRepo && (
-          <td className="py-2.5 pr-3">
-            <p className="text-ink font-mono text-xs">{item.repo_full_name}</p>
-          </td>
-        )}
-        <td className="py-2.5 pr-3">
-          <p className="text-ink font-mono text-xs truncate max-w-[220px]">
-            {item.file_path}:{item.line_start}
-          </p>
-        </td>
-        <td className="py-2.5 pr-3">
-          <div className="flex items-center gap-1.5">
-            <ToolBadge tool={item.tool} />
-            <p className="text-ink-muted font-mono text-[10px] truncate max-w-[180px]">
-              {item.rule_id}
-            </p>
-          </div>
-        </td>
-        <td className="py-2.5 text-xs text-ink-muted tabular-nums whitespace-nowrap">
-          {detectedDate}
-        </td>
-        <td className="py-2.5 pl-2 text-right">
-          {open
-            ? <ChevronUp size={12} className="text-ink-muted ml-auto" />
-            : <ChevronDown size={12} className="text-ink-muted ml-auto" />}
-        </td>
-      </tr>
-
-      {open && (
-        <tr className="bg-line/30">
-          <td colSpan={showRepo ? 7 : 6} className="px-4 py-3 text-xs text-ink-muted space-y-2">
+    <ExpandableRow
+      detail={
+        <DetailRow colSpan={showRepo ? 7 : 6}>
             <p className="leading-relaxed whitespace-pre-wrap">{item.message}</p>
             {item.code_snippet && (
               <pre className="bg-canvas rounded-ui p-2 overflow-x-auto text-[11px] text-ink">
@@ -124,9 +81,39 @@ export function CodescanRow({
                 onChanged={() => onExceptionChanged?.()}
               />
             )}
-          </td>
-        </tr>
+        </DetailRow>
+      }
+    >
+      <td className="py-2.5 pr-3">
+        <div className="flex items-center gap-1">
+          <SeverityBadge severity={item.severity} classMap={SEVERITY_CLS} labels={SEVERITY_LABELS} />
+          {item.exception && <ExceptionTag exception={item.exception} />}
+        </div>
+      </td>
+      <td className="py-2.5 pr-3">
+        <CvssBadge score={item.cvss_score} />
+      </td>
+      {showRepo && (
+        <td className="py-2.5 pr-3">
+          <p className="text-ink font-mono text-xs">{item.repo_full_name}</p>
+        </td>
       )}
-    </>
+      <td className="py-2.5 pr-3">
+        <p className="text-ink font-mono text-xs truncate max-w-[220px]">
+          {item.file_path}:{item.line_start}
+        </p>
+      </td>
+      <td className="py-2.5 pr-3">
+        <div className="flex items-center gap-1.5">
+          <ToolBadge tool={item.tool} />
+          <p className="text-ink-muted font-mono text-[10px] truncate max-w-[180px]">
+            {item.rule_id}
+          </p>
+        </div>
+      </td>
+      <td className="py-2.5 text-xs text-ink-muted tabular-nums whitespace-nowrap">
+        {detectedDate}
+      </td>
+    </ExpandableRow>
   )
 }
