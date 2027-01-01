@@ -83,7 +83,7 @@ app/
 │                 #   Template Method: `CrawlJob`・`UserScanJob`・`IssueReporter`・`Notifier`
 ├── jobs/         # 各ドメインを束ねる定期実行・一括実行: scheduler_jobs（定期ジョブ定義）/repo_cleanup/
 │                 #   user_crawl_runner（登録済み他ユーザー向け）/db_backup（DBの毎日のバックアップ）/各管理API
-├── taxii/        # STIX/TAXII 2.1 配信（KEV/OSV。router.py）
+├── taxii/        # STIX/TAXII 2.1 配信（KEV/OSV。router.py・collections.py）
 ├── kev/          # CISA KEV（models/schemas/crawler/stix/router）
 ├── osv/          # OSV（10エコシステム対応、+packages.py）
 ├── depscan/      # 依存ライブラリ脆弱性スキャン。土台=models/schemas/repository/inventory/〈依存の全量〉。役割別のサブパッケージ:
