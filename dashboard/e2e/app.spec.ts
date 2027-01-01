@@ -1,12 +1,13 @@
-import { expect, openPublic, openTab, scenario, seedSession, type Page } from './support/test'
+import { expect, scenario, seedSession, type Page } from './support/test'
+import { screens } from './pages/screens.ts'
 
 scenario('APP-01', '初期表示でヘッダー・概要タブ・フッターが表示される', async ({ page }) => {
   await page.goto('/')
 
   await expect(page.getByText('サイバー攻撃情報ダッシュボード')).toBeVisible()
   // 最初のタブは「概要」
-  await expect(page.getByRole('tab', { name: '概要', exact: true })).toHaveAttribute('aria-selected', 'true')
-  await expect(page.getByRole('heading', { name: /概要 — いま対応が必要なもの/ })).toBeVisible()
+  await expect(screens(page).shell.overviewTab).toHaveAttribute('aria-selected', 'true')
+  await expect(screens(page).overview.title).toBeVisible()
   await expect(page.getByText('毎日 JST 0〜2 時に自動更新')).toBeVisible()
 })
 
@@ -22,44 +23,44 @@ scenario('APP-02', '5つのタブが切り替わり対応するタブパネル�
   ] as const
 
   for (const { tab, heading } of expectations) {
-    await openTab(page, tab)
+    await screens(page).shell.openTab(tab)
     // 表示中のタブパネル（タブバーに対応するもの）は常に1つだけで、アクティブなタブに対応する
-    await expect(page.locator('[role="tabpanel"][id^="tabpanel-"]')).toHaveCount(1)
-    await expect(page.getByRole('tabpanel', { name: tab, exact: true })).toBeVisible()
-    await expect(page.getByRole('heading', { name: heading })).toBeVisible()
+    await expect(screens(page).shell.tabPanels).toHaveCount(1)
+    await expect(screens(page).shell.panel(tab)).toBeVisible()
+    await expect(screens(page).shell.heading(heading)).toBeVisible()
   }
 })
 
 scenario('APP-09', '公開情報の小タブ（KEV・OSV）を切り替えられ、他のタブへ移って戻っても選択が残る', async ({ page }) => {
   await page.goto('/')
 
-  await openPublic(page, 'OSV')
-  await expect(page.getByRole('heading', { name: /OSV — Open Source Vulnerabilities/ })).toBeVisible()
-  await expect(page.getByRole('table', { name: 'OSV 脆弱性一覧' })).toBeVisible()
+  await screens(page).shell.openPublic('OSV')
+  await expect(screens(page).osv.title).toBeVisible()
+  await expect(screens(page).osv.table).toBeVisible()
 
   // 別のタブへ移って戻ると、直前の小タブ（OSV）が復元される
-  await openTab(page, '依存ライブラリ')
-  await openTab(page, '公開情報')
-  await expect(page.getByRole('tab', { name: 'OSV', exact: true })).toHaveAttribute('aria-selected', 'true')
-  await expect(page.getByRole('heading', { name: /OSV — Open Source Vulnerabilities/ })).toBeVisible()
+  await screens(page).shell.openTab('依存ライブラリ')
+  await screens(page).shell.openTab('公開情報')
+  await expect(screens(page).shell.osvSubTab).toHaveAttribute('aria-selected', 'true')
+  await expect(screens(page).osv.title).toBeVisible()
 
-  await openPublic(page, 'KEV')
-  await expect(page.getByRole('heading', { name: /CISA KEV/ })).toBeVisible()
+  await screens(page).shell.openPublic('KEV')
+  await expect(screens(page).kev.title).toBeVisible()
 })
 
 scenario('APP-03', 'ハンバーガーメニューの開閉（外側クリック・Escapeで閉じる）', async ({ page }) => {
   await page.goto('/')
-  const menuButton = page.getByRole('button', { name: 'メニュー' })
+  const menuButton = screens(page).shell.menuButton
 
   await expect(menuButton).toHaveAttribute('aria-expanded', 'false')
   await menuButton.click()
   await expect(menuButton).toHaveAttribute('aria-expanded', 'true')
-  await expect(page.getByRole('button', { name: '設定', exact: true })).toBeVisible()
+  await expect(screens(page).shell.settingsMenuItem).toBeVisible()
 
   // メニュー外（全画面の透明オーバーレイ）をクリックすると閉じる
   await page.mouse.click(5, 300)
   await expect(menuButton).toHaveAttribute('aria-expanded', 'false')
-  await expect(page.getByRole('button', { name: '設定', exact: true })).toBeHidden()
+  await expect(screens(page).shell.settingsMenuItem).toBeHidden()
 
   // Escapeキーでも閉じる
   await menuButton.click()
@@ -71,7 +72,7 @@ scenario('APP-03', 'ハンバーガーメニューの開閉（外側クリック
 scenario('APP-04', 'OAuthコールバック（?depscan_code）で依存ライブラリタブが自動選択されログインされる', async ({ page, api }) => {
   await page.goto('/?depscan_code=one-time-code')
 
-  await expect(page.getByRole('tab', { name: '依存ライブラリ', exact: true })).toHaveAttribute('aria-selected', 'true')
+  await expect(screens(page).shell.dependenciesTab).toHaveAttribute('aria-selected', 'true')
   await expect(page.getByText('ログイン中:')).toBeVisible()
   await expect(page.getByText('octocat', { exact: true })).toBeVisible()
 
@@ -89,7 +90,7 @@ scenario('APP-05', 'OAuth交換コードが無効ならログイン画面のま�
   api.override('POST', '/auth/exchange', () => ({ status: 400, body: { detail: 'invalid code' } }))
   await page.goto('/?depscan_code=expired-code')
 
-  await expect(page.getByRole('tab', { name: '依存ライブラリ', exact: true })).toHaveAttribute('aria-selected', 'true')
+  await expect(screens(page).shell.dependenciesTab).toHaveAttribute('aria-selected', 'true')
   await expect(page.getByText('GitHubアカウントでログインしてください')).toBeVisible()
   expect(await page.evaluate(() => localStorage.getItem('depscan_session_token'))).toBeNull()
 })
@@ -98,7 +99,7 @@ scenario('APP-06', 'アクセシビリティツリー（ARIAスナップショ�
   await page.goto('/')
 
   // セマンティクス: タブバーは tablist/tab として公開され、選択状態が伝わる
-  const mainTabs = page.locator('nav').getByRole('tablist')
+  const mainTabs = screens(page).shell.navElement.getByRole('tablist')
   await expect(mainTabs).toMatchAriaSnapshot(`
     - tablist:
       - tab "概要" [selected]
@@ -107,7 +108,7 @@ scenario('APP-06', 'アクセシビリティツリー（ARIAスナップショ�
       - tab "運用"
       - tab "公開情報"
   `)
-  await openTab(page, '依存ライブラリ')
+  await screens(page).shell.openTab('依存ライブラリ')
   await expect(mainTabs).toMatchAriaSnapshot(`
     - tablist:
       - tab "概要"
@@ -118,11 +119,11 @@ scenario('APP-06', 'アクセシビリティツリー（ARIAスナップショ�
   `)
 
   // タブとタブパネルは aria-controls / aria-labelledby で相互に関連付けられている
-  await expect(page.getByRole('tab', { name: '依存ライブラリ', exact: true })).toHaveAttribute('aria-controls', 'tabpanel-dependencies')
-  await expect(page.getByRole('tabpanel', { name: '依存ライブラリ', exact: true })).toHaveAttribute('id', 'tabpanel-dependencies')
-  await expect(page.getByRole('banner')).toBeVisible()
-  await expect(page.getByRole('main')).toBeVisible()
-  await expect(page.getByRole('contentinfo')).toBeVisible()
+  await expect(screens(page).shell.dependenciesTab).toHaveAttribute('aria-controls', 'tabpanel-dependencies')
+  await expect(screens(page).shell.dependenciesPanel).toHaveAttribute('id', 'tabpanel-dependencies')
+  await expect(screens(page).shell.banner).toBeVisible()
+  await expect(screens(page).shell.main).toBeVisible()
+  await expect(screens(page).shell.contentInfo).toBeVisible()
 })
 
 scenario('APP-07', 'モバイル幅でもタブバーとコンテンツが操作できる', async ({ page }) => {
@@ -130,14 +131,14 @@ scenario('APP-07', 'モバイル幅でもタブバーとコンテンツが操作
   await page.setViewportSize({ width: 375, height: 812 })
   await page.goto('/')
 
-  await expect(page.getByRole('tab', { name: '公開情報', exact: true })).toBeVisible()
+  await expect(screens(page).shell.publicTab).toBeVisible()
   // 下部のタブは、ラベルが2行に割れず、すべて同じ高さ
-  const heights = await page.getByRole('tablist').last().getByRole('tab').evaluateAll(
+  const heights = await screens(page).shell.tablist.last().getByRole('tab').evaluateAll(
     (els) => els.map((el) => Math.round(el.getBoundingClientRect().height)),
   )
   expect(new Set(heights).size).toBe(1)
-  await openTab(page, 'コードと設定')
-  await expect(page.getByRole('tabpanel', { name: 'コードと設定', exact: true })).toBeVisible()
+  await screens(page).shell.openTab('コードと設定')
+  await expect(screens(page).shell.codePanel).toBeVisible()
 
   // 横スクロールがページ全体に発生しない（テーブルは自身のコンテナ内でスクロールする）
   const overflow = await page.evaluate(
@@ -149,7 +150,7 @@ scenario('APP-07', 'モバイル幅でもタブバーとコンテンツが操作
 scenario('APP-08', '下部のタブの横幅が均等で、タブバー全体を使い切る', async ({ page }) => {
   await page.goto('/')
 
-  const mainTabs = page.locator('nav').getByRole('tablist')
+  const mainTabs = screens(page).shell.navElement.getByRole('tablist')
   const tabs = mainTabs.getByRole('tab')
   const boxes = await tabs.evaluateAll((els) => els.map((el) => el.getBoundingClientRect()))
   const list = await mainTabs.evaluate((el) => el.getBoundingClientRect().width)
@@ -164,35 +165,35 @@ scenario('APP-08', '下部のタブの横幅が均等で、タブバー全体を
 scenario('APP-10', 'URLの ?tab=…&sub=… で、該当のタブ・小タブが直接開く（知らない値は概要）', async ({ page }) => {
   await seedSession(page)
   await page.goto('/?tab=dependencies&sub=sla')
-  await expect(page.getByRole('tab', { name: '依存ライブラリ', exact: true })).toHaveAttribute('aria-selected', 'true')
-  await expect(page.getByRole('tab', { name: '対応状況', exact: true })).toHaveAttribute('aria-selected', 'true')
+  await expect(screens(page).shell.dependenciesTab).toHaveAttribute('aria-selected', 'true')
+  await expect(screens(page).shell.statusSubTab).toHaveAttribute('aria-selected', 'true')
 
   await page.goto('/?tab=public&sub=osv')
-  await expect(page.getByRole('tab', { name: 'OSV', exact: true })).toHaveAttribute('aria-selected', 'true')
+  await expect(screens(page).shell.osvSubTab).toHaveAttribute('aria-selected', 'true')
 
   // 知らないタブは、無視して概要を開く
   await page.goto('/?tab=nope&sub=sla')
-  await expect(page.getByRole('tab', { name: '概要', exact: true })).toHaveAttribute('aria-selected', 'true')
+  await expect(screens(page).shell.overviewTab).toHaveAttribute('aria-selected', 'true')
 })
 
 scenario('APP-11', 'スクロールした状態で小タブ・タブを切り替えても、小タブの画面内の位置が動かない', async ({ page }) => {
   await seedSession(page)
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/?tab=dependencies')
-  await expect(page.getByRole('tab', { name: '検知', exact: true })).toBeVisible()
+  await expect(screens(page).shell.findingsSubTab).toBeVisible()
 
-  const bar = page.getByRole('tablist', { name: '小タブ' })
+  const bar = screens(page).shell.subTabList
   const top = async () => Math.round((await bar.boundingBox())!.y)
   await page.evaluate(() => window.scrollTo(0, 600))
   const before = await top()
 
-  await page.getByRole('tab', { name: '対応状況', exact: true }).click()
-  await expect(page.getByRole('tab', { name: '対応状況', exact: true })).toHaveAttribute('aria-selected', 'true')
+  await screens(page).shell.statusSubTab.click()
+  await expect(screens(page).shell.statusSubTab).toHaveAttribute('aria-selected', 'true')
   expect(await top()).toBe(before)
 
   // 別のタブへ移っても、小タブはヘッダーの下に固定されている
-  await openTab(page, 'コードと設定')
-  await expect(page.getByRole('tab', { name: '設定の監査', exact: true })).toBeVisible()
+  await screens(page).shell.openTab('コードと設定')
+  await expect(screens(page).shell.auditSubTab).toBeVisible()
   expect(await top()).toBe(before)
 })
 
@@ -206,7 +207,7 @@ const TABLE_SCREENS = [
 ] as const
 
 // 表の中で、2行以上に折り返している「見出し・枠つきのバッジ・識別番号（CVE など）」の文言を返す
-const wrappedLabels = (page: Page) => page.locator('main').evaluate((main) => {
+const wrappedLabels = (page: Page) => screens(page).shell.mainElement.evaluate((main) => {
   const isLabel = (el: Element) =>
     el.matches('th, td a.font-mono') || (el.matches('td span, td button') && parseFloat(getComputedStyle(el).borderTopWidth) > 0)
   const lineTops = (el: Element) => {
@@ -232,11 +233,11 @@ scenario('APP-12', 'スマホ幅でも、表の見出し・バッジ・識別番
   await page.goto('/')
 
   for (const [tab, sub] of TABLE_SCREENS) {
-    await openTab(page, tab)
-    const subTab = page.getByRole('tablist', { name: '小タブ' }).getByRole('tab', { name: sub, exact: true })
+    await screens(page).shell.openTab(tab)
+    const subTab = screens(page).shell.subTabList.getByRole('tab', { name: sub, exact: true })
     await subTab.click()
     await expect(subTab).toHaveAttribute('aria-selected', 'true')
-    await expect(page.locator('main table tbody tr').first()).toBeVisible()
+    await expect(screens(page).shell.tableRows.first()).toBeVisible()
     expect.soft(await wrappedLabels(page), `${tab} / ${sub}`).toEqual([])
   }
 })

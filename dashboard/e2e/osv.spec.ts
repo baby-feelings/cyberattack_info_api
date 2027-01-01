@@ -1,18 +1,12 @@
-import { dataRows, expect, openPublic, scenario, type Page } from './support/test'
+import { dataRows, expect, scenario } from './support/test'
+import { screens } from './pages/screens.ts'
 import { OSV_TOTAL, osvItems } from './support/mockData'
 
 const PER_PAGE = 30
 const count = (pred: (v: (typeof osvItems)[number]) => boolean) => osvItems.filter(pred).length
 
-async function openOsv(page: Page) {
-  await page.goto('/')
-  await openPublic(page, 'OSV')
-  await expect(page.getByRole('table', { name: 'OSV 脆弱性一覧' })).toBeVisible()
-  return page.getByRole('table', { name: 'OSV 脆弱性一覧' })
-}
-
 scenario('OSV-01', '一覧・CRIT/HIGH件数・グラフが表示される', async ({ page }) => {
-  const table = await openOsv(page)
+  const table = await screens(page).osv.open()
 
   await expect(dataRows(table)).toHaveCount(PER_PAGE + 1)
   await expect(table.getByRole('link', { name: 'GHSA-e2e0001' })).toBeVisible()
@@ -20,7 +14,7 @@ scenario('OSV-01', '一覧・CRIT/HIGH件数・グラフが表示される', asy
   // 件数の帯: 期間内の件数 / そのうち CRITICAL・HIGH（統計APIの深刻度別件数）
   const crit = count((v) => v.severity === 'CRITICAL')
   const high = count((v) => v.severity === 'HIGH')
-  const band = page.getByRole('group', { name: '件数の集計' })
+  const band = screens(page).kev.countSummary
   await expect(band.getByText(String(OSV_TOTAL), { exact: true })).toBeVisible()
   await expect(band.getByText('件が直近30日に更新')).toBeVisible()
   await expect(band.getByText(String(crit + high), { exact: true })).toBeVisible()
@@ -28,7 +22,7 @@ scenario('OSV-01', '一覧・CRIT/HIGH件数・グラフが表示される', asy
 
   // 深刻度別・エコシステム別・月別トレンドの3グラフは、最初から表示されている
   await expect(page.getByText('月別 OSV 更新トレンド')).toBeVisible()
-  await expect(page.locator('.recharts-wrapper').first()).toBeVisible()
+  await expect(screens(page).shell.charts.first()).toBeVisible()
   await expect(page.getByText('データなし')).toHaveCount(0)
 
   // 深刻度が未設定の脆弱性は N/A バッジで表示される
@@ -36,8 +30,8 @@ scenario('OSV-01', '一覧・CRIT/HIGH件数・グラフが表示される', asy
 })
 
 scenario('OSV-02', 'エコシステムフィルターでリクエストと一覧が絞り込まれる', async ({ page, api }) => {
-  const table = await openOsv(page)
-  const eco = page.getByRole('group', { name: 'エコシステムフィルター' })
+  const table = await screens(page).osv.open()
+  const eco = screens(page).osv.ecosystemFilter
 
   await expect(eco.getByRole('button', { name: 'ALL' })).toHaveAttribute('aria-pressed', 'true')
   await eco.getByRole('button', { name: /^npm/ }).click()
@@ -56,8 +50,8 @@ scenario('OSV-02', 'エコシステムフィルターでリクエストと一覧
 })
 
 scenario('OSV-03', '深刻度フィルターで絞り込まれ、ALLで解除される', async ({ page, api }) => {
-  const table = await openOsv(page)
-  const sev = page.getByRole('group', { name: '深刻度フィルター' })
+  const table = await screens(page).osv.open()
+  const sev = screens(page).findings.severityFilter
 
   await sev.getByRole('button', { name: 'HIGH' }).click()
   const high = count((v) => v.severity === 'HIGH')
@@ -76,22 +70,22 @@ scenario('OSV-03', '深刻度フィルターで絞り込まれ、ALLで解除さ
 })
 
 scenario('OSV-04', 'キーワード検索とクリア', async ({ page, api }) => {
-  const table = await openOsv(page)
-  const search = page.getByRole('textbox', { name: 'OSV ID・パッケージ名・概要' })
+  const table = await screens(page).osv.open()
+  const search = screens(page).osv.searchBox
 
   await search.fill('GHSA-e2e0007')
   await expect(dataRows(table)).toHaveCount(2)
   await expect(table.getByRole('link', { name: 'GHSA-e2e0007' })).toBeVisible()
   expect(api.lastQuery('/api/osv')?.get('search')).toBe('GHSA-e2e0007')
 
-  await page.getByRole('button', { name: '検索をクリア' }).click()
+  await screens(page).kev.clearSearchButton.click()
   await expect(search).toHaveValue('')
   await expect(dataRows(table)).toHaveCount(PER_PAGE + 1)
 })
 
 scenario('OSV-05', 'ソートを更新日/CVSSで切り替えられる', async ({ page, api }) => {
-  const table = await openOsv(page)
-  const sort = page.getByRole('group', { name: 'ソート' })
+  const table = await screens(page).osv.open()
+  const sort = screens(page).osv.sortGroup
 
   await expect(sort.getByRole('button', { name: '更新日' })).toHaveAttribute('aria-pressed', 'true')
   await expect(dataRows(table).nth(2)).toContainText('GHSA-e2e0002')
@@ -108,8 +102,8 @@ scenario('OSV-05', 'ソートを更新日/CVSSで切り替えられる', async (
 })
 
 scenario('OSV-06', '行クリックで詳細（修正版・エイリアス・参考リンク）が展開される', async ({ page }) => {
-  await openOsv(page)
-  const row = page.getByRole('row', { name: /GHSA-e2e0002/ })
+  await screens(page).osv.open()
+  const row = screens(page).osv.secondRow
 
   await expect(row).toHaveAttribute('aria-expanded', 'false')
   await row.click()
@@ -117,16 +111,16 @@ scenario('OSV-06', '行クリックで詳細（修正版・エイリアス・参
 
   await expect(page.getByText('OSV詳細 2: 入力検証の不備により任意コード実行が可能。')).toBeVisible()
   // 詳細はマークダウンとして整えて表示される（見出し・強調・コード・表。「###」や「**」の記号は残らない）
-  await expect(page.getByRole('heading', { name: '概要 2' })).toBeVisible()
-  await expect(page.locator('strong', { hasText: '高' })).toBeVisible()
-  await expect(page.locator('code', { hasText: 'pkg' })).toBeVisible()
-  await expect(page.getByRole('table').getByRole('cell', { name: '影響あり', exact: true })).toBeVisible()
+  await expect(screens(page).osv.summaryHeading).toBeVisible()
+  await expect(screens(page).osv.highLabel).toBeVisible()
+  await expect(screens(page).osv.packageCode).toBeVisible()
+  await expect(screens(page).osv.anyTable.getByRole('cell', { name: '影響あり', exact: true })).toBeVisible()
   await expect(page.getByText('###')).toHaveCount(0)
   await expect(page.getByText('**')).toHaveCount(0)
   await expect(page.getByText('修正済みバージョン:')).toBeVisible()
   await expect(page.getByText('2.0.1', { exact: true })).toBeVisible()
   await expect(page.getByText('エイリアス:')).toBeVisible()
-  const reference = page.getByRole('link', { name: 'https://example.test/advisory/2' })
+  const reference = screens(page).osv.advisoryLink
   await expect(reference).toHaveAttribute('target', '_blank')
 
   // 一覧行のCVEエイリアスはNVDへのリンク
@@ -139,8 +133,8 @@ scenario('OSV-06', '行クリックで詳細（修正版・エイリアス・参
 })
 
 scenario('OSV-07', 'ページ送り', async ({ page, api }) => {
-  const table = await openOsv(page)
-  const bottom = page.getByRole('navigation', { name: 'ページ送り（下部）' })
+  const table = await screens(page).osv.open()
+  const bottom = screens(page).shell.pagerBottom
 
   await expect(bottom).toContainText('1 / 3')
   await expect(bottom.getByRole('button', { name: '← 前へ' })).toBeDisabled()
@@ -155,20 +149,20 @@ scenario('OSV-07', 'ページ送り', async ({ page, api }) => {
 scenario('OSV-08', '該当なしのとき空状態メッセージが表示される', async ({ page, api }) => {
   api.override('GET', '/api/osv', () => ({ body: { total: 0, page: 1, per_page: 30, data: [] } }))
   await page.goto('/')
-  await openPublic(page, 'OSV')
+  await screens(page).shell.openPublic('OSV')
 
   await expect(page.getByText('該当する OSV 脆弱性はありません')).toBeVisible()
-  await expect(page.getByRole('table', { name: 'OSV 脆弱性一覧' })).toHaveCount(0)
+  await expect(screens(page).osv.table).toHaveCount(0)
 })
 
 scenario('OSV-09', 'フィルター変更時にページが1に戻る', async ({ page, api }) => {
-  const table = await openOsv(page)
-  const bottom = page.getByRole('navigation', { name: 'ページ送り（下部）' })
+  const table = await screens(page).osv.open()
+  const bottom = screens(page).shell.pagerBottom
 
   await bottom.getByRole('button', { name: '次へ →' }).click()
   await expect(bottom).toContainText('2 / 3')
 
-  await page.getByRole('group', { name: 'エコシステムフィルター' }).getByRole('button', { name: /^Go/ }).click()
+  await screens(page).osv.ecosystemFilter.getByRole('button', { name: /^Go/ }).click()
   await expect.poll(() => api.lastQuery('/api/osv')?.get('ecosystem')).toBe('Go')
   expect(api.lastQuery('/api/osv')?.get('page')).toBe('1')
   // Go は 16 件（1ページに収まる）ためページ送りは出ない
@@ -177,8 +171,8 @@ scenario('OSV-09', 'フィルター変更時にページが1に戻る', async ({
 })
 
 scenario('OSV-10', 'ページ送りの最初/最後ボタンとページ番号の直接入力', async ({ page, api }) => {
-  await openOsv(page)
-  const bottom = page.getByRole('navigation', { name: 'ページ送り（下部）' })
+  await screens(page).osv.open()
+  const bottom = screens(page).shell.pagerBottom
   const first = bottom.getByRole('button', { name: '最初のページへ' })
   const last = bottom.getByRole('button', { name: '最後のページへ' })
   const jump = bottom.getByLabel('ページ番号を入力')
@@ -222,8 +216,8 @@ scenario('OSV-10', 'ページ送りの最初/最後ボタンとページ番号�
 })
 
 scenario('OSV-11', '期間を切り替えると、一覧と統計が、その日数で再取得される', async ({ page, api }) => {
-  await openOsv(page)
-  const period = page.getByRole('group', { name: '期間フィルター' })
+  await screens(page).osv.open()
+  const period = screens(page).kev.periodFilter
   await expect(period.getByRole('button', { name: '30日' })).toHaveAttribute('aria-pressed', 'true')
   expect(api.lastQuery('/api/osv')?.get('days')).toBe('30')
   // 統計は、選んだ期間（件数の帯）と、月別トレンド用の180日分（常に6ヶ月）の2回取得する
@@ -241,11 +235,11 @@ scenario('OSV-11', '期間を切り替えると、一覧と統計が、その日
 })
 
 scenario('OSV-12', '登録したキーワードごとの該当件数が出て、押すと絞り込まれる', async ({ page, api }) => {
-  const table = await openOsv(page)
-  const group = page.getByRole('group', { name: '自分のスタックのキーワード' })
+  const table = await screens(page).osv.open()
+  const group = screens(page).kev.stackKeywords
 
-  await page.getByRole('textbox', { name: 'キーワードを追加' }).fill('pkg-pypi')
-  await page.getByRole('textbox', { name: 'キーワードを追加' }).press('Enter')
+  await screens(page).kev.keywordBox.fill('pkg-pypi')
+  await screens(page).kev.keywordBox.press('Enter')
   // PyPI は 65 件中 17 件（添字を4で割った余りが0）。期間内の件数を、キーワードで検索して数える
   await expect(group.getByRole('button', { name: /^pkg-pypi\s*\d+$/ })).toContainText('17')
   await expect.poll(() => api.requestsTo('/api/osv').some(
@@ -253,14 +247,14 @@ scenario('OSV-12', '登録したキーワードごとの該当件数が出て、
   )).toBe(true)
 
   await group.getByRole('button', { name: /^pkg-pypi\s*\d+$/ }).click()
-  await expect(page.getByRole('textbox', { name: 'OSV ID・パッケージ名・概要' })).toHaveValue('pkg-pypi')
+  await expect(screens(page).osv.searchBox).toHaveValue('pkg-pypi')
   await expect(dataRows(table)).toHaveCount(17 + 1)
   expect(api.lastQuery('/api/osv')?.get('search')).toBe('pkg-pypi')
 })
 
 scenario('OSV-13', '更新日順のときだけ、更新日ごとの区切りが入る（CVSS順では出ない）', async ({ page }) => {
-  const table = await openOsv(page)
-  const sort = page.getByRole('group', { name: 'ソート' })
+  const table = await screens(page).osv.open()
+  const sort = screens(page).osv.sortGroup
   const dividers = table.getByRole('row', { name: /の区切り$/ })
 
   // 更新日順（既定）: モックは 1 日 1 件ずつなので、行ごとに区切りが入る

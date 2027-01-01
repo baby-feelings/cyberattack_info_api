@@ -1,34 +1,25 @@
-import { dataRows, expect, openTab, scenario, seedSession, type Page } from './support/test'
+import { dataRows, expect, scenario, seedSession } from './support/test'
+import { screens } from './pages/screens.ts'
 import { API_PREFIX } from './support/mockApi'
 import { codescanItems } from './support/mockData'
 
-const TABLE = 'コード脆弱性一覧'
 const PER_PAGE = 30
 const open = codescanItems.filter((f) => !f.resolved_at)
 const bySeverity = (severity: string) => open.filter((f) => f.severity === severity).length
 
-async function openCodescan(page: Page) {
-  await seedSession(page)
-  await page.goto('/')
-  await openTab(page, 'コードと設定')
-  const table = page.getByRole('table', { name: TABLE })
-  await expect(table).toBeVisible()
-  return table
-}
-
 scenario('COD-01', '未ログイン時はGitHubログイン案内が表示される', async ({ page, api }) => {
   await page.goto('/')
-  await openTab(page, 'コードと設定')
+  await screens(page).shell.openTab('コードと設定')
 
   await expect(page.getByText('GitHubアカウントでログインしてください')).toBeVisible()
   await expect(page.getByText('ログインすると、自アプリのコード・設定の診断結果と、GitHub のアラート・リポジトリ設定の監査を閲覧できます')).toBeVisible()
-  await expect(page.getByRole('link', { name: 'GitHubでログイン' }))
+  await expect(screens(page).shell.loginLink)
     .toHaveAttribute('href', `${new URL(page.url()).origin}${API_PREFIX}/auth/github/login`)
   expect(api.requestsTo('/api/codescan')).toHaveLength(0)
 })
 
 scenario('COD-02', 'ログイン済みで一覧・統計・注記が表示される', async ({ page, api }) => {
-  const table = await openCodescan(page)
+  const table = await screens(page).codescan.open()
 
   await expect(page.getByText('ログイン中:')).toBeVisible()
   await expect(dataRows(table)).toHaveCount(PER_PAGE + 1)
@@ -40,7 +31,7 @@ scenario('COD-02', 'ログイン済みで一覧・統計・注記が表示され
   await expect(page.getByText(/重要度と CWE からの推定値/)).toBeVisible()
   // グラフは最初から表示されている
   await expect(page.getByText('リポジトリ別件数（未解決）')).toBeVisible()
-  await expect(page.locator('.recharts-wrapper').first()).toBeVisible()
+  await expect(screens(page).shell.charts.first()).toBeVisible()
 
   // 先頭行: 重要度・CVSS・リポジトリ・ファイル:行・ツール・ルール
   const first = dataRows(table).nth(1)
@@ -57,8 +48,8 @@ scenario('COD-02', 'ログイン済みで一覧・統計・注記が表示され
 })
 
 scenario('COD-03', '重要度フィルター（重大/警告/情報）で絞り込まれる', async ({ page, api }) => {
-  const table = await openCodescan(page)
-  const sev = page.getByRole('group', { name: '深刻度フィルター' })
+  const table = await screens(page).codescan.open()
+  const sev = screens(page).findings.severityFilter
 
   await sev.getByRole('button', { name: '警告' }).click()
   await expect(sev.getByRole('button', { name: '警告' })).toHaveAttribute('aria-pressed', 'true')
@@ -79,8 +70,8 @@ scenario('COD-03', '重要度フィルター（重大/警告/情報）で絞り�
 })
 
 scenario('COD-04', '状態フィルター（未解決/解決済み/全件）が切り替わる', async ({ page, api }) => {
-  const table = await openCodescan(page)
-  const state = page.getByRole('group', { name: '状態フィルター' })
+  const table = await screens(page).codescan.open()
+  const state = screens(page).findings.statusFilter
 
   await expect(state.getByRole('button', { name: '未解決' })).toHaveAttribute('aria-pressed', 'true')
 
@@ -92,14 +83,14 @@ scenario('COD-04', '状態フィルター（未解決/解決済み/全件）が�
   await state.getByRole('button', { name: '全件' }).click()
   await expect(state.getByRole('button', { name: '全件' })).toHaveAttribute('aria-pressed', 'true')
   expect(api.lastQuery('/api/codescan')?.has('resolved')).toBe(false)
-  await expect(page.getByRole('navigation', { name: 'ページ送り（下部）' })).toContainText(`（${codescanItems.length} 件）`)
+  await expect(screens(page).shell.pagerBottom).toContainText(`（${codescanItems.length} 件）`)
 
   await state.getByRole('button', { name: '未解決' }).click()
   expect(api.lastQuery('/api/codescan')?.get('resolved')).toBe('false')
 })
 
 scenario('COD-05', '行クリックで詳細（メッセージ・スニペット・CWE・OWASP）が展開される', async ({ page }) => {
-  const table = await openCodescan(page)
+  const table = await screens(page).codescan.open()
   const row = dataRows(table).nth(1)
   const detail = row.locator('xpath=following-sibling::tr[1]')
 
@@ -117,7 +108,7 @@ scenario('COD-05', '行クリックで詳細（メッセージ・スニペット
   await expect(row).toHaveAttribute('aria-expanded', 'false')
 
   // スニペット・CWE・OWASPが無い検知（6件目: 添字5は奇数かつ3で割って2余る）は該当項目が表示されない
-  const bare = page.getByRole('row', { name: /src\/module6\.ts:15/ })
+  const bare = screens(page).codescan.module6Row
   await bare.click()
   const bareDetail = bare.locator('xpath=following-sibling::tr[1]')
   await expect(bareDetail).toContainText('CODESCAN検知メッセージ 6')
@@ -130,10 +121,10 @@ scenario('COD-06', '該当なしのとき空状態メッセージが表示され
   api.override('GET', '/api/codescan', () => ({ body: { total: 0, page: 1, per_page: 30, data: [] } }))
   await seedSession(page)
   await page.goto('/')
-  await openTab(page, 'コードと設定')
+  await screens(page).shell.openTab('コードと設定')
 
   await expect(page.getByText('該当するコード脆弱性はありません')).toBeVisible()
-  await expect(page.getByRole('table', { name: TABLE })).toHaveCount(0)
+  await expect(screens(page).codescan.table).toHaveCount(0)
 })
 
 scenario('COD-07', 'DEPSCANとCODESCANでログインセッションが共有される', async ({ page, api }) => {
@@ -142,30 +133,30 @@ scenario('COD-07', 'DEPSCANとCODESCANでログインセッションが共有さ
   await expect(page.getByText('ログイン中:')).toBeVisible()
 
   // CODESCANタブに切り替えるだけで、再ログインなしに閲覧できる
-  await openTab(page, 'コードと設定')
+  await screens(page).shell.openTab('コードと設定')
   await expect(page.getByText('ログイン中:')).toBeVisible()
-  await expect(page.getByRole('table', { name: TABLE })).toBeVisible()
+  await expect(screens(page).codescan.table).toBeVisible()
   expect(api.requestsTo('/api/codescan')[0].headers['authorization']).toBe('Bearer exchanged-token')
   await expect(page.getByText('GitHubアカウントでログインしてください')).toHaveCount(0)
 })
 
 scenario('COD-08', 'ログアウトで未ログインに戻る', async ({ page }) => {
-  await openCodescan(page)
+  await screens(page).codescan.open()
 
   page.once('dialog', (dialog) => void dialog.accept())
-  await page.getByRole('button', { name: 'ログアウト' }).click()
+  await screens(page).shell.logoutButton.click()
 
   await expect(page.getByText('GitHubアカウントでログインしてください')).toBeVisible()
   expect(await page.evaluate(() => localStorage.getItem('depscan_session_token'))).toBeNull()
 
   // セッションはDEPSCANと共有のため、DEPSCANタブでも未ログインになる
-  await openTab(page, '依存ライブラリ')
+  await screens(page).shell.openTab('依存ライブラリ')
   await expect(page.getByText('GitHubアカウントでログインしてください')).toBeVisible()
 })
 
 scenario('COD-09', 'ページ送り', async ({ page, api }) => {
-  const table = await openCodescan(page)
-  const bottom = page.getByRole('navigation', { name: 'ページ送り（下部）' })
+  const table = await screens(page).codescan.open()
+  const bottom = screens(page).shell.pagerBottom
 
   // 未解決32件 / 30件 = 2ページ
   await expect(bottom).toContainText('1 / 2')
@@ -180,7 +171,7 @@ scenario('COD-09', 'ページ送り', async ({ page, api }) => {
 })
 
 scenario('COD-10', 'CVSS 7.0以上のバッジ強調・未算出表示・ツールバッジ', async ({ page }) => {
-  const table = await openCodescan(page)
+  const table = await screens(page).codescan.open()
   const rows = dataRows(table)
 
   // 7.0以上は赤バッジ、それ未満は強調なし
@@ -198,8 +189,8 @@ scenario('COD-10', 'CVSS 7.0以上のバッジ強調・未算出表示・ツー�
 })
 
 scenario('COD-11', 'ページ送りの最初/最後ボタンとページ番号の直接入力', async ({ page, api }) => {
-  await openCodescan(page)
-  const bottom = page.getByRole('navigation', { name: 'ページ送り（下部）' })
+  await screens(page).codescan.open()
+  const bottom = screens(page).shell.pagerBottom
   const first = bottom.getByRole('button', { name: '最初のページへ' })
   const last = bottom.getByRole('button', { name: '最後のページへ' })
   const jump = bottom.getByLabel('ページ番号を入力')
@@ -244,8 +235,8 @@ scenario('COD-11', 'ページ送りの最初/最後ボタンとページ番号�
 
 scenario('COD-12', '運用中／運用停止中を切り替えると、リクエストと一覧が分かれる', async ({ page, api }) => {
   api.state.inactiveRepos = ['baby-feelings/app-two']
-  const table = await openCodescan(page)
-  const group = page.getByRole('group', { name: '運用状態フィルター' })
+  const table = await screens(page).codescan.open()
+  const group = screens(page).findings.operationFilter
 
   // 初期表示は運用中のみ（app-one）。未解決のうち運用中は16件
   await expect(group.getByRole('button', { name: '運用中' })).toHaveAttribute('aria-pressed', 'true')
@@ -266,13 +257,12 @@ scenario('COD-12', '運用中／運用停止中を切り替えると、リクエ
   // すべては、従来どおり operating を付けない（未解決は32件）
   await group.getByRole('button', { name: 'すべて' }).click()
   expect(api.lastQuery('/api/codescan')?.has('operating')).toBe(false)
-  await expect(page.getByRole('navigation', { name: 'ページ送り（下部）' })).toContainText('（32 件）')
+  await expect(screens(page).shell.pagerBottom).toContainText('（32 件）')
 })
 
-
 scenario('COD-13', '左のアプリ一覧でアプリを選ぶと、そのリポジトリで絞り込んで取得する', async ({ page, api }) => {
-  const table = await openCodescan(page)
-  const rail = page.getByRole('navigation', { name: 'アプリ一覧' })
+  const table = await screens(page).codescan.open()
+  const rail = screens(page).shell.appList
 
   await expect(rail.getByRole('button').first()).toContainText('すべてのアプリ')
   await rail.getByRole('button', { name: /app-one/ }).click()
@@ -287,11 +277,11 @@ scenario('COD-13', '左のアプリ一覧でアプリを選ぶと、そのリポ
 })
 
 scenario('COD-14', '検知を例外（影響なし）にすると一覧から外れ、「例外を含む」でタグつきで見られる。受容は期限が必須', async ({ page, api }) => {
-  const table = await openCodescan(page)
+  const table = await screens(page).codescan.open()
 
   await dataRows(table).nth(1).click()
-  await page.getByRole('button', { name: '例外にする' }).click()
-  const form = page.getByRole('form', { name: '例外の登録' })
+  await screens(page).findings.exceptionButton.click()
+  const form = screens(page).findings.exceptionForm
 
   // 状態を「影響なし」にすると、期限は任意（空）になる
   await form.getByLabel('状態').selectOption('not_affected')
@@ -306,10 +296,10 @@ scenario('COD-14', '検知を例外（影響なし）にすると一覧から外
 
   // 一覧が読み直され、例外にした検知は、初期表示では隠れる。「例外を含む」で、タグつきで見られる
   await expect.poll(() => api.lastQuery('/api/codescan')?.get('include_excepted')).toBe('false')
-  await page.getByRole('button', { name: /例外を含む/ }).click()
+  await screens(page).findings.includeExceptionsButton.click()
   await expect(table.getByText('影響なし', { exact: true }).first()).toBeVisible()
   await dataRows(table).nth(1).click()
-  await expect(page.getByRole('group', { name: '例外' })).toContainText('理由: 意図的な設定')
+  await expect(screens(page).findings.exceptionGroup).toContainText('理由: 意図的な設定')
 })
 
 scenario('COD-15', '例外の検知は初期表示では隠れ、「例外を含む」で表示できる', async ({ page, api }) => {
@@ -320,14 +310,14 @@ scenario('COD-15', '例外の検知は初期表示では隠れ、「例外を含
     finding_key: `${first.file_path}|${first.rule_id}`, status: 'accepted',
     reason: '意図した設定', expires_at: '2099-12-31T23:59:59Z', approver: 'octocat',
   })
-  const table = await openCodescan(page)
+  const table = await screens(page).codescan.open()
 
   // 初期表示は、例外を除いて取得し、その検知は一覧に出ない
   await expect.poll(() => api.lastQuery('/api/codescan')?.get('include_excepted')).toBe('false')
   await expect(table.getByText('src/module1.ts:10')).toHaveCount(0)
 
   // 「例外を含む」で取り直すと、受容のタグつきで表示される
-  const toggle = page.getByRole('button', { name: /例外を含む/ })
+  const toggle = screens(page).findings.includeExceptionsButton
   await expect(toggle).toHaveAttribute('aria-pressed', 'false')
   await toggle.click()
   await expect(toggle).toHaveAttribute('aria-pressed', 'true')
@@ -342,7 +332,7 @@ scenario('COD-15', '例外の検知は初期表示では隠れ、「例外を含
 })
 
 scenario('COD-16', '検知日（新しい順）ごとの区切りが入る', async ({ page }) => {
-  const table = await openCodescan(page)
+  const table = await screens(page).codescan.open()
   const dividers = table.getByRole('row', { name: /の区切り$/ })
 
   // モックは 1 日 1 件ずつ検知しているため、先頭の行の上に、その日の区切りが入る
@@ -351,8 +341,8 @@ scenario('COD-16', '検知日（新しい順）ごとの区切りが入る', asy
 })
 
 scenario('COD-17', '検査の種類の帯が出て、押すと種類で絞り込まれ、解除で戻る。0 件は「範囲内で 0 件」と出る', async ({ page, api }) => {
-  const table = await openCodescan(page)
-  const strip = page.getByRole('region', { name: '検査の種類' })
+  const table = await screens(page).codescan.open()
+  const strip = screens(page).codescan.scanKindRegion
   const gitleaksOpen = open.filter((f) => f.tool === 'gitleaks').length
 
   // 5 種類すべてが並ぶ。検知のない種類（暗号など）は、0 件でも「範囲内で 0 件」と出る

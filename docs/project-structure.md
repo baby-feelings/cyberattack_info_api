@@ -70,7 +70,7 @@ cyberattack_info_api/
 │                           # ハンバーガーメニュー「設定」からSlack Webhook通知を登録可能、Issue #227。各タブの見出しに、
 │                           # crawler_logsから「最終取得」〈最新/遅れ/失敗〉を表示＝components/freshness/。
 │                           # 各タブと、依存パッケージ・対応状況・Dependabot運用状況・言語・実行環境の画面）
-│   └── e2e/                 # Playwright E2Eテスト（specs・support/mockApi.ts・scenarios.ts〈網羅率カタログ〉・reporters/）
+│   └── e2e/                 # Playwright E2Eテスト（specs・pages/〈画面ごとのクラス。探し方と操作はここに置き、テストは screens(page) から使う〉・support/mockApi.ts・scenarios.ts〈網羅率カタログ〉・reporters/）
 ├── alembic/                 # DBスキーマのマイグレーション管理（app.core.migrate から呼び出す）
 │   └── versions/            # マイグレーションスクリプト（Gitで追跡）
 ├── docs/                    # README.mdから分離した詳細ドキュメント（本ファイル含む）
