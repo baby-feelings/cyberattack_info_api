@@ -82,7 +82,9 @@ CODESCANの呼び出し側だけで`labels={{ ERROR: '重大', WARNING: '警告'
 
 行コンポーネント（`KevRow`/`OsvRow`）とグラフコンポーネント
 （`VendorBarChart`/`EcosystemBarChart`）はドメイン固有のため、`DepscanGroupRow`/`RepoBarChart`
-（`components/depscan/`）に倣い `components/{kev,osv}/` 配下に切り出している。深刻度バッジの
+（`components/depscan/`）に倣い `components/{kev,osv}/` 配下に切り出している。
+行を押すと詳細が開く動きは、`shared/ExpandableRow`（開閉の状態と印）と`shared/DetailRow`（全列の詳細行）に
+まとめ、KEV・OSV・DEPSCAN・CODESCANの4つの行が使う。OSVの詳細表示は`osv/OsvRowDetail`。深刻度バッジの
 配色（`SEVERITY_CLS`。`shared/severityStyle.ts`）は各 Panel の重要度フィルターボタンでも使い、Row
 コンポーネントには `severityClassMap` として props で渡す。Recharts の Tooltip `formatter` は
 jsdom 上でホバーをシミュレートしてもテストから呼び出されないため、

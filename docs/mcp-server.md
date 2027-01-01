@@ -112,6 +112,7 @@ claude mcp add --transport http cyberattack-info https://<API のドメイン>/m
   `/authorize` の検証・認可コードの取得と交換、`RefreshService`=リフレッシュのローテーション・許可の
   取り消し、`AccessTokenService`=アクセストークンの取得と失効）にある。`Session` を引数に取るため、
   async や HTTP を介さず単体でテストできる（`tests/mcp_server/oauth/test_oauth_services.py`）
+- 同意画面の流れと判断は `oauth/consent.py`、画面の HTML と CSP は `oauth/consent_pages.py`
 - **PR2（実装済み）**: 認可フロー。`/authorize`（SDK）→ 同意画面 `GET/POST /oauth/consent`
   （バックエンドの HTML）→ GitHub ログイン → 既存の `/auth/github/callback` → 認可コード → `/token`
   - GitHub のログインは**スコープなし**（本人確認だけ。リポジトリの内容は読まず、GitHub の

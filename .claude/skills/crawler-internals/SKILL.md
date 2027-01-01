@@ -275,8 +275,8 @@ SQLiteは`CURRENT_TIMESTAMP`が秒精度（マイクロ秒無し）のため、`
   該当`osv_id`の全行を**リスト**（json）または**STIX Bundle**（stix）で返す（KEVの
   「単一オブジェクトを返す」設計とは意図的に異なる）
 - **`app/taxii/router.py`**: `/taxii2/`配下、`require_public_api_key`で保護。
-  コレクションレジストリパターン（コレクションID・クエリ関数・単体取得関数を紐づける
-  マッピング）で複数ドメインに対応。単一API root・複数コレクション構成。manifest
+  コレクションレジストリパターン（`app/taxii/collections.py`の`COLLECTIONS`。コレクションIDに
+  モデル・STIXへの変換・単体取得を紐づける）で複数ドメインに対応。単一API root・複数コレクション構成。manifest
   エンドポイント・フルのTAXIIページネーションは省略した簡易実装
 - **コレクションID（固定値、変更禁止）**: KEV=`d4d8f0c0-3f5f-5b1e-9c1a-6f6f6a6b6a6a`・
   OSV=`84be1117-7e69-58ed-a0dc-d2f2bb7f60ca`（JVNは廃止し、コレクションも無い）
